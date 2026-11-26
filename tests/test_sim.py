@@ -51,3 +51,27 @@ def test_report():
     ]
     (s,) = summarize(rows, ("strategy", "team"))
     assert s["loss_rate"] == 50 and s["banked_per_100_random"] == 10 and s["random_per_session"] == 20
+
+
+def test_progression_starter_levels(config):
+    from sim.progression import play_starter
+
+    out = play_starter(config, config.progression.starter_species[0], 0, "shallow", 30)
+    assert out["wins"] + out["losses"] == 30
+    assert out["levels"][25] > config.progression.starter_level
+
+
+def test_progression_overrides():
+    import json
+    from pathlib import Path
+
+    import pytest as _pytest
+
+    from sim.progression import with_overrides
+
+    raw = json.loads((Path(__file__).resolve().parent.parent / "config" / "prototype.json").read_text())
+    out = with_overrides(raw, {"progression.stat_level_divisor": 20, "species.0.base.hp": 1})
+    assert out["progression"]["stat_level_divisor"] == 20 and out["species"][0]["base"]["hp"] == 1
+    assert raw["species"][0]["base"]["hp"] != 1  # the original is untouched
+    with _pytest.raises(KeyError):
+        with_overrides(raw, {"progression.typo": 1})

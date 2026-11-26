@@ -15,13 +15,15 @@ def test_initial_state():
     assert state_obj(s) == {"phase": "setup", "next_id": 0, "bank": [], "party": [], "carry": [], "depth": 0, "chain": 0}
 
 
-def test_stat_formula(config):
+def test_stat_formula(frozen):
+    config = frozen  # hand-worked numbers: pinned to the frozen ruleset
     assert stat(config, 50, 5) == 55
     assert stat(config, 45, 49) == 45 + 45 * 49 // 50
     assert stat(config, 40, 50) == 80
 
 
-def test_new_creature(config):
+def test_new_creature(frozen):
+    config = frozen
     c = new_creature(config, 7, 1, 5, False)
     assert c.level == 5 and c.xp == xp_for_level(config, 5) == 250
     assert c.known == (1, 11)  # learned at levels 1 and 4

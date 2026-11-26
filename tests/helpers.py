@@ -7,7 +7,9 @@ from engine.dice import MockDice, RollContext, account_seed
 from engine.log import append, genesis_hash
 from engine.state import initial_state
 
-from .conftest import raw_config
+import json
+
+from .conftest import FROZEN_PATH, raw_config
 
 
 def ctx(i: int = 0, tag: str = "t") -> RollContext:
@@ -15,9 +17,12 @@ def ctx(i: int = 0, tag: str = "t") -> RollContext:
     return RollContext(seed=h("seed"), log_head=h("head"), dice_value=h("dice"))
 
 
-def tweaked(**changes):
-    """A config with dotted-path overrides, e.g. tweaked(**{"location.encounter_chance_ppm": 0})."""
-    raw = copy.deepcopy(raw_config())
+def tweaked(frozen=False, **changes):
+    """A config with dotted-path overrides, e.g. tweaked(**{"location.encounter_chance_ppm": 0}).
+
+    frozen=True starts from the golden vectors' frozen ruleset instead of the live config.
+    """
+    raw = json.loads(FROZEN_PATH.read_text()) if frozen else copy.deepcopy(raw_config())
     for path, value in changes.items():
         node = raw
         parts = path.split(".")

@@ -13,6 +13,7 @@ from pathlib import Path
 
 from engine.actions import PrepareMoves, SetParty
 from engine.config import parse_config
+from engine.errors import LogError
 from engine.errors import EngineError
 from engine.legal import legal_actions
 from engine.state import fighters
@@ -134,7 +135,13 @@ def main(argv=None) -> None:
     labels = Labels.load(args.labels)
     path = args.save or ROOT / "saves" / f"{args.account}.json"
     if path.exists():
-        session = Session.load(config, path)
+        try:
+            session = Session.load(config, path)
+        except LogError as e:
+            raise SystemExit(
+                f"Can't load {path}: {e}.\nSaves are tied to the ruleset they were made with, and the config "
+                "has changed since. Play another --account, or move that save aside."
+            ) from None
         print(f"Loaded and replayed {len(session.log)} actions from {path}.")
     else:
         session = Session.new(config, path, args.account)

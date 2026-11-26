@@ -2,7 +2,7 @@
   "party": {"fighter_slots": 8, "carry_slots": 8, "prepared_moves": 4},
   "progression": {
     "level_cap": 50,
-    "stat_level_divisor": 50,
+    "stat_level_divisor": 10,
     "pool_level_divisor": 5,
     "xp_per_enemy_level": 10,
     "xp_level_factor": 10,
@@ -63,7 +63,7 @@
       "id": 1,
       "type": 0,
       "rarity": 0,
-      "base": {"hp": 45, "atk": 60, "def": 35, "spd": 50},
+      "base": {"hp": 52, "atk": 60, "def": 40, "spd": 55},
       "base_pool": 30,
       "catcher": false,
       "learnset": [
@@ -91,7 +91,7 @@
       "id": 3,
       "type": 2,
       "rarity": 0,
-      "base": {"hp": 40, "atk": 50, "def": 30, "spd": 85},
+      "base": {"hp": 60, "atk": 50, "def": 42, "spd": 85},
       "base_pool": 30,
       "catcher": false,
       "learnset": [

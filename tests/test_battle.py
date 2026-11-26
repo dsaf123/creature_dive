@@ -60,7 +60,8 @@ def wild(s):
 # Damage
 
 
-def test_damage_formula(config):
+def test_damage_formula(frozen):
+    config = frozen  # hand-worked numbers: pinned to the frozen ruleset
     s = fight(config, [(1, 5)], (2, 2))
     a, d = p0(s), wild(s)
     assert (attack(config, a), defense(config, d)) == (66, 72)
@@ -86,7 +87,7 @@ def test_type_chart_and_minimum(config):
 
 
 def test_same_type_bonus(config):
-    stab = tweaked(**{"battle.same_type_bonus_ppm": 1_500_000})
+    stab = tweaked(frozen=True, **{"battle.same_type_bonus_ppm": 1_500_000})
     s = fight(stab, [(1, 5)], (2, 2))
     assert battle.damage(stab, p0(s), wild(s), stab.moves_by_id[1], FakeRoller(), "x/") == 48
     assert battle.damage(stab, p0(s), wild(s), stab.battle.basic_strike, FakeRoller(), "x/") == 7
