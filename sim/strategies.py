@@ -83,8 +83,9 @@ class Greedy(Strategy):
 class FarmDepth0(Strategy):
     """Search at depth 0 and bank after every battle; stop after param battles.
 
-    Banking is free at depth 0 and keeps the chain, so this tests whether
-    risk-free chain building dominates.
+    Banking is free at depth 0 and keeps the chain. This is the intended
+    opening loop in a new place (a decided rule), so this strategy measures
+    how far it carries a party, not whether it should exist.
     """
 
     name = "farm_depth0"

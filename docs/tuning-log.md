@@ -51,8 +51,10 @@ stays riskier: about 27% losses in the first 25 battles, 15% overall.
 - Deeper battles run longer, because HP now grows faster with level: at
   depth 8, turns per dive rise by about 40% (35 → 50 for `catchers_1`).
   Battle turns are timestamps, so watch this as levels rise.
-- `farm_depth0` is still as efficient as the best diving strategy. That's
-  a rule question (banking is free and keeps the chain), not a tuning one.
+- `farm_depth0` is still as efficient as the best diving strategy. This is
+  intended: banking at depth 0 keeps the chain, and farming depth 0 is the
+  core loop when starting in a new place (decided 2026-11-25, recorded in
+  the design doc). Future tuning should keep it viable.
 
 **Simulator note.** `python -m sim`'s `starter` team still barely levels,
 because its shared battle policy tries a catch whenever the odds are at

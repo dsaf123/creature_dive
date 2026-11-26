@@ -96,6 +96,7 @@ Because the inputs to future outcomes aren't known yet, no one can simulate a wa
 - Creatures you've already banked are never at risk.
 - Losing at depth also resets your chain to zero.
 - Changing depth never breaks a chain, so a chain can carry all the way down.
+- **Banking keeps the chain (decided):** banking at depth 0 never breaks a chain. Fighting at depth 0 and banking after each catch or win, while the chain grows, is an intended core loop when you start in a new place: it's how a fresh party levels up and builds a chain before pushing deeper.
 - **What counts as a loss (decided):** you lose when every fighter has fainted. Eggs aren't fighters and don't count.
 - **Fainting is sticky (decided):** a fighter that faints stays fainted until you bank at depth 0.
 
