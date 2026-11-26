@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "handheld",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["-m", "web", "--account", "playtest", "--port", "8765"],
+      "port": 8765
+    }
+  ]
+}

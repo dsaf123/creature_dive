@@ -1,0 +1,176 @@
+"""A small local HTTP server for the handheld front end. Standard library only.
+
+The browser never runs the rules. It asks for the current view, and it sends
+back the index of a legal action (or a party or move list). The server
+plays it through the same Session as the text client, so the save on disk
+is the same replayable action log.
+
+    GET  /api/view                          the current view
+    POST /api/act      {"log_len", "i"}     play legal action i
+    POST /api/party    {"log_len", "ids"}   set_party
+    POST /api/prepare  {"log_len", "creature", "moves"}   prepare_moves
+
+log_len must match the save's log length, so a double press or a stale tab
+can't play an action twice.
+"""
+
+import json
+import mimetypes
+import threading
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from cli.render import Labels, describe_change
+from cli.savefile import Session
+from engine.actions import PrepareMoves, SetParty
+from engine.errors import EngineError
+from engine.legal import legal_actions
+
+from .view import action_notes, battle_outcome, view
+
+HERE = Path(__file__).resolve().parent
+STATIC = HERE / "static"
+ASSETS = HERE.parent / "skin" / "assets"
+
+
+class ApiError(Exception):
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+
+
+def _int_list(value, what: str) -> tuple[int, ...]:
+    if type(value) is not list or any(type(v) is not int for v in value):
+        raise ApiError(400, f"{what} must be a list of integers")
+    return tuple(value)
+
+
+class App:
+    """The game behind the API. One session; calls are serialized by a lock."""
+
+    def __init__(self, session: Session, labels: Labels):
+        self.session = session
+        self.labels = labels
+        self.lock = threading.Lock()
+
+    def view(self) -> dict:
+        s = self.session
+        return view(s.config, self.labels, s.state, len(s.log), s.random_actions)
+
+    def _play(self, body: dict, action_for) -> dict:
+        s = self.session
+        if body.get("log_len") != len(s.log):
+            raise ApiError(409, "the game moved on; refresh")
+        before = s.state
+        action = action_for(body)
+        try:
+            s.play(action)
+        except EngineError as e:
+            raise ApiError(400, f"not allowed: {e}") from None
+        notes = action_notes(s.config, self.labels, before, s.state, action)
+        notes += describe_change(s.config, self.labels, before, s.state)
+        outcome = battle_outcome(before, s.state)
+        return {"ok": True, "notes": notes, "outcome": outcome, "view": self.view()}
+
+    def act(self, body: dict) -> dict:
+        def pick(b):
+            actions = legal_actions(self.session.config, self.session.state)
+            i = b.get("i")
+            if type(i) is not int or not 0 <= i < len(actions):
+                raise ApiError(400, "pick an action from the list")
+            return actions[i]
+
+        return self._play(body, pick)
+
+    def set_party(self, body: dict) -> dict:
+        out = self._play(body, lambda b: SetParty(_int_list(b.get("ids"), "ids")))
+        out["notes"] = ["Party set."]
+        return out
+
+    def prepare(self, body: dict) -> dict:
+        def build(b):
+            cid = b.get("creature")
+            if type(cid) is not int:
+                raise ApiError(400, "creature must be an integer")
+            return PrepareMoves(cid, _int_list(b.get("moves"), "moves"))
+
+        out = self._play(body, build)
+        out["notes"] = ["Moves prepared."]
+        return out
+
+    def handle(self, method: str, path: str, body: dict | None) -> tuple[int, dict]:
+        routes = {
+            ("GET", "/api/view"): lambda: self.view(),
+            ("POST", "/api/act"): lambda: self.act(body),
+            ("POST", "/api/party"): lambda: self.set_party(body),
+            ("POST", "/api/prepare"): lambda: self.prepare(body),
+        }
+        route = routes.get((method, path))
+        if route is None:
+            return 404, {"ok": False, "error": "no such endpoint"}
+        if method == "POST" and type(body) is not dict:
+            return 400, {"ok": False, "error": "send a JSON object"}
+        with self.lock:
+            try:
+                return 200, route()
+            except ApiError as e:
+                return e.status, {"ok": False, "error": str(e), "view": self.view()}
+
+
+def _static_file(root: Path, rel: str) -> Path | None:
+    path = (root / rel).resolve()
+    if not path.is_relative_to(root.resolve()) or not path.is_file():
+        return None
+    return path
+
+
+def make_handler(app: App, quiet: bool = True):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "creature_dive"
+
+        def log_message(self, fmt, *args):
+            if not quiet:
+                super().log_message(fmt, *args)
+
+        def _send(self, status: int, data: bytes, content_type: str) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _json(self, status: int, obj: dict) -> None:
+            self._send(status, json.dumps(obj).encode(), "application/json")
+
+        def do_GET(self):
+            path = self.path.split("?", 1)[0]
+            if path.startswith("/api/"):
+                self._json(*app.handle("GET", path, None))
+                return
+            if path == "/":
+                path = "/index.html"
+            root, rel = (ASSETS, path[len("/assets/"):]) if path.startswith("/assets/") else (STATIC, path[1:])
+            f = _static_file(root, rel)
+            if f is None:
+                self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
+                return
+            kind = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+            self._send(200, f.read_bytes(), kind)
+
+        def do_POST(self):
+            path = self.path.split("?", 1)[0]
+            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(length) or b"null")
+            except ValueError:
+                self._json(400, {"ok": False, "error": "bad JSON"})
+                return
+            self._json(*app.handle("POST", path, body))
+
+    return Handler
+
+
+def serve(app: App, host: str, port: int, quiet: bool = True) -> ThreadingHTTPServer:
+    return ThreadingHTTPServer((host, port), make_handler(app, quiet))

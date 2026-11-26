@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Creature Dive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="device" id="device">
+  <section class="face">
+    <div class="dpad" aria-label="D-pad">
+      <button class="d up" data-key="up" aria-label="Up"></button>
+      <button class="d left" data-key="left" aria-label="Left"></button>
+      <span class="d mid"></span>
+      <button class="d right" data-key="right" aria-label="Right"></button>
+      <button class="d down" data-key="down" aria-label="Down"></button>
+    </div>
+
+    <div class="bezel">
+      <div class="bezel-top"><span class="led" id="led"></span><span>DOT-MATRIX WITH PUBLIC DICE</span></div>
+      <div class="screen-wrap" id="screenWrap">
+        <div class="screen" id="screen">
+          <div class="bg" id="bg"></div>
+          <div class="scene" id="scene"></div>
+          <div class="overlay" id="overlay"></div>
+          <div class="box" id="box"></div>
+          <div class="flash" id="flash"></div>
+        </div>
+      </div>
+      <div class="brand">CREATURE <b>DIVE</b></div>
+    </div>
+
+    <div class="ab">
+      <button class="btn b" data-key="b" aria-label="B">B</button>
+      <button class="btn a" data-key="a" aria-label="A">A</button>
+    </div>
+  </section>
+  <section class="small-buttons">
+    <button class="pill" data-key="select"><span></span>SELECT</button>
+    <button class="pill" data-key="start"><span></span>START</button>
+  </section>
+  <p class="hint">Arrows move · <kbd>Z</kbd>/<kbd>Enter</kbd> A · <kbd>X</kbd>/<kbd>Backspace</kbd> B · <kbd>Shift</kbd> sound · you can click menu items too</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

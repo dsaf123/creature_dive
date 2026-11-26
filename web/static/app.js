@@ -1,0 +1,727 @@
+"use strict";
+// The handheld front end. It draws the view the server sends and sends back
+// the index of a legal action. It never computes a rule itself.
+
+const $ = (id) => document.getElementById(id);
+const screenEl = $("screen"), bgEl = $("bg"), sceneEl = $("scene"), overlayEl = $("overlay"), boxEl = $("box"), flashEl = $("flash");
+
+const S = {
+  view: null,      // the truth, from the server
+  scene: null,     // what the scene shows; lags the view while an outcome plays out
+  mode: "title",
+  cursor: 0,
+  stack: [],       // [{mode, cursor, data}] to return to with B
+  data: {},        // per-mode data (selection, target)
+  queue: [],       // messages still to show
+  after: null,     // run when the queue empties
+  typing: null,
+  busy: false,
+  sound: true,
+  bars: {},        // last drawn bar widths, so changes animate
+};
+
+// ------------------------------------------------------------------ helpers
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ticon = (t) => (t === null || t === undefined ? "" : `<img class="ticon" src="assets/types/${t}.png" alt="">`);
+const rarityTag = (c) => `<span class="tag r${c.rarity}">${esc(c.rarity_name)}</span>`;
+
+function hpClass(hp, max) {
+  if (hp * 5 <= max) return "lo";
+  if (hp * 2 <= max) return "mid";
+  return "";
+}
+
+function bar(key, value, max, cls = "") {
+  const w = max ? Math.max(0, Math.min(100, (value * 100) / max)) : 0;
+  return `<div class="bar ${cls}" data-key="${key}" data-w="${w}"><i style="width:${w}%"></i></div>`;
+}
+
+function hpBar(key, c) {
+  return bar(key, c.hp, c.max_hp, hpClass(c.hp, c.max_hp));
+}
+
+function tags(c) {
+  let t = "";
+  if (c.shiny) t += `<span class="tag shiny">shiny</span>`;
+  if (c.stunned) t += `<span class="tag stun">stun</span>`;
+  else if (c.stun_guard) t += `<span class="tag immune">guard</span>`;
+  if (c.bleed) t += `<span class="tag bleed">bleed ${c.bleed}</span>`;
+  return t;
+}
+
+function sprite(c, { x, y, size, mirror = false, cls = "", id = "" }) {
+  const style = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;${c.fainted ? "filter:grayscale(1) brightness(.7);opacity:.6;" : ""}`;
+  return `<img ${id ? `id="${id}"` : ""} class="sprite ${mirror ? "mirror" : ""} ${cls}" src="${c.sprite}" style="${style}" alt="">`;
+}
+
+function band(v) { return v.band; }
+
+// ------------------------------------------------------------------ sound
+
+let audio = null;
+function tone(freq, dur = 0.05, type = "square", vol = 0.04, slide = 0, delay = 0) {
+  if (!S.sound) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audio.currentTime + delay;
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.linearRampToValueAtTime(freq + slide, t0 + dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  } catch (e) { /* sound is optional */ }
+}
+const sfx = {
+  move: () => tone(740, 0.025),
+  ok: () => tone(988, 0.05),
+  back: () => tone(392, 0.05),
+  bump: () => tone(110, 0.06, "square", 0.03),
+  hit: () => tone(180, 0.12, "sawtooth", 0.05, -120),
+  encounter: () => { for (let k = 0; k < 4; k++) tone(520 + k * 140, 0.07, "square", 0.04, 0, k * 0.07); },
+  win: () => [523, 659, 784, 1046].forEach((f, k) => tone(f, 0.1, "square", 0.04, 0, k * 0.09)),
+  catch: () => [784, 988, 1175, 1568].forEach((f, k) => tone(f, 0.08, "triangle", 0.06, 0, k * 0.08)),
+  lose: () => [392, 330, 262, 196].forEach((f, k) => tone(f, 0.16, "triangle", 0.06, 0, k * 0.14)),
+  step: () => tone(220, 0.04, "triangle", 0.05, -60),
+};
+
+// ------------------------------------------------------------------ server
+
+async function api(path, body) {
+  const opts = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+  const r = await fetch(path, opts);
+  return r.json();
+}
+
+async function send(path, body, kind = "") {
+  if (S.busy) return;
+  S.busy = true;
+  $("led").classList.add("on");
+  const before = S.view;
+  let res;
+  try {
+    res = await api(path, { ...body, log_len: before.log_len });
+  } catch (e) {
+    res = { ok: false, error: "Can't reach the game server. Is python -m web running?" };
+  }
+  $("led").classList.remove("on");
+  if (!res.ok) {
+    S.busy = false;
+    if (res.view) { S.view = res.view; S.scene = res.view; }
+    sfx.bump();
+    say([res.error], () => toMain());
+    return;
+  }
+  try {
+    await transition(before, res.view, res.notes, kind, res.outcome);
+  } catch (e) {
+    console.error(e);
+    S.scene = S.view;
+    say([res.notes.join(" ") || "Done."], toMain);
+  } finally {
+    S.busy = false;
+  }
+}
+
+// ------------------------------------------------------------------ transitions
+
+const inBattle = (v) => v.phase === "battle" || v.phase === "battle_forced_switch";
+
+async function transition(before, after, notes, kind, outcome) {
+  S.view = after;
+  S.mode = "wait";  // no menu while the old scene plays out
+  S.stack = [];
+  S.data = {};
+  // An encounter: flash, then the battle.
+  if (!inBattle(before) && inBattle(after)) {
+    sfx.encounter();
+    flashEl.classList.remove("go"); void flashEl.offsetWidth; flashEl.classList.add("go");
+    await sleep(560);
+    S.scene = after;
+    say(notes, toMain);
+    return;
+  }
+  // A battle turn that keeps the battle going.
+  if (inBattle(before) && inBattle(after)) {
+    const me = $("me"), wild = $("wild");
+    if (kind === "use_move" && me) { me.classList.add("lunge-r"); await sleep(260); }
+    S.scene = after;
+    say(notes, toMain);
+    hitEffects(before, after);
+    return;
+  }
+  // The battle ended: play the outcome on the old scene, then move on.
+  if (inBattle(before) && !inBattle(after)) {
+    const me = $("me");
+    if (kind === "use_move" && me) { me.classList.add("lunge-r"); await sleep(260); }
+    const scene = structuredClone(before);
+    if (outcome === "caught") {
+      scene.phase = "battle";
+      S.scene = scene; render();
+      catchEffect();
+      sfx.catch();
+    } else if (outcome === "win") {
+      scene.battle.wild.hp = 0;
+      S.scene = scene; render();
+      $("wild")?.classList.add("hit");
+      sfx.hit();
+      setTimeout(() => { $("wild")?.classList.add("faint"); sfx.win(); }, 450);
+    } else {
+      scene.party = scene.party.map((c) => ({ ...c, hp: 0, fainted: true }));
+      S.scene = scene; render();
+      $("me")?.classList.add("faint");
+      sfx.lose();
+      setTimeout(() => bgEl.style.filter = "brightness(.3)", 300);
+    }
+    say(notes, () => { bgEl.style.filter = ""; S.scene = after; toMain(); });
+    return;
+  }
+  // Walking, searching, town.
+  if (after.phase === "dive_idle" && before.phase === "dive_idle" && after.depth !== before.depth) sfx.step();
+  if (kind === "bank" || kind === "party" || kind === "prepare") sfx.ok();
+  S.scene = after;
+  if (!notes.length) notes = [fallbackNote(before, after, kind)];
+  say(notes, toMain);
+}
+
+function fallbackNote(before, after, kind) {
+  switch (kind) {
+    case "choose_starter": return `${after.party[0].name} joins you! Build a party, then head for the cave.`;
+    case "enter": return "You step into the cave. Your party is fresh.";
+    case "exit": return "You head back to town.";
+    case "bank": {
+      const n = before.carry.length;
+      return n ? `Banked ${n} creature${n === 1 ? "" : "s"}. Your party is restored.` : "Your party is restored.";
+    }
+    default: return "Done.";
+  }
+}
+
+function hitEffects(before, after) {
+  const bw = before.battle.wild, aw = after.battle.wild;
+  const bm = before.party[before.battle.active], am = after.party[before.battle.active];
+  if (aw.hp < bw.hp) { $("wild")?.classList.add("hit"); sfx.hit(); }
+  setTimeout(() => {
+    const wild = $("wild");
+    if (wild) wild.classList.add("lunge-l");
+    if (am && bm && am.hp < bm.hp) setTimeout(() => { $("me")?.classList.add("hit"); sfx.hit(); }, 220);
+  }, 420);
+}
+
+function catchEffect() {
+  const w = $("wild");
+  if (!w) return;
+  for (let k = 0; k < 3; k++) {
+    const ring = document.createElement("div");
+    ring.className = "ring";
+    ring.style.cssText = `left:${304 - 8}px;top:${40 - 8}px;width:112px;height:112px;animation-delay:${k * 0.25}s`;
+    sceneEl.appendChild(ring);
+  }
+  setTimeout(() => w.classList.add("caught"), 500);
+}
+
+// ------------------------------------------------------------------ messages
+
+function say(lines, after) {
+  S.queue = lines.slice();
+  S.after = after;
+  S.mode = "message";
+  render();
+  typeNext();
+}
+
+function typeNext() {
+  const line = S.queue[0];
+  const el = boxEl.querySelector(".text span");
+  if (!el || line === undefined) return;
+  let n = 0;
+  clearInterval(S.typing);
+  S.typing = setInterval(() => {
+    n += 2;
+    el.textContent = line.slice(0, n);
+    if (n >= line.length) { clearInterval(S.typing); S.typing = null; boxEl.querySelector(".more").style.visibility = "visible"; }
+  }, 16);
+}
+
+function advance() {
+  if (S.typing) {
+    clearInterval(S.typing); S.typing = null;
+    boxEl.querySelector(".text span").textContent = S.queue[0];
+    boxEl.querySelector(".more").style.visibility = "visible";
+    return;
+  }
+  S.queue.shift();
+  sfx.move();
+  if (S.queue.length) { render(); typeNext(); return; }
+  const after = S.after; S.after = null;
+  if (after) after(); else toMain();
+}
+
+// ------------------------------------------------------------------ modes and menus
+
+function toMain() {
+  S.stack = [];
+  S.data = {};
+  S.mode = S.view.phase === "setup" ? "starter" : "main";
+  S.cursor = 0;
+  render();
+}
+
+function push(mode, data = {}) {
+  S.stack.push({ mode: S.mode, cursor: S.cursor, data: S.data });
+  S.mode = mode; S.cursor = 0; S.data = data;
+  sfx.ok();
+  render();
+}
+
+function pop() {
+  const prev = S.stack.pop();
+  if (!prev) return;
+  S.mode = prev.mode; S.cursor = prev.cursor; S.data = prev.data;
+  sfx.back();
+  render();
+}
+
+const actionsOf = (kind) => S.view.actions.filter((a) => a.kind === kind);
+const play = (a) => send("/api/act", { i: a.i }, a.kind);
+
+function menu() {
+  const v = S.view;
+  const active = inBattle(v) ? v.party[v.battle.active] : null;
+  switch (S.mode) {
+    case "starter":
+      return {
+        layout: "starter",
+        items: v.actions.map((a) => ({ label: a.label, species: a.species, a: () => push("confirm", { action: a }) })),
+      };
+    case "confirm":
+      return {
+        layout: "box",
+        prompt: `Choose ${S.data.action.label} as your starter? It stays with you for good.`,
+        items: [{ label: "Yes", a: () => play(S.data.action) }, { label: "No", a: pop }],
+      };
+    case "main":
+      if (v.phase === "town") {
+        const enter = actionsOf("enter")[0];
+        return {
+          layout: "box", grid: true,
+          prompt: `Town. ${v.banked} creature${v.banked === 1 ? "" : "s"} banked, ${v.party.length} in your party.`,
+          items: [
+            { label: "Enter cave", off: !enter, a: () => enter && play(enter) },
+            { label: "Party", a: () => push("party_edit", { sel: v.party.map((c) => c.id) }) },
+            { label: "Moves", a: () => push("moves_pick") },
+            { label: "Collection", a: () => push("collection") },
+          ],
+        };
+      }
+      if (v.phase === "dive_idle") {
+        const items = v.actions.map((a) => ({ label: a.label, a: () => play(a) }));
+        items.push({ label: "Moves", a: () => push("moves_pick") });
+        items.push({ label: "Party", a: () => push("roster") });
+        return { layout: "box", grid: true, prompt: v.depth === 0 ? "The cave mouth. Bank here to keep your catches." : `Depth ${v.depth}. What next?`, items };
+      }
+      if (v.phase === "battle") {
+        const moves = actionsOf("use_move"), switches = actionsOf("switch"), c = actionsOf("catch")[0];
+        return {
+          layout: "box", grid: true,
+          prompt: `What will ${active.name} do?`,
+          items: [
+            { label: "Fight", off: !moves.length, a: () => push("fight") },
+            { label: "Switch", off: !switches.length, a: () => push("switch") },
+            { label: "Catch", right: c ? c.chance : "", off: !c, a: () => c && play(c) },
+            { label: "Check", a: () => push("check") },
+          ],
+        };
+      }
+      if (v.phase === "battle_forced_switch") {
+        return {
+          layout: "full", title: `${active.name} fainted. Who goes in? (free)`,
+          items: actionsOf("switch").map((a) => ({ label: a.label, right: `Lv${a.creature.level}`, creature: a.creature, a: () => play(a) })),
+          detail: (it) => creatureDetail(it.creature),
+        };
+      }
+      return { layout: "box", items: [] };
+    case "fight":
+      return {
+        layout: "full", title: `${active.name}: charges ${active.pool}/${active.pool_max}`,
+        items: actionsOf("use_move").map((a) => ({ label: a.label, right: a.move.cost ? `${a.move.cost}c` : "free", move: a.move, effect: a.effect, a: () => play(a) })),
+        detail: (it) => moveDetail(it.move) + (it.effect ? `<div class="statline" style="margin-top:6px"><span>vs ${esc(v.battle.wild.name)}</span><b>${esc(it.effect)}</b></div>` : ""),
+      };
+    case "switch":
+      return {
+        layout: "full", title: "Switch fighter (uses your turn)",
+        items: actionsOf("switch").map((a) => ({ label: a.label, right: `Lv${a.creature.level}`, creature: a.creature, a: () => play(a) })),
+        detail: (it) => creatureDetail(it.creature),
+      };
+    case "check":
+      return {
+        layout: "full", title: "Check",
+        items: [{ label: `Wild ${v.battle.wild.name}`, creature: v.battle.wild }].concat(v.party.map((c) => ({ label: c.name, right: `Lv${c.level}`, creature: c }))),
+        detail: (it) => creatureDetail(it.creature, true),
+      };
+    case "roster":
+      return {
+        layout: "full", title: `Party, and ${v.carry.length}/${v.carry_slots} carried`,
+        items: v.party.map((c) => ({ label: c.name, right: `Lv${c.level}`, creature: c }))
+          .concat(v.carry.map((c) => ({ label: `${c.name} (carried)`, right: `Lv${c.level}`, creature: c }))),
+        detail: (it) => creatureDetail(it.creature),
+      };
+    case "collection":
+      return {
+        layout: "full", title: `Collection: ${v.bank.length} banked`,
+        items: v.bank.map((c) => ({ label: c.name + (c.shiny ? " *" : ""), right: `Lv${c.level}`, creature: c })),
+        detail: (it) => creatureDetail(it.creature),
+      };
+    case "party_edit": {
+      const sel = S.data.sel;
+      const done = { label: `Done (${sel.length}/${v.fighter_slots})`, off: !sel.length, a: () => send("/api/party", { ids: sel }, "party") };
+      return {
+        layout: "full", title: "Choose your party, in order",
+        items: [done].concat(v.bank.map((c) => {
+          const k = sel.indexOf(c.id);
+          return {
+            label: c.name, mark: k >= 0 ? String(k + 1) : "", right: `Lv${c.level}`, creature: c,
+            a: () => {
+              if (k >= 0) sel.splice(k, 1);
+              else if (sel.length < v.fighter_slots) sel.push(c.id);
+              else { sfx.bump(); return; }
+              sfx.move(); render();
+            },
+          };
+        })),
+        detail: (it) => (it.creature ? creatureDetail(it.creature) : `<p>Pick up to ${v.fighter_slots} fighters. The first one leads.</p><p class="small muted">START also confirms.</p>`),
+        start: () => sel.length && send("/api/party", { ids: sel }, "party"),
+      };
+    }
+    case "moves_pick": {
+      const pool = v.phase === "town" ? v.bank : v.party;
+      return {
+        layout: "full", title: "Prepare moves: whose?",
+        items: pool.map((c) => ({ label: c.name, right: `Lv${c.level}`, creature: c, a: () => push("moves_edit", { creature: c, sel: c.prepared.slice() }) })),
+        detail: (it) => creatureDetail(it.creature),
+      };
+    }
+    case "moves_edit": {
+      const c = S.data.creature, sel = S.data.sel;
+      const done = { label: `Done (${sel.length}/${v.prepared_moves})`, off: !sel.length, a: () => send("/api/prepare", { creature: c.id, moves: sel }, "prepare") };
+      return {
+        layout: "full", title: `${c.name}: prepare up to ${v.prepared_moves}`,
+        items: [done].concat(c.known.map((m) => {
+          const k = sel.indexOf(m.id);
+          return {
+            label: m.name, mark: k >= 0 ? "✓" : "", right: m.cost ? `${m.cost}c` : "free", move: m,
+            a: () => {
+              if (k >= 0) sel.splice(k, 1);
+              else if (sel.length < v.prepared_moves) sel.push(m.id);
+              else { sfx.bump(); return; }
+              sfx.move(); render();
+            },
+          };
+        })),
+        detail: (it) => (it.move ? moveDetail(it.move) : `<p>Only prepared moves can be used in battle.</p><p class="small muted">Charges: ${c.pool}/${c.pool_max}</p>`),
+        start: () => sel.length && send("/api/prepare", { creature: c.id, moves: sel }, "prepare"),
+      };
+    }
+  }
+  return { layout: "none", items: [] };
+}
+
+function creatureDetail(c, showMoves = true) {
+  if (!c) return "";
+  const xpSpan = c.xp_next_level ? c.xp_next_level - c.xp_this_level : 1;
+  const moves = c.known.filter((m) => c.prepared.includes(m.id)).map((m) => `<div class="small">${ticon(m.type)} ${esc(m.name)}</div>`).join("");
+  return `
+    <div class="list-row"><img src="${c.sprite}" style="width:64px;height:64px" alt="">
+      <div><div><b>${esc(c.name)}</b> Lv${c.level}</div><div class="small">${ticon(c.type)} ${esc(c.type_name)} ${rarityTag(c)}${c.catcher ? '<span class="tag catcher">catcher</span>' : ""}</div><div class="small">${tags(c)}</div></div>
+    </div>
+    <div class="statline"><span>HP</span><span>${c.hp}/${c.max_hp}</span></div>${hpBar(`d-hp-${c.id}`, c)}
+    <div class="statline"><span>Charges</span><span>${c.pool}/${c.pool_max}</span></div>${bar(`d-pool-${c.id}`, c.pool, c.pool_max, "charge")}
+    <div class="statline" style="margin-top:3px"><span>ATK ${c.atk}</span><span>DEF ${c.def}</span><span>SPD ${c.spd}</span></div>
+    ${c.xp_next_level ? `<div class="statline"><span>XP</span><span>${c.xp - c.xp_this_level}/${xpSpan}</span></div>${bar(`d-xp-${c.id}`, c.xp - c.xp_this_level, xpSpan, "xp")}` : ""}
+    ${showMoves && moves ? `<div style="margin-top:3px">${moves}</div>` : ""}`;
+}
+
+function moveDetail(m) {
+  if (!m) return "";
+  const kind = { damage: "Damage", status: "Status", heal: "Heal", revive: "Revive", basic: "Basic strike" }[m.kind] || m.kind;
+  return `
+    <div><b>${esc(m.name)}</b></div>
+    <div class="small">${m.type === null ? "typeless" : `${ticon(m.type)} ${esc(m.type_name)}`} · ${kind}</div>
+    ${m.power ? `<div class="statline"><span>Power</span><span>${m.power}</span></div>` : ""}
+    <div class="statline"><span>Accuracy</span><span>${m.accuracy}</span></div>
+    <div class="statline"><span>Cost</span><span>${m.cost} charge${m.cost === 1 ? "" : "s"}</span></div>
+    <p class="small muted" style="white-space:normal;margin:6px 0 0">${esc(m.summary)}</p>`;
+}
+
+// ------------------------------------------------------------------ drawing
+
+function render() {
+  if (!S.view) return;
+  const v = S.scene || S.view;
+  drawBg(v);
+  drawScene(v);
+  drawOverlay();
+  drawBox();
+  animateBars();
+}
+
+function drawBg(v) {
+  let src = "assets/bg/town.png";
+  if (S.mode !== "title" && v.phase !== "setup" && v.phase !== "town") {
+    src = `assets/bg/${inBattle(v) ? "battle" : "cave"}_${band(v)}.png`;
+  }
+  const css = `url("${src}")`;
+  if (bgEl.dataset.src !== src) { bgEl.style.backgroundImage = css; bgEl.dataset.src = src; }
+}
+
+function drawScene(v) {
+  let html = "";
+  if (S.mode === "title" || v.phase === "setup") {
+    sceneEl.innerHTML = "";
+    return;
+  }
+  if (inBattle(v)) {
+    const w = v.battle.wild, me = v.party[v.battle.active];
+    html += sprite(w, { x: 304, y: 40, size: 96, id: "wild", cls: "bob" });
+    html += sprite(me, { x: 64, y: 84, size: 128, mirror: true, id: "me" });
+    html += `<div class="panel hud" style="left:8px;top:8px;width:230px">
+      <div><b>${esc(w.name)}</b> <span style="float:right">Lv${w.level}</span></div>
+      <div class="small">${ticon(w.type)} ${rarityTag(w)}${tags(w)}</div>
+      ${hpBar(`w-hp-${w.id}`, w)}</div>`;
+    html += `<div class="panel hud" style="left:238px;top:132px;width:234px">
+      <div><b>${esc(me.name)}</b> <span style="float:right">Lv${me.level}</span></div>
+      <div class="small">${ticon(me.type)}${tags(me)}</div>
+      ${hpBar(`p-hp-${me.id}`, me)}
+      <div class="statline"><span>HP ${me.hp}/${me.max_hp}</span><span>charges ${me.pool}/${me.pool_max}</span></div></div>`;
+    html += `<div class="panel dark hud small" style="right:8px;top:8px">depth ${v.depth} · chain ${v.chain}</div>`;
+  } else {
+    // Town or diving: the party stands in a row.
+    const n = v.party.length;
+    const step = Math.min(56, Math.floor(440 / Math.max(1, n)));
+    const x0 = Math.floor((480 - step * n) / 2) + Math.floor((step - 64) / 2);
+    v.party.forEach((c, k) => {
+      const x = x0 + k * step;
+      html += sprite(c, { x, y: 158, size: 64, cls: c.fainted ? "" : "bob" });
+      html += `<div style="position:absolute;left:${x + 12}px;top:150px;width:40px">${hpBar(`row-hp-${c.id}`, c)}</div>`;
+    });
+    if (v.phase === "town") {
+      html += `<div class="panel hud" style="left:8px;top:8px">
+        <b>Town</b><div class="small">banked ${v.banked} · timestamps ${v.timestamps}</div></div>`;
+    } else {
+      html += `<div class="panel dark hud" style="left:8px;top:8px">
+        <div><b>Depth ${v.depth}</b> <span class="small muted">/ ${v.max_depth}</span></div>
+        <div class="small">chain ${v.chain} · timestamps ${v.timestamps}</div></div>`;
+      let carry = "";
+      for (let k = 0; k < v.carry_slots; k++) {
+        const c = v.carry[k];
+        carry += c ? `<img src="${c.sprite}" style="width:24px;height:24px;image-rendering:pixelated" alt="">`
+          : `<span style="display:inline-block;width:24px;height:24px;border:2px dashed #555;border-radius:4px;vertical-align:top;margin:0"></span>`;
+      }
+      html += `<div class="panel dark hud" style="right:8px;top:8px;width:${v.carry_slots * 24 + 24}px">
+        <div class="small">carrying ${v.carry.length}/${v.carry_slots}</div><div style="line-height:0">${carry}</div></div>`;
+    }
+  }
+  sceneEl.innerHTML = html;
+}
+
+function visibleWindow(count, rows) {
+  let start = Math.max(0, S.cursor - Math.floor(rows / 2));
+  start = Math.min(start, Math.max(0, count - rows));
+  return [start, Math.min(count, start + rows)];
+}
+
+function menuHtml(m, rows) {
+  const [a, b] = visibleWindow(m.items.length, rows);
+  let html = `<ul class="menu ${m.grid ? "grid" : ""}">`;
+  for (let i = a; i < b; i++) {
+    const it = m.items[i];
+    const mark = it.mark !== undefined ? `<span class="check">${esc(it.mark)}</span>` : "";
+    html += `<li data-i="${i}" class="${i === S.cursor ? "sel" : ""} ${it.off ? "off" : ""}">${mark}${esc(it.label)}${it.right ? `<span class="r">${esc(it.right)}</span>` : ""}</li>`;
+  }
+  html += "</ul>";
+  if (a > 0) html += `<span class="scroll-hint" style="top:2px">▲</span>`;
+  if (b < m.items.length) html += `<span class="scroll-hint" style="bottom:2px">▼</span>`;
+  return html;
+}
+
+function drawOverlay() {
+  const v = S.view;
+  if (S.mode === "title") {
+    overlayEl.innerHTML = `<div class="title-card"><h1>CREATURE <b>DIVE</b></h1>
+      <p>a creature-collecting game whose rules can be proven</p>
+      <p class="small">ruleset ${esc(v.ruleset.slice(0, 16))}</p>
+      <p class="press">PRESS A</p></div>`;
+    return;
+  }
+  if (S.mode === "starter" || (S.mode === "confirm" && v.phase === "setup")) {
+    const m = S.mode === "starter" ? menu() : { items: v.actions.map((a) => ({ species: a.species })) };
+    const cur = S.mode === "starter" ? S.cursor : v.actions.indexOf(S.data.action);
+    let html = `<div class="title-card" style="justify-content:flex-start;padding-top:14px;background:rgba(10,10,30,.45)"><p>Choose your starter</p></div>`;
+    m.items.forEach((it, k) => {
+      const sp = it.species;
+      const x = 40 + k * 140;
+      const sel = k === cur;
+      html += `<div class="panel ${sel ? "" : "dark"}" data-i="${k}" style="left:${x}px;top:48px;width:120px;height:160px;text-align:center;cursor:pointer;${sel ? "transform:translateY(-4px)" : "opacity:.85"}">
+        <img src="${sp.sprite}" class="${sel ? "bob" : ""}" style="width:96px;height:96px;image-rendering:pixelated" alt="">
+        <div><b>${esc(sp.name)}</b></div><div class="small">${ticon(sp.type)} ${esc(sp.type_name)}</div></div>`;
+    });
+    overlayEl.innerHTML = html;
+    return;
+  }
+  const m = S.mode === "message" || S.mode === "wait" ? null : menu();
+  if (m && m.layout === "full") {
+    const it = m.items[S.cursor] || {};
+    overlayEl.innerHTML = `<div class="panel" style="left:6px;top:6px;right:6px;bottom:6px;padding:0">
+      <div style="padding:5px 10px;border-bottom:2px solid var(--ink)"><b>${esc(m.title || "")}</b></div>
+      <div style="position:absolute;left:0;top:30px;bottom:0;width:236px;padding:6px 6px;border-right:2px solid var(--paper-lo)">${menuHtml(m, 12)}</div>
+      <div style="position:absolute;left:240px;right:0;top:30px;bottom:0;padding:6px 10px">${m.detail ? m.detail(it) : ""}</div>
+      <div class="small muted" style="position:absolute;right:10px;bottom:4px">${S.stack.length ? "A select · B back" : "A select"}</div></div>`;
+    return;
+  }
+  overlayEl.innerHTML = "";
+}
+
+function drawBox() {
+  const v = S.view;
+  if (S.mode === "title") { boxEl.innerHTML = ""; return; }
+  boxEl.style.height = "96px";
+  if (S.mode === "message" || S.mode === "wait") {
+    boxEl.innerHTML = `<div class="panel text"><span></span><span class="more" style="visibility:hidden">▼</span></div>`;
+    return;
+  }
+  const m = menu();
+  if (m.layout === "starter") {
+    const sp = m.items[S.cursor].species;
+    boxEl.innerHTML = `<div class="panel text" style="font-size:15px">
+      <div>${ticon(sp.type)} <b>${esc(sp.name)}</b> · ${esc(sp.type_name)}${sp.catcher ? '<span class="tag catcher">catcher</span>' : ""}</div>
+      <div>HP ${sp.hp} · ATK ${sp.atk} · DEF ${sp.def} · SPD ${sp.spd}</div>
+      <div class="small muted">◀ ▶ to look, A to choose. Starters are never random.</div></div>`;
+    return;
+  }
+  if (m.layout === "box") {
+    const menuW = m.grid ? 250 : 150;
+    boxEl.innerHTML = `<div class="panel text" style="right:${menuW + 4}px;font-size:16px;white-space:normal">${esc(m.prompt || "")}</div>
+      <div class="panel" style="right:0;top:0;bottom:0;width:${menuW}px;font-size:15px;line-height:18px;padding:6px 4px">${menuHtml(m, m.grid ? 8 : 4)}</div>`;
+    return;
+  }
+  boxEl.innerHTML = "";
+}
+
+function animateBars() {
+  screenEl.querySelectorAll(".bar[data-key]").forEach((el) => {
+    const key = el.dataset.key, w = el.dataset.w, i = el.firstElementChild;
+    const prev = S.bars[key];
+    if (prev !== undefined && prev !== w) {
+      i.style.transition = "none";
+      i.style.width = prev + "%";
+      void i.offsetWidth;
+      i.style.transition = "";
+      i.style.width = w + "%";
+    }
+    S.bars[key] = w;
+  });
+}
+
+// ------------------------------------------------------------------ input
+
+function press(key) {
+  if (key === "select") {
+    S.sound = !S.sound;
+    if (S.sound) sfx.ok();
+    try { localStorage.setItem("cd-sound", S.sound ? "1" : "0"); } catch (e) {}
+    return;
+  }
+  if (S.busy || !S.view) return;
+  if (S.mode === "title") {
+    if (key === "a" || key === "start") { sfx.ok(); toMain(); }
+    return;
+  }
+  if (S.mode === "message") {
+    if (key === "a" || key === "b" || key === "start") advance();
+    return;
+  }
+  const m = menu();
+  const n = m.items.length;
+  if (!n) return;
+  const cols = m.grid ? 2 : 1;
+  const horizontal = m.layout === "starter";
+  let c = S.cursor;
+  if (key === "up") c -= horizontal ? 0 : cols;
+  if (key === "down") c += horizontal ? 0 : cols;
+  if (key === "left") c -= horizontal || cols === 2 ? 1 : 0;
+  if (key === "right") c += horizontal || cols === 2 ? 1 : 0;
+  if (["up", "down", "left", "right"].includes(key)) {
+    if (c >= 0 && c < n && c !== S.cursor) { S.cursor = c; sfx.move(); render(); }
+    return;
+  }
+  if (key === "b") { if (S.stack.length) pop(); return; }
+  if (key === "start" && m.start) { m.start(); return; }
+  if (key === "a" || key === "start") {
+    const it = m.items[S.cursor];
+    if (!it || it.off) { sfx.bump(); return; }
+    if (it.a) it.a();
+  }
+}
+
+const KEYS = {
+  ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+  z: "a", Z: "a", Enter: "a", " ": "a",
+  x: "b", X: "b", Backspace: "b", Escape: "b",
+  Shift: "select", s: "start", S: "start",
+};
+
+function flashButton(key) {
+  const el = document.querySelector(`[data-key="${key}"]`);
+  if (!el) return;
+  el.classList.add("pressed");
+  setTimeout(() => el.classList.remove("pressed"), 110);
+}
+
+document.addEventListener("keydown", (e) => {
+  const key = KEYS[e.key];
+  if (!key) return;
+  e.preventDefault();
+  flashButton(key);
+  press(key);
+});
+
+document.querySelectorAll("[data-key]").forEach((el) => {
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); press(el.dataset.key); });
+});
+
+// Clicking a menu row or a starter card moves the cursor there and presses A.
+screenEl.addEventListener("click", (e) => {
+  const row = e.target.closest("[data-i]");
+  if (S.mode === "message" || S.mode === "title") { press("a"); return; }
+  if (!row) return;
+  const i = Number(row.dataset.i);
+  if (S.mode === "confirm" && !row.closest(".box")) return;
+  if (i !== S.cursor) { S.cursor = i; render(); }
+  press("a");
+});
+
+function fit() {
+  const w = $("screenWrap").clientWidth;
+  screenEl.style.transform = `scale(${w / 480})`;
+}
+window.addEventListener("resize", fit);
+
+async function boot() {
+  fit();
+  try { S.sound = localStorage.getItem("cd-sound") !== "0"; } catch (e) {}
+  try {
+    S.view = await api("/api/view");
+  } catch (e) {
+    boxEl.innerHTML = `<div class="panel text">Can't reach the game server. Start it with python -m web.</div>`;
+    return;
+  }
+  S.scene = S.view;
+  render();
+}
+
+boot();
