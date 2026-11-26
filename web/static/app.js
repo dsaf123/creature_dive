@@ -131,6 +131,89 @@ async function send(path, body, kind = "") {
   }
 }
 
+// ------------------------------------------------------------------ travel
+
+// The map beside the screen picks a depth. Travel sends the same legal
+// actions the menu would (enter, then one step at a time), so every step can
+// still find a wild creature. An encounter, an error or B stops the walk.
+const T = { target: null, stop: false };
+
+function travelReady() {
+  const v = S.view;
+  return !!v && !S.busy && T.target === null && (v.phase === "town" || v.phase === "dive_idle")
+    && (S.mode === "main" || S.mode === "message" || S.mode === "title");
+}
+
+// Skip the rest of the messages on screen, still logging them.
+function settleMessages() {
+  if (S.mode !== "message") return;
+  clearInterval(S.typing); S.typing = null;
+  S.queue.slice(1).forEach((line) => hooks.note?.(line));
+  S.queue = [];
+  const after = S.after; S.after = null;
+  (after || toMain)();
+}
+
+function nextStep(v, target) {
+  if (v.phase === "town") return actionsOf("enter")[0];
+  if (v.phase !== "dive_idle" || v.depth === target) return null;
+  return actionsOf(v.depth < target ? "step_down" : "step_up")[0];
+}
+
+async function travel(target) {
+  if (!travelReady() || !Number.isInteger(target) || target < 0) return false;
+  settleMessages();
+  T.target = target; T.stop = false;
+  S.busy = true; S.mode = "travel"; S.stack = []; S.data = {};
+  render();
+  hooks.view?.(S.view);
+  let end = [];
+  let entered = [], moved = 0;  // the enter note is shown at the end, with the rest
+  try {
+    for (;;) {
+      const before = S.view;
+      const a = nextStep(before, target);
+      if (!a) {
+        if (moved && before.phase === "dive_idle" && before.depth === target) end = [`You reach depth ${target}.`];
+        break;
+      }
+      if (T.stop) { end = [`You stop at depth ${before.depth}.`]; break; }
+      $("led")?.classList.add("on");
+      let res;
+      try {
+        res = await api("/api/act", { i: a.i, log_len: before.log_len });
+      } catch (e) {
+        res = { ok: false, error: "Can't reach the game server. Is python -m web running?" };
+      }
+      $("led")?.classList.remove("on");
+      if (!res.ok) {
+        if (res.view) { S.view = res.view; S.scene = res.view; }
+        sfx.bump();
+        end = [res.error];
+        break;
+      }
+      if (inBattle(res.view)) {
+        T.target = null;
+        entered.forEach((line) => hooks.note?.(line));
+        await transition(before, res.view, res.notes, a.kind, res.outcome);
+        return true;
+      }
+      S.view = res.view; S.scene = res.view;
+      const notes = res.notes.length ? res.notes : [fallbackNote(before, res.view, a.kind)];
+      if (a.kind === "enter") { entered = notes; sfx.ok(); } else { notes.forEach((line) => hooks.note?.(line)); moved++; sfx.step(); }
+      render();
+      hooks.view?.(S.view);
+      await sleep(a.kind === "enter" ? 450 : 240);
+    }
+  } finally {
+    T.target = null;
+    S.busy = false;
+  }
+  end = [...entered, ...end];
+  if (end.length) say(end, toMain); else toMain();
+  return true;
+}
+
 // ------------------------------------------------------------------ transitions
 
 const inBattle = (v) => v.phase === "battle" || v.phase === "battle_forced_switch";
@@ -578,7 +661,7 @@ function drawOverlay() {
     overlayEl.innerHTML = html;
     return;
   }
-  const m = S.mode === "message" || S.mode === "wait" ? null : menu();
+  const m = S.mode === "message" || S.mode === "wait" || S.mode === "travel" ? null : menu();
   if (m && m.layout === "full") {
     const it = m.items[S.cursor] || {};
     overlayEl.innerHTML = `<div class="panel" style="left:6px;top:6px;right:6px;bottom:6px;padding:0">
@@ -597,6 +680,14 @@ function drawBox() {
   boxEl.style.height = "96px";
   if (S.mode === "message" || S.mode === "wait") {
     boxEl.innerHTML = `<div class="panel text"><span></span><span class="more" style="visibility:hidden">▼</span></div>`;
+    return;
+  }
+  if (S.mode === "travel") {
+    const where = v.phase === "town" ? "Entering the cave" : `Depth ${v.depth}`;
+    const dir = v.phase === "dive_idle" && v.depth > T.target ? "Climbing up" : "Heading down";
+    boxEl.innerHTML = `<div class="panel text" style="font-size:16px;white-space:normal">
+      <div>${dir} to depth ${T.target}… <b>${esc(where)}</b></div>
+      <div class="small muted" style="margin-top:6px">Every step can find a wild creature. ${T.stop ? "Stopping…" : "B to stop."}</div></div>`;
     return;
   }
   const m = menu();
@@ -639,6 +730,10 @@ function press(key) {
     S.sound = !S.sound;
     if (S.sound) sfx.ok();
     try { localStorage.setItem("cd-sound", S.sound ? "1" : "0"); } catch (e) {}
+    return;
+  }
+  if (S.mode === "travel") {
+    if (key === "b" && !T.stop) { T.stop = true; sfx.back(); render(); }
     return;
   }
   if (S.busy || !S.view) return;
@@ -731,5 +826,10 @@ async function boot() {
   render();
 }
 
-window.game = { press, api, get view() { return S.view; } };
+window.game = {
+  press, api, travel,
+  get view() { return S.view; },
+  get travelReady() { return travelReady(); },
+  get travelTarget() { return T.target; },
+};
 boot();

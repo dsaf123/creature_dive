@@ -1,5 +1,5 @@
-"""The assist tools beside the game: odds, a battle calculator, the dex, a
-trainer card and the proof panel.
+"""The assist tools beside the game: a depth map with the odds, a battle
+calculator, the dex, a trainer card and the proof panel.
 
 Every number comes from the engine's own functions, because everything
 here is public: the design doc says clients can show anything derivable
@@ -65,41 +65,49 @@ class History:
 
 
 # ---------------------------------------------------------------------------
-# Odds of a search
+# The map: what a search finds at each depth
 
 
-def depth_odds(config: Config, labels: Labels, depth: int, chain: int) -> dict:
-    weights = rarity_weights(config, depth, chain)
-    total = sum(weights)
-    shiny = shiny_ppm(config, chain)
-    tiers = []
-    for t, w in enumerate(weights):
-        pool = config.location_tiers[t]
-        tiers.append({
-            "tier": t,
-            "name": labels.rarity(t),
-            "ppm": w * PPM // total if total else 0,
-            "pct": pct(w * PPM // total) if total else "0.0%",
-            "species": list(pool),
+def depth_map(config: Config, labels: Labels, state: State, history: History) -> dict:
+    """Wild level and rarity mix at every depth, at the current chain.
+
+    Deeper than useful_depth nothing changes until max_depth, where the
+    deepest tier gets its bonus, so the map lists 0..useful_depth and then
+    max_depth. Moving between depths is still one legal step at a time.
+    """
+    from .view import depth_band
+
+    loc = config.location
+    depths = list(range(loc.useful_depth + 1))
+    if loc.max_depth > loc.useful_depth:
+        depths.append(loc.max_depth)
+    rows = []
+    for d in depths:
+        weights = rarity_weights(config, d, state.chain)
+        total = sum(weights)
+        shares = [w * PPM // total if total else 0 for w in weights]
+        rows.append({
+            "depth": d,
+            "level": encounter_level(config, d, state.chain),
+            "band": depth_band(d),
+            "tiers": [{"ppm": x, "pct": pct(x)} for x in shares],
         })
+    shiny = shiny_ppm(config, state.chain)
+    step = config.chain.level_divisor
     return {
-        "depth": depth,
-        "chain": chain,
-        "encounter": pct(config.location.encounter_chance_ppm),
-        "level": encounter_level(config, depth, chain),
+        "rows": rows,
+        "useful_depth": loc.useful_depth,
+        "max_depth": loc.max_depth,
+        "here": None if state.phase in ("setup", "town") else state.depth,
+        "deepest": history.deepest,
+        "chain": state.chain,
+        "next_level_at_chain": (state.chain // step + 1) * step,
+        "encounter": pct(loc.encounter_chance_ppm),
         "shiny": pct(shiny),
         "shiny_one_in": PPM // shiny if shiny else None,
-        "tiers": tiers,
+        "tiers": [{"tier": t, "name": labels.rarity(t), "species": list(pool)}
+                  for t, pool in enumerate(config.location_tiers)],
     }
-
-
-def odds(config: Config, labels: Labels, state: State) -> dict:
-    out = {"here": depth_odds(config, labels, state.depth, state.chain), "deeper": None, "next_level_at_chain": None}
-    if state.phase in ("dive_idle", "town") and state.depth < config.location.max_depth:
-        out["deeper"] = depth_odds(config, labels, state.depth + 1, state.chain)
-    step = config.chain.level_divisor
-    out["next_level_at_chain"] = (state.chain // step + 1) * step
-    return out
 
 
 # ---------------------------------------------------------------------------
@@ -268,3 +276,4 @@ def type_chart(config: Config, labels: Labels) -> dict:
     chart = config.battle.type_chart_ppm
     return {"names": [labels.type(t) for t in range(len(chart))], "chart": [[pct(v) for v in row] for row in chart],
             "ppm": [list(row) for row in chart]}
+

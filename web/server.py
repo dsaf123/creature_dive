@@ -61,7 +61,7 @@ class App:
         s, c, lb = self.session, self.session.config, self.labels
         out = view(c, lb, s.state, len(s.log), s.random_actions)
         out["tools"] = {
-            "odds": tools.odds(c, lb, s.state) if s.state.phase != "setup" else None,
+            "map": tools.depth_map(c, lb, s.state, self.history) if s.state.phase != "setup" else None,
             "battle": tools.battle_calc(c, lb, s.state),
             "dex": tools.dex(c, lb, s.state, self.history),
             "trainer": tools.trainer(s.state, self.history, s.random_actions),

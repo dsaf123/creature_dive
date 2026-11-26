@@ -181,11 +181,11 @@ def _to_battle(app):
 
 def test_tools_are_in_every_view(app):
     v = app.view()
-    assert set(v["tools"]) == {"odds", "battle", "dex", "trainer", "proof", "types"}
-    assert v["tools"]["odds"] is None and v["tools"]["battle"] is None  # nothing to search yet
+    assert set(v["tools"]) == {"map", "battle", "dex", "trainer", "proof", "types"}
+    assert v["tools"]["map"] is None and v["tools"]["battle"] is None  # nothing to search yet
     v = _to_battle(app)
-    odds = v["tools"]["odds"]["here"]
-    assert 999_990 <= sum(t["ppm"] for t in odds["tiers"]) <= 1_000_000
+    for row in v["tools"]["map"]["rows"]:
+        assert 999_990 <= sum(t["ppm"] for t in row["tiers"]) <= 1_000_000
     assert v["tools"]["battle"]["yours"] and v["tools"]["battle"]["theirs"]
     assert any(d["status"] == "owned" for d in v["tools"]["dex"])
     assert any(d["status"] == "seen" for d in v["tools"]["dex"]) or v["battle"]["wild"]["species"] == v["party"][0]["species"]
@@ -253,3 +253,28 @@ def test_site_and_handheld_pages_are_served(app):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_map_lists_every_depth_with_the_engine_odds(app, config):
+    from engine.encounter import encounter_level, rarity_weights
+
+    act(app, 0)
+    m = app.view()["tools"]["map"]
+    loc = config.location
+    assert m["here"] is None  # in town
+    assert [r["depth"] for r in m["rows"]] == list(range(loc.useful_depth + 1)) + [loc.max_depth]
+    act(app, 0)  # enter
+    for _ in range(3):
+        v = app.view()
+        if v["phase"] != "dive_idle":
+            break
+        act(app, next(a["i"] for a in v["actions"] if a["kind"] == "step_down"))
+    state = app.session.state
+    m = app.view()["tools"]["map"]
+    assert m["here"] == state.depth and m["chain"] == state.chain
+    assert m["deepest"] == app.history.deepest >= state.depth
+    for r in m["rows"]:
+        assert r["level"] == encounter_level(config, r["depth"], state.chain)
+        w = rarity_weights(config, r["depth"], state.chain)
+        assert [t["ppm"] for t in r["tiers"]] == [x * 1_000_000 // sum(w) for x in w]
+    assert [t["species"] for t in m["tiers"]] == [list(p) for p in config.location_tiers]

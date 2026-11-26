@@ -3,7 +3,7 @@
 // every number (odds, damage ranges, catch chance) is computed by the engine.
 
 (function () {
-  const P = { view: null, tab: "odds", userTab: false, dexPick: null, log: [], verify: null };
+  const P = { view: null, tab: "map", userTab: false, dexPick: null, mapPick: null, log: [], verify: null };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const ticon = (t) => (t === null || t === undefined ? "" : `<img class="ticon" src="assets/types/${t}.png" alt="" style="width:14px;height:14px;image-rendering:pixelated;vertical-align:-2px">`);
@@ -102,31 +102,76 @@
     return `<img src="${d.sprite}" alt="" title="${esc(d.name)}${d.status === "seen" ? " (seen)" : ""}" style="${d.status === "seen" ? "filter:brightness(0);opacity:.55" : ""}">`;
   }
 
-  function tierRows(o) {
-    return o.tiers.filter((t) => t.ppm > 0).map((t) => `
+  // ---------------------------------------------------------------- map
+
+  // How a depth's wild level compares with your strongest fighter. Public
+  // numbers only; this is a reading aid, not a rule.
+  function danger(v, level) {
+    if (!v.party.length) return { cls: "", text: "" };
+    const best = Math.max(...v.party.map((c) => c.level));
+    const d = level - best;
+    if (d >= 3) return { cls: "hard", text: `${d} above your best` };
+    if (d >= 0) return { cls: "even", text: d ? `${d} above your best` : "level with your best" };
+    return { cls: "easy", text: `${-d} below your best` };
+  }
+
+  function tierRows(m, row) {
+    return m.tiers.map((t) => ({ ...t, ...row.tiers[t.tier] })).filter((t) => t.ppm > 0).map((t) => `
       <div class="tier r${t.tier}">
         <div class="row"><span class="label">${esc(t.name)}</span>${tbar(t.ppm, 1000000, " ")}<span class="pct">${t.pct}</span></div>
         <div class="who">${t.species.map(speciesIcon).join("")}</div>
       </div>`).join("");
   }
 
-  function oddsTab(v) {
-    const o = v.tools.odds;
-    if (!o) return `<p class="muted">Choose a starter, then enter the cave to see what you might find.</p>`;
-    const h = o.here;
-    let html = `<h3>${v.phase === "town" ? "At the cave mouth (depth 0)" : `Searching here: depth ${h.depth}`}</h3>
-      <div class="kv"><span>Encounter chance</span><b>${h.encounter}</b></div>
-      <div class="kv"><span>Wild level</span><b>${h.level}</b></div>
-      <div class="kv"><span>Shiny</span><b>1 in ${num(h.shiny_one_in)}</b></div>
-      <div class="kv"><span>Chain</span><b>${h.chain}</b></div>
-      ${tierRows(h)}
-      <div class="callout small">Wild creatures gain a level at chain ${o.next_level_at_chain}. A longer chain also raises rare and shiny odds.</div>`;
-    if (o.deeper && v.phase === "dive_idle") {
-      const d = o.deeper;
-      html += `<h3>One step down: depth ${d.depth}</h3>
-        <div class="kv"><span>Wild level</span><b>${d.level}</b></div>
-        ${d.tiers.filter((t) => t.ppm > 0).map((t) => `<div class="kv small r${t.tier}"><span>${esc(t.name)}</span><b>${t.pct}</b></div>`).join("")}`;
+  function goButton(v, m, pick) {
+    const g = window.game;
+    const here = m.here;
+    let label, off = true;
+    if (inBattle(v)) label = "Finish the battle first";
+    else if (g && g.travelTarget !== null) label = `Walking to depth ${g.travelTarget}… B on the game stops`;
+    else if (v.phase === "town") { label = pick ? `Enter the cave and walk to depth ${pick}` : "Enter the cave"; off = false; }
+    else if (pick === here) label = "You're here";
+    else {
+      const n = Math.abs(pick - here);
+      label = `${pick > here ? "Walk down" : "Climb up"} ${n} step${n === 1 ? "" : "s"} to depth ${pick}`;
+      off = false;
     }
+    return `<button class="go" id="goBtn" data-go="${pick}" ${off ? "disabled" : ""}>${esc(label)}</button>`;
+  }
+
+  function mapTab(v) {
+    const m = v.tools.map;
+    if (!m) return `<p class="muted">Choose a starter, then pick a depth here to see what lives there.</p>`;
+    const rows = m.rows;
+    const here = m.here;
+    if (P.mapPick === null || !rows.some((r) => r.depth === P.mapPick)) P.mapPick = here ?? 0;
+    const pick = P.mapPick;
+    const row = rows.find((r) => r.depth === pick);
+    const dg = danger(v, row.level);
+    const steps = here === null ? pick + 1 : Math.abs(pick - here);
+    let html = `<div class="map-pick">
+      <h3>Depth ${pick}${pick === here ? ` <span class="muted small">(you're here)</span>` : ""}${pick === m.max_depth && pick > m.useful_depth ? ` <span class="muted small">(the bottom)</span>` : ""}</h3>
+      <div class="kv"><span>Wild level</span><b class="lv ${dg.cls}">${row.level}${dg.text ? ` <span class="small">· ${dg.text}</span>` : ""}</b></div>
+      <div class="kv"><span>Encounter chance per search or step</span><b>${m.encounter}</b></div>
+      <div class="kv"><span>Shiny</span><b>1 in ${num(m.shiny_one_in)}</b></div>
+      ${tierRows(m, row)}
+      ${goButton(v, m, pick)}
+      ${steps > 1 && !inBattle(v) && pick !== here ? `<p class="small muted" style="margin:4px 0 0">Each step is a move in the log and can find a wild creature on the way.</p>` : ""}
+    </div>
+    <div class="cave" role="list">`;
+    for (const r of rows) {
+      if (r.depth === m.max_depth && m.max_depth > m.useful_depth + 1) {
+        html += `<div class="crow gap"><span class="d">⋮</span><span class="muted small">${m.useful_depth + 1}–${m.max_depth - 1}: same as ${m.useful_depth}</span></div>`;
+      }
+      const dr = danger(v, r.level);
+      const mix = r.tiers.map((t, k) => t.ppm ? `<i class="t${k}" style="width:${t.ppm / 10000}%"></i>` : "").join("");
+      const marks = [r.depth === here && `<span class="you">you</span>`, r.depth === m.deepest && m.deepest > 0 && `<span class="flag" title="Deepest you've been">deepest</span>`].filter(Boolean).join("");
+      html += `<button class="crow b${r.band} ${r.depth === pick ? "on" : ""} ${r.depth === here ? "here" : ""}" data-depth="${r.depth}" role="listitem"
+          title="Depth ${r.depth}: wild Lv ${r.level}">
+        <span class="d">${r.depth}</span><span class="mix">${mix}</span><span class="lv ${dr.cls}">Lv${r.level}</span><span class="marks">${marks}</span></button>`;
+    }
+    html += `</div>
+      <div class="callout small">Your chain is ${m.chain}. Wild creatures gain a level at chain ${m.next_level_at_chain}; a longer chain also raises rare and shiny odds. Banking at depth 0 keeps it.</div>`;
     if (v.carry.length && v.phase !== "town") {
       html += `<div class="callout warn small">At risk if you lose: ${v.carry.length} carried creature${v.carry.length === 1 ? "" : "s"} and a chain of ${v.chain}.</div>`;
     }
@@ -232,11 +277,11 @@
     </div>`;
   }
 
-  const TABS = { odds: oddsTab, battle: battleTab, dex: dexTab, types: typesTab, proof: proofTab };
+  const TABS = { map: mapTab, battle: battleTab, dex: dexTab, types: typesTab, proof: proofTab };
 
   function drawTools(v) {
-    // Follow the game between Odds and Battle unless the player picked another tab.
-    if (!P.userTab || P.tab === "odds" || P.tab === "battle") P.tab = inBattle(v) ? "battle" : "odds";
+    // Follow the game between Map and Battle unless the player picked another tab.
+    if (!P.userTab || P.tab === "map" || P.tab === "battle") P.tab = inBattle(v) ? "battle" : "map";
     document.querySelectorAll("#tabs button").forEach((b) => {
       b.classList.toggle("on", b.dataset.tab === P.tab);
       b.innerHTML = b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1) + (b.dataset.tab === "battle" && inBattle(v) && P.tab !== "battle" ? `<span class="dot"></span>` : "");
@@ -283,13 +328,22 @@
     const b = e.target.closest("button[data-tab]");
     if (!b) return;
     P.tab = b.dataset.tab;
-    P.userTab = P.tab !== "odds" && P.tab !== "battle";
+    P.userTab = P.tab !== "map" && P.tab !== "battle";
     drawTools(P.view);
   });
 
   $("toolBody").addEventListener("click", async (e) => {
     const d = e.target.closest("[data-dex]");
     if (d) { P.dexPick = Number(d.dataset.dex); drawTools(P.view); return; }
+    const row = e.target.closest("[data-depth]");
+    if (row) { P.mapPick = Number(row.dataset.depth); drawTools(P.view); return; }
+    const go = e.target.closest("#goBtn");
+    if (go && !go.disabled) {
+      go.disabled = true;
+      const ok = await window.game.travel(Number(go.dataset.go));
+      if (!ok) drawTools(P.view);
+      return;
+    }
     if (e.target.id === "verifyBtn") {
       e.target.textContent = "Replaying…";
       try {

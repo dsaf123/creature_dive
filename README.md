@@ -31,8 +31,10 @@ then activate `.venv` (or prefix commands with `.venv/bin/`).
 
 `python -m web` serves the game at http://127.0.0.1:8765/: the game screen in
 the middle, your trainer stats, party and carried creatures on the left, and
-tools on the right. Odds shows encounter and rarity odds here and one step
-down. Battle shows each move's damage range, who moves first and the catch
+tools on the right. Map is a cross-section of the cave: the wild level and
+rarity mix at every depth, at your current chain. Pick a depth and the game
+walks there one legal step at a time; every step can still find a wild
+creature, and B stops the walk. Battle shows each move's damage range, who moves first and the catch
 chance. Dex tracks what you've seen and caught. Types is the type chart.
 Proof replays your save from the first action and checks the hashes. Every
 number comes from the engine, and none of it predicts a roll. The same game
