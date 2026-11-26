@@ -15,7 +15,7 @@ and a simulator for tuning it.
 ```
 python -m pytest            # every test
 python -m cli               # play a dive (saves to saves/<account>.json)
-python -m web --open        # play on the handheld in your browser (same saves)
+python -m web --open        # play in your browser, with tools beside the game (same saves)
 python -m skin.make_assets  # regenerate the sprites and backgrounds
 python -m sim --help        # the simulator; writes CSVs to sim_out/
 python -m tests.make_vectors  # check the frozen golden vectors
@@ -27,9 +27,16 @@ then activate `.venv` (or prefix commands with `.venv/bin/`).
 - Rules: [`docs/prototype-spec.md`](docs/prototype-spec.md), including Appendix A (clarifications)
 - Byte formats for ports: [`docs/engine-format.md`](docs/engine-format.md)
 
-## The handheld and the skin
+## The web client and the skin
 
-`python -m web` serves a retro handheld at http://127.0.0.1:8765/. Arrow keys
+`python -m web` serves the game at http://127.0.0.1:8765/: the game screen in
+the middle, your trainer stats, party and carried creatures on the left, and
+tools on the right. Odds shows encounter and rarity odds here and one step
+down. Battle shows each move's damage range, who moves first and the catch
+chance. Dex tracks what you've seen and caught. Types is the type chart.
+Proof replays your save from the first action and checks the hashes. Every
+number comes from the engine, and none of it predicts a roll. The same game
+on a retro handheld is at /handheld.html. Arrow keys
 move, Z or Enter is A, X or Backspace is B, and Shift turns sound on or off.
 The browser never runs a rule: it draws the view the server sends and sends
 back the index of a legal action, which the server plays through the same

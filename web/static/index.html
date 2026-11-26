@@ -2,25 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Creature Dive</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="site.css">
 </head>
-<body>
-<main class="device" id="device">
-  <section class="face">
-    <div class="dpad" aria-label="D-pad">
-      <button class="d up" data-key="up" aria-label="Up"></button>
-      <button class="d left" data-key="left" aria-label="Left"></button>
-      <span class="d mid"></span>
-      <button class="d right" data-key="right" aria-label="Right"></button>
-      <button class="d down" data-key="down" aria-label="Down"></button>
-    </div>
+<body class="site">
+<header class="top">
+  <a class="logo" href="/">CREATURE <b>DIVE</b></a>
+  <div class="top-stats" id="topStats"></div>
+  <div class="top-links">
+    <a href="handheld.html" title="The same game, on the handheld">Handheld</a>
+    <button class="pill-btn" data-key="select" id="soundBtn" title="Sound on or off (Shift)">Sound</button>
+  </div>
+</header>
 
-    <div class="bezel">
-      <div class="bezel-top"><span class="led" id="led"></span><span>DOT-MATRIX WITH PUBLIC DICE</span></div>
+<div class="layout">
+  <aside class="col left">
+    <section class="card" id="trainerCard"><h2>Trainer</h2><div class="body"></div></section>
+    <section class="card" id="partyCard"><h2>Party</h2><div class="body"></div></section>
+    <section class="card" id="carryCard"><h2>Carrying</h2><div class="body"></div></section>
+  </aside>
+
+  <main class="col center">
+    <section class="card game-card">
       <div class="screen-wrap" id="screenWrap">
         <div class="screen" id="screen">
           <div class="bg" id="bg"></div>
@@ -30,20 +37,42 @@
           <div class="flash" id="flash"></div>
         </div>
       </div>
-      <div class="brand">CREATURE <b>DIVE</b></div>
-    </div>
+      <div class="pad">
+        <div class="mini-dpad">
+          <button data-key="up" aria-label="Up">▲</button>
+          <button data-key="left" aria-label="Left">◀</button>
+          <button data-key="down" aria-label="Down">▼</button>
+          <button data-key="right" aria-label="Right">▶</button>
+        </div>
+        <p class="keys">Arrows move · <kbd>Z</kbd>/<kbd>Enter</kbd> A · <kbd>X</kbd>/<kbd>Backspace</kbd> B · or click the menus</p>
+        <div class="mini-ab">
+          <button data-key="b" class="b">B</button>
+          <button data-key="a" class="a">A</button>
+        </div>
+      </div>
+    </section>
+    <section class="card log-card">
+      <h2>Event log <button class="link" id="clearLog">clear</button></h2>
+      <ol class="body event-log" id="eventLog"></ol>
+    </section>
+  </main>
 
-    <div class="ab">
-      <button class="btn b" data-key="b" aria-label="B">B</button>
-      <button class="btn a" data-key="a" aria-label="A">A</button>
-    </div>
-  </section>
-  <section class="small-buttons">
-    <button class="pill" data-key="select"><span></span>SELECT</button>
-    <button class="pill" data-key="start"><span></span>START</button>
-  </section>
-  <p class="hint">Arrows move · <kbd>Z</kbd>/<kbd>Enter</kbd> A · <kbd>X</kbd>/<kbd>Backspace</kbd> B · <kbd>Shift</kbd> sound · you can click menu items too</p>
-</main>
+  <aside class="col right">
+    <section class="card tools">
+      <nav class="tabs" role="tablist" id="tabs">
+        <button role="tab" data-tab="odds">Odds</button>
+        <button role="tab" data-tab="battle">Battle</button>
+        <button role="tab" data-tab="dex">Dex</button>
+        <button role="tab" data-tab="types">Types</button>
+        <button role="tab" data-tab="proof">Proof</button>
+      </nav>
+      <div class="body" id="toolBody"></div>
+    </section>
+  </aside>
+</div>
+
+<footer class="foot" id="foot"></footer>
+<script src="panels.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

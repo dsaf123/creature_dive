@@ -3,6 +3,9 @@
 // the index of a legal action. It never computes a rule itself.
 
 const $ = (id) => document.getElementById(id);
+// Pages can listen in: hooks.view(view) once the screen settles after an action,
+// hooks.note(text) for each message as it is shown. The handheld page sets none.
+const hooks = window.gameHooks || {};
 const screenEl = $("screen"), bgEl = $("bg"), sceneEl = $("scene"), overlayEl = $("overlay"), boxEl = $("box"), flashEl = $("flash");
 
 const S = {
@@ -101,7 +104,7 @@ async function api(path, body) {
 async function send(path, body, kind = "") {
   if (S.busy) return;
   S.busy = true;
-  $("led").classList.add("on");
+  $("led")?.classList.add("on");
   const before = S.view;
   let res;
   try {
@@ -109,7 +112,7 @@ async function send(path, body, kind = "") {
   } catch (e) {
     res = { ok: false, error: "Can't reach the game server. Is python -m web running?" };
   }
-  $("led").classList.remove("on");
+  $("led")?.classList.remove("on");
   if (!res.ok) {
     S.busy = false;
     if (res.view) { S.view = res.view; S.scene = res.view; }
@@ -239,6 +242,7 @@ function typeNext() {
   const line = S.queue[0];
   const el = boxEl.querySelector(".text span");
   if (!el || line === undefined) return;
+  hooks.note?.(line);
   let n = 0;
   clearInterval(S.typing);
   S.typing = setInterval(() => {
@@ -265,6 +269,7 @@ function advance() {
 // ------------------------------------------------------------------ modes and menus
 
 function toMain() {
+  hooks.view?.(S.view);
   S.stack = [];
   S.data = {};
   S.mode = S.view.phase === "setup" ? "starter" : "main";
@@ -684,7 +689,8 @@ function flashButton(key) {
 
 document.addEventListener("keydown", (e) => {
   const key = KEYS[e.key];
-  if (!key) return;
+  if (!key || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
   e.preventDefault();
   flashButton(key);
   press(key);
@@ -721,7 +727,9 @@ async function boot() {
     return;
   }
   S.scene = S.view;
+  hooks.view?.(S.view);
   render();
 }
 
+window.game = { press, api, get view() { return S.view; } };
 boot();

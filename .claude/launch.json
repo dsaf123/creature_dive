@@ -2,10 +2,16 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "play",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["-m", "web", "--port", "8765"],
+      "port": 8765
+    },
+    {
       "name": "handheld",
       "runtimeExecutable": ".venv/bin/python",
-      "runtimeArgs": ["-m", "web", "--account", "playtest", "--port", "8765"],
-      "port": 8765
+      "runtimeArgs": ["-m", "web", "--account", "playtest", "--port", "8766"],
+      "port": 8766
     }
   ]
 }

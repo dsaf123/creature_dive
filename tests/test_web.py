@@ -163,3 +163,93 @@ def test_no_names_in_saves(app, tmp_path):
     text = (tmp_path / "save.json").read_text()
     for name in LABELS.raw["species"].values():
         assert name not in text
+
+
+# ---------------------------------------------------------------------------
+# The assist tools beside the game
+
+
+def _to_battle(app):
+    act(app, 0)
+    act(app, 0)
+    for _ in range(200):
+        if app.view()["phase"] == "battle":
+            return app.view()
+        act(app, 0)
+    raise AssertionError("no encounter")
+
+
+def test_tools_are_in_every_view(app):
+    v = app.view()
+    assert set(v["tools"]) == {"odds", "battle", "dex", "trainer", "proof", "types"}
+    assert v["tools"]["odds"] is None and v["tools"]["battle"] is None  # nothing to search yet
+    v = _to_battle(app)
+    odds = v["tools"]["odds"]["here"]
+    assert 999_990 <= sum(t["ppm"] for t in odds["tiers"]) <= 1_000_000
+    assert v["tools"]["battle"]["yours"] and v["tools"]["battle"]["theirs"]
+    assert any(d["status"] == "owned" for d in v["tools"]["dex"])
+    assert any(d["status"] == "seen" for d in v["tools"]["dex"]) or v["battle"]["wild"]["species"] == v["party"][0]["species"]
+
+
+def test_damage_ranges_bound_real_rolls(app, config):
+    """The calculator's min, max and crit bound what the engine's dice actually do."""
+    from engine import battle
+    from engine.dice import Roller
+    from engine.state import fighters
+    from tests.helpers import ctx
+    from web.tools import move_calc
+
+    _to_battle(app)
+    state = app.session.state
+    me, wild = fighters(state)[state.battle.active], state.battle.wild
+    for move_id in me.prepared + (config.battle.basic_strike.id,):
+        calc = move_calc(config, LABELS, me, wild, move_id)
+        if "min" not in calc:
+            continue
+        m = config.battle.basic_strike if move_id == config.battle.basic_strike.id else config.moves_by_id[move_id]
+        for i in range(300):
+            r = Roller(ctx(i, f"calc{move_id}"))
+            d = battle.damage(config, me, wild, m, r, "x/")
+            assert calc["min"] <= d <= calc["crit"]
+        assert calc["min"] <= calc["max"] <= calc["crit"]
+
+
+def test_history_matches_a_fresh_replay(app, config):
+    from web.tools import History
+
+    rng = random.Random(3)
+    for _ in range(250):
+        v = app.view()
+        act(app, rng.randrange(len(v["actions"])))
+    fresh = History.from_log(config, app.session.seed, app.session.log)
+    assert fresh == app.history
+    t = app.view()["tools"]["trainer"]
+    assert t["battles"] == t["wins"] + t["catches"] + t["losses"] > 0
+
+
+def test_verify_replays_the_save_and_catches_tampering(app, tmp_path):
+    _to_battle(app)
+    status, out = app.handle("POST", "/api/verify", {})
+    assert status == 200 and out["verify"]["ok"] and out["verify"]["replayed"] == app.view()["log_len"]
+    path = tmp_path / "save.json"
+    text = path.read_text()
+    path.write_text(text.replace('"type":"search"', '"type":"enter"', 1))
+    status, out = app.handle("POST", "/api/verify", {})
+    assert status == 200 and not out["verify"]["ok"]
+
+
+def test_site_and_handheld_pages_are_served(app):
+    server = serve(app, "127.0.0.1", 0)
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        site = urllib.request.urlopen(base + "/").read().decode()
+        assert "panels.js" in site and "toolBody" in site
+        handheld = urllib.request.urlopen(base + "/handheld.html").read().decode()
+        assert "dpad" in handheld and "panels.js" not in handheld
+        for asset in ("/site.css", "/panels.js", "/app.js", "/style.css"):
+            assert urllib.request.urlopen(base + asset).status == 200
+    finally:
+        server.shutdown()
+        server.server_close()

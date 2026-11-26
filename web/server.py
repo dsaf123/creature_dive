@@ -9,6 +9,7 @@ is the same replayable action log.
     POST /api/act      {"log_len", "i"}     play legal action i
     POST /api/party    {"log_len", "ids"}   set_party
     POST /api/prepare  {"log_len", "creature", "moves"}   prepare_moves
+    POST /api/verify   {}                   replay the save file and compare
 
 log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
@@ -27,6 +28,7 @@ from engine.actions import PrepareMoves, SetParty
 from engine.errors import EngineError
 from engine.legal import legal_actions
 
+from . import tools
 from .view import action_notes, battle_outcome, view
 
 HERE = Path(__file__).resolve().parent
@@ -53,10 +55,24 @@ class App:
         self.session = session
         self.labels = labels
         self.lock = threading.Lock()
+        self.history = tools.History.from_log(session.config, session.seed, session.log)
 
     def view(self) -> dict:
-        s = self.session
-        return view(s.config, self.labels, s.state, len(s.log), s.random_actions)
+        s, c, lb = self.session, self.session.config, self.labels
+        out = view(c, lb, s.state, len(s.log), s.random_actions)
+        out["tools"] = {
+            "odds": tools.odds(c, lb, s.state) if s.state.phase != "setup" else None,
+            "battle": tools.battle_calc(c, lb, s.state),
+            "dex": tools.dex(c, lb, s.state, self.history),
+            "trainer": tools.trainer(s.state, self.history, s.random_actions),
+            "proof": tools.proof(c, s),
+            "types": tools.type_chart(c, lb),
+        }
+        out["account"] = s.path.stem
+        return out
+
+    def verify(self) -> dict:
+        return {"ok": True, "verify": tools.verify(self.session.config, self.session)}
 
     def _play(self, body: dict, action_for) -> dict:
         s = self.session
@@ -68,6 +84,7 @@ class App:
             s.play(action)
         except EngineError as e:
             raise ApiError(400, f"not allowed: {e}") from None
+        self.history.observe(before, s.state)
         notes = action_notes(s.config, self.labels, before, s.state, action)
         notes += describe_change(s.config, self.labels, before, s.state)
         outcome = battle_outcome(before, s.state)
@@ -105,6 +122,7 @@ class App:
             ("POST", "/api/act"): lambda: self.act(body),
             ("POST", "/api/party"): lambda: self.set_party(body),
             ("POST", "/api/prepare"): lambda: self.prepare(body),
+            ("POST", "/api/verify"): lambda: self.verify(),
         }
         route = routes.get((method, path))
         if route is None:
