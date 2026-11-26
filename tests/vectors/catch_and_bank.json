@@ -1,0 +1,133 @@
+{
+ "description": "Catch two creatures, bank them, put them in the party and dive again.",
+ "ruleset_hash": "8a59a50c98044b4732aa13ec98ddc9cbd109f85c1c9fb9c75ec81295f4984911",
+ "seed": "3ab728c3f2df1ffb5f03d8ad3f4104eecf3ad7979f51b2430d861dd5f9ed1cf5",
+ "actions": [
+  {
+   "species_id": 3,
+   "type": "choose_starter"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    0,
+    2,
+    3
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  }
+ ],
+ "expected_log_head": "f013ed77149934033a0e0ee2ee1b69d4d8e017d1e290c3840ea7803320cfffb4",
+ "expected_state_hash": "716755adf2f4bcb62d0360e3f5d7ffab400f56754d7adbcf2fdd288883c2bf05"
+}

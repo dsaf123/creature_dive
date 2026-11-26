@@ -1,0 +1,78 @@
+{
+ "description": "Primitive values: canonical encoding, seeds, mock dice and rolls.",
+ "canonical": [
+  {
+   "value": {
+    "b": [
+     1,
+     2
+    ],
+    "a": {
+     "y": false,
+     "x": true
+    },
+    "c": "text"
+   },
+   "encoded": "{\"a\":{\"x\":true,\"y\":false},\"b\":[1,2],\"c\":\"text\"}"
+  }
+ ],
+ "account_seeds": {
+  "": "ccf1f0fb14c5c3123cf645205f9091a5e42ee958888264b74b0edf39fed3c4cb",
+  "alice": "59ab28d042b902513b3ee1daea3b20854873daa4e497a39d7c9200b372be74f2",
+  "bob": "2a8160c3f48fc66eb3c409536090b752071e7a52c9f9a034a3084be155a1e396"
+ },
+ "mock_dice": {
+  "0": "ed7aaf8323d8aa53278b0c0121d8ea387ec05ade90debad18bad7bad218fda25",
+  "1": "ee7363ea36c5a90d0fa54654a6044579f42e826192a342dca71aa5561e0d49d9",
+  "2": "ed2701e89f6b70fd146979035cf52c95ee0f04a1dbb858465347485f5e8504d3",
+  "1000": "09a84ec622f05be3db08c10494df0f8f18e661b72b5c41d82a2e44a5b729c2b8",
+  "4294967296": "ce952312c1d459dd5bc51abad413ce22bd82a26ed0952d80e5923cc5b50bd25f"
+ },
+ "rolls": {
+  "seed": "59ab28d042b902513b3ee1daea3b20854873daa4e497a39d7c9200b372be74f2",
+  "log_head": "9f2e6d33a3717ee826353a404ba4618d1aeeb6879ad7936bce8ed5f46814924d",
+  "dice_value": "ee7363ea36c5a90d0fa54654a6044579f42e826192a342dca71aa5561e0d49d9",
+  "results": [
+   {
+    "label": "encounter",
+    "n": 1000000,
+    "value": 422713
+   },
+   {
+    "label": "rarity",
+    "n": 1000000,
+    "value": 840125
+   },
+   {
+    "label": "species",
+    "n": 5,
+    "value": 4
+   },
+   {
+    "label": "t1/player/spread",
+    "n": 150001,
+    "value": 135532
+   },
+   {
+    "label": "t7/wild/move",
+    "n": 3,
+    "value": 1
+   },
+   {
+    "label": "one",
+    "n": 1,
+    "value": 0
+   },
+   {
+    "label": "big",
+    "n": 9223372036854775809,
+    "value": 1684380853559622652
+   },
+   {
+    "label": "max",
+    "n": 18446744073709551615,
+    "value": 8943104942951880097
+   }
+  ]
+ }
+}

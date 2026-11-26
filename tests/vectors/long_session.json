@@ -1,0 +1,11551 @@
+{
+ "description": "A long random session: several dives, parties and move swaps.",
+ "ruleset_hash": "8a59a50c98044b4732aa13ec98ddc9cbd109f85c1c9fb9c75ec81295f4984911",
+ "seed": "b5f110a762f42abdbfb3e26bd3d90bdefd8412889ef4290ef223bba8f7740986",
+ "actions": [
+  {
+   "species_id": 1,
+   "type": "choose_starter"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "creature_id": 0,
+   "move_ids": [
+    11,
+    1
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "creature_id": 0,
+   "move_ids": [
+    11
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    0,
+    3
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    5,
+    3,
+    0
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    5,
+    3
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    3,
+    5,
+    0
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    5,
+    0,
+    3
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "creature_id": 0,
+   "move_ids": [
+    11,
+    1
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    6,
+    5,
+    3,
+    7
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    7,
+    5,
+    6
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "creature_id": 5,
+   "move_ids": [
+    11
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    3
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_id": 3,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "creature_id": 3,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    5,
+    6,
+    0,
+    3
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "creature_id": 5,
+   "move_ids": [
+    11
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    0,
+    3,
+    5,
+    8,
+    7,
+    6
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "creature_id": 8,
+   "move_ids": [
+    1
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    5,
+    3,
+    11
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "creature_id": 5,
+   "move_ids": [
+    11
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    0
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    10,
+    7,
+    0,
+    12,
+    3,
+    8,
+    6
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    3,
+    8,
+    12,
+    0
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "creature_id": 8,
+   "move_ids": [
+    1
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "creature_id": 3,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    8,
+    17,
+    0,
+    5
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "creature_id": 17,
+   "move_ids": [
+    7
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "creature_id": 17,
+   "move_ids": [
+    7
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    19,
+    10,
+    7,
+    9,
+    17,
+    3,
+    12
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "creature_id": 19,
+   "move_ids": [
+    7
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "creature_id": 3,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    26,
+    5,
+    24,
+    6,
+    12,
+    16,
+    8,
+    19
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    3,
+    10,
+    16,
+    25,
+    11,
+    5,
+    19
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    23,
+    19
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    23,
+    15,
+    10
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    7,
+    5,
+    0,
+    26,
+    14,
+    24
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    15,
+    21,
+    5,
+    3,
+    9,
+    25,
+    26,
+    10
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    11,
+    25
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    13,
+    7,
+    12
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "creature_id": 13,
+   "move_ids": [
+    11
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "creature_id": 7,
+   "move_ids": [
+    7
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "creature_id": 12,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "creature_id": 12,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "creature_id": 13,
+   "move_ids": [
+    11
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "creature_id": 7,
+   "move_ids": [
+    7
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "creature_id": 12,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "creature_id": 7,
+   "move_ids": [
+    7
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    19,
+    26,
+    29,
+    5,
+    33
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    13,
+    6
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    34,
+    31,
+    24,
+    8,
+    3
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    5,
+    8,
+    3,
+    6,
+    32
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    0,
+    24,
+    23,
+    12,
+    26,
+    6,
+    27
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    12,
+    23,
+    17,
+    33,
+    16
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    15,
+    27,
+    26
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    13,
+    37,
+    32,
+    29
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    12,
+    8,
+    30,
+    26,
+    11
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    31,
+    29,
+    25,
+    6,
+    7,
+    33,
+    9
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    17,
+    10
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    26,
+    5,
+    30
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    34,
+    27,
+    8,
+    32,
+    29,
+    19,
+    6,
+    12
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "creature_id": 8,
+   "move_ids": [
+    1
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "creature_id": 12,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    24,
+    14,
+    0
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    27,
+    33,
+    13,
+    32,
+    16,
+    23,
+    17,
+    42
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    24,
+    9,
+    41,
+    7,
+    31,
+    23,
+    19,
+    10
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    9,
+    8,
+    26,
+    33,
+    42,
+    13
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    25
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "creature_id": 25,
+   "move_ids": [
+    1
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    7,
+    42,
+    19,
+    24,
+    33,
+    5,
+    40,
+    12
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    24,
+    33,
+    9,
+    13,
+    14,
+    26,
+    16
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    16,
+    29,
+    9,
+    38,
+    13,
+    6
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "creature_id": 16,
+   "move_ids": [
+    5
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    0,
+    25,
+    39,
+    17,
+    6,
+    16,
+    31,
+    27
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    37,
+    49,
+    45,
+    19,
+    48,
+    26,
+    17,
+    12
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    50,
+    38,
+    43,
+    0,
+    12,
+    48,
+    40,
+    11
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    30,
+    44,
+    25
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    34,
+    42,
+    0,
+    38,
+    39,
+    25,
+    50
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    19,
+    34
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    50,
+    41,
+    48,
+    31
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    8,
+    48,
+    46,
+    44,
+    24
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    47,
+    55,
+    19,
+    7,
+    41,
+    23
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "creature_id": 55,
+   "move_ids": [
+    9
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    43
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    31,
+    19,
+    47,
+    30,
+    15,
+    59
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    23,
+    5,
+    55,
+    33,
+    60
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "creature_id": 33,
+   "move_ids": [
+    9
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    6,
+    13,
+    52,
+    42,
+    44,
+    24
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    33,
+    61,
+    68,
+    31,
+    47,
+    11
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    8,
+    41,
+    27,
+    13,
+    51,
+    32
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_id": 13,
+   "move_ids": [
+    13
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "creature_ids": [
+    68,
+    49,
+    37,
+    44
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    39,
+    9,
+    33
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    72,
+    67,
+    7,
+    46,
+    12,
+    55
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    48,
+    50,
+    19,
+    39,
+    0,
+    60,
+    59,
+    11
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    53,
+    12,
+    66,
+    57,
+    37
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    40,
+    51,
+    60,
+    34,
+    32,
+    16,
+    14,
+    29
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    74,
+    55,
+    59,
+    61,
+    8
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 2,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "creature_id": 59,
+   "move_ids": [
+    1
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 15,
+   "target": 2,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 0,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 0,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 2,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 2,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 2,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "creature_id": 55,
+   "move_ids": [
+    9
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "creature_id": 74,
+   "move_ids": [
+    7
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    94
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    105,
+    30,
+    80,
+    52,
+    38,
+    39
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    48,
+    3,
+    89,
+    9,
+    86,
+    8,
+    68,
+    100
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    11,
+    13
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    6,
+    14,
+    66,
+    91,
+    15
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    31,
+    34,
+    17,
+    87
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "creature_id": 31,
+   "move_ids": [
+    1
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    3,
+    68,
+    29,
+    42
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "creature_id": 29,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "creature_id": 3,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "creature_id": 68,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    88,
+    10,
+    59,
+    25
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    47,
+    12,
+    104,
+    17,
+    74
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    115,
+    88,
+    6,
+    61,
+    24,
+    44,
+    76,
+    101
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 2,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 2,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 7,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 2,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 15,
+   "target": 4,
+   "type": "use_move"
+  },
+  {
+   "move_id": 15,
+   "target": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    0,
+    5,
+    93,
+    17,
+    54,
+    64,
+    113
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    108,
+    62,
+    60,
+    17,
+    91,
+    105
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    0,
+    7
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    6,
+    53,
+    66,
+    27,
+    75
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "creature_id": 66,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "creature_id": 6,
+   "move_ids": [
+    7
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    23,
+    65,
+    69,
+    37,
+    75
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    115,
+    73,
+    99,
+    125,
+    15,
+    114,
+    84
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    32,
+    15,
+    56,
+    76,
+    75,
+    93,
+    43
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 6,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    129,
+    12,
+    87,
+    110
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    21
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    26,
+    49,
+    75
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    60,
+    100,
+    74,
+    101,
+    37,
+    47
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 4,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 0,
+   "type": "switch"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "slot": 5,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "creature_ids": [
+    99,
+    64,
+    121,
+    47,
+    52,
+    27,
+    92
+   ],
+   "type": "set_party"
+  },
+  {
+   "creature_ids": [
+    124,
+    71,
+    144,
+    114
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 1,
+   "type": "switch"
+  }
+ ],
+ "expected_log_head": "ac6008ffbf1d75202bdff8944e873e73247acea6fe0ae602bac12d16fc88b82d",
+ "expected_state_hash": "8364fd90ff358cb9f541134d3dc0286956906dac2f12a3593ec23abb18630565"
+}

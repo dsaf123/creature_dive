@@ -1,0 +1,98 @@
+{
+ "description": "A short dive to depth 3 and back, with battles and searches in place.",
+ "ruleset_hash": "8a59a50c98044b4732aa13ec98ddc9cbd109f85c1c9fb9c75ec81295f4984911",
+ "seed": "fd1ecdd2446182cef87ef15539b731f98a9beeee2b3e991f46892e3b54141fd6",
+ "actions": [
+  {
+   "species_id": 1,
+   "type": "choose_starter"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  }
+ ],
+ "expected_log_head": "ecff801ed5d216615525d2c29d91b371fb617f5b337bc5a3c27323e83edbda91",
+ "expected_state_hash": "ca9d8f75caa563a46bd9d866474bba01a1e7f116c34806dce3a6785659da3045"
+}

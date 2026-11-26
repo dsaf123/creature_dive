@@ -1,0 +1,58 @@
+{
+ "description": "Greedy descent until the party is wiped out, then restored at depth 0.",
+ "ruleset_hash": "8a59a50c98044b4732aa13ec98ddc9cbd109f85c1c9fb9c75ec81295f4984911",
+ "seed": "fe4f7557103793cf7d4f8b8ab9f726d8a5a50702cb4ed3ac9425136e185070d4",
+ "actions": [
+  {
+   "species_id": 1,
+   "type": "choose_starter"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  }
+ ],
+ "expected_log_head": "c61276ce2a990ed44b3068aa63f950da980059cd89d5d4ca921ae36dd7a24fe6",
+ "expected_state_hash": "73ed276dcdd6457de7ac67e493b77d20383f076da29038668e8a78881db8a3a5"
+}

@@ -1,0 +1,35 @@
+{
+ "description": "Starter, move prep, party, enter, bank and exit: no dice used.",
+ "ruleset_hash": "8a59a50c98044b4732aa13ec98ddc9cbd109f85c1c9fb9c75ec81295f4984911",
+ "seed": "d230f48798b9ce406f9fca140797813a0c63754ad6bae3818103bc28b6f9dfca",
+ "actions": [
+  {
+   "species_id": 2,
+   "type": "choose_starter"
+  },
+  {
+   "creature_id": 0,
+   "move_ids": [
+    3
+   ],
+   "type": "prepare_moves"
+  },
+  {
+   "creature_ids": [
+    0
+   ],
+   "type": "set_party"
+  },
+  {
+   "type": "enter"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  }
+ ],
+ "expected_log_head": "7415c1f620d9bf10457ff507e79122eba9440d141cd423843b955bb0bdab5e5c",
+ "expected_state_hash": "52160fded7b3b33fa91bc9b9a7c1b3193a43a4be85007fd238319ed411827e35"
+}
