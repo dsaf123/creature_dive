@@ -1,0 +1,54 @@
+{
+  "types": {
+    "0": "Ember",
+    "1": "Moss",
+    "2": "Gale",
+    "3": "Brine",
+    "4": "Quartz",
+    "5": "Spark"
+  },
+  "rarity": {
+    "0": "common",
+    "1": "uncommon",
+    "2": "rare",
+    "3": "epic",
+    "4": "legendary"
+  },
+  "species": {
+    "1": "Cinderpup",
+    "2": "Barkhide",
+    "3": "Zephyrlet",
+    "4": "Tidemender",
+    "5": "Pebblepaw",
+    "6": "Fizzlecoil",
+    "7": "Thornfang",
+    "8": "Lichenlure",
+    "9": "Reefward",
+    "10": "Squallion",
+    "11": "Geodoc",
+    "12": "Arcflit",
+    "13": "Abyssal Warden",
+    "14": "The Old Flame"
+  },
+  "moves": {
+    "0": "Basic Strike",
+    "1": "Ember Jab",
+    "2": "Ember Burst",
+    "3": "Moss Lash",
+    "4": "Moss Crush",
+    "5": "Gale Cut",
+    "6": "Gale Storm",
+    "7": "Brine Splash",
+    "8": "Brine Surge",
+    "9": "Quartz Chip",
+    "10": "Quartz Shatter",
+    "11": "Spark Snap",
+    "12": "Spark Overload",
+    "13": "Daze",
+    "14": "Rend",
+    "15": "Mend",
+    "16": "Rally",
+    "17": "Static Jolt",
+    "18": "Shard Gash"
+  }
+}
