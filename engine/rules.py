@@ -17,7 +17,7 @@ from .dice import RollContext, Roller
 from .encounter import search
 from .errors import InvalidAction
 from .state import (
-    State, banked, new_creature, restored, with_creature, with_party,
+    State, banked, location_of, new_creature, restored, with_creature, with_party,
 )
 
 
@@ -74,13 +74,15 @@ def _prepare_moves(config: Config, state: State, a: PrepareMoves, roller) -> Sta
 
 def _enter(config: Config, state: State, a: Enter, roller) -> State:
     _phase(state, "town")
+    if a.location not in config.locations_by_id:
+        raise InvalidAction(f"location {a.location} doesn't exist")
     state = with_party(state, lambda c: restored(config, c))
-    return replace(state, phase="dive_idle", depth=0, chain=0)
+    return replace(state, phase="dive_idle", location=a.location, depth=0, chain=0)
 
 
 def _step_down(config: Config, state: State, a: StepDown, roller) -> State:
     _phase(state, "dive_idle")
-    if state.depth >= config.location.max_depth:
+    if state.depth >= location_of(config, state).max_depth:
         raise InvalidAction("already at max depth")
     return search(config, replace(state, depth=state.depth + 1), roller)
 
@@ -111,7 +113,7 @@ def _exit(config: Config, state: State, a: Exit, roller) -> State:
         raise InvalidAction("exiting is only allowed at depth 0")
     if state.carry:
         raise InvalidAction("bank your carried creatures before exiting")
-    return replace(state, phase="town", chain=0)
+    return replace(state, phase="town", location=None, chain=0)
 
 
 def _use_move(config: Config, state: State, a: UseMove, roller) -> State:

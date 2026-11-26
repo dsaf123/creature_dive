@@ -85,7 +85,8 @@ Every action is an object with a `"type"` and its fields:
 | `choose_starter` | `species_id` | no |
 | `set_party` | `creature_ids` (list) | no |
 | `prepare_moves` | `creature_id`, `move_ids` (list) | no |
-| `enter`, `bank`, `exit` | none | no |
+| `enter` | `location` (a location id) | no |
+| `bank`, `exit` | none | no |
 | `step_down`, `step_up`, `search` | none | yes |
 | `use_move` | `move_id`, optional `target` (a fighter slot) | yes |
 | `switch` | `slot` | yes in `battle`, no in `battle_forced_switch` |
@@ -95,7 +96,7 @@ Every action is an object with a `"type"` and its fields:
 
 ```
 State    = {"phase", "next_id", "bank": [Creature], "party": [id], "carry": [Creature],
-            "depth", "chain", "battle"?: Battle}
+            "depth", "chain", "location"?: id, "battle"?: Battle}
 Battle   = {"wild": Creature, "active": slot, "turn": n}
 Creature = {"id", "species", "level", "xp", "hp", "pool", "known": [move], "prepared": [move],
             "shiny", "stunned", "stun_guard", "bleed"}
@@ -103,6 +104,8 @@ Creature = {"id", "species", "level", "xp", "hp", "pool", "known": [move], "prep
 
 - `phase` is one of `setup`, `town`, `dive_idle`, `battle` or
   `battle_forced_switch`. `battle` is present exactly in the last two.
+- `location` is the id of the location you're diving in. It's present
+  exactly in `dive_idle`, `battle` and `battle_forced_switch`.
 - `bank` is the collection, sorted by id. `party` lists creature ids, and a
   fighter slot is an index into it.
 - A creature has fainted when `hp == 0`. Stats aren't stored. They're

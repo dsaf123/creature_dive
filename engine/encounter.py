@@ -2,15 +2,14 @@
 
 from dataclasses import replace
 
-from .config import Config
+from .config import Config, Location
 from .dice import Roller
 from .errors import ConfigError, EngineError
 from .intmath import PPM, add, div, mul, ppm
-from .state import Battle, State, fighters, new_creature
+from .state import Battle, State, fighters, location_of, new_creature
 
 
-def rarity_weights(config: Config, depth: int, chain: int) -> tuple[int, ...]:
-    loc = config.location
+def rarity_weights(config: Config, loc: Location, depth: int, chain: int) -> tuple[int, ...]:
     u = loc.useful_depth
     d = min(depth, u)
     # w0 + (w1 - w0) * d // u, written so every intermediate is non-negative.
@@ -27,8 +26,7 @@ def rarity_weights(config: Config, depth: int, chain: int) -> tuple[int, ...]:
     return tuple(weights)
 
 
-def encounter_level(config: Config, depth: int, chain: int) -> int:
-    loc = config.location
+def encounter_level(config: Config, loc: Location, depth: int, chain: int) -> int:
     d = min(depth, loc.useful_depth)
     level = add(add(loc.base_level, div(d, loc.depth_level_divisor)), div(chain, config.chain.level_divisor))
     return min(level, config.progression.level_cap)
@@ -55,14 +53,15 @@ def pick_weighted(roller: Roller, label: str, weights: tuple[int, ...]) -> int:
 
 def search(config: Config, state: State, roller: Roller) -> State:
     """Search at the current depth. Starts a battle if there's an encounter."""
-    if not roller.chance("encounter", config.location.encounter_chance_ppm):
+    loc = location_of(config, state)
+    if not roller.chance("encounter", loc.encounter_chance_ppm):
         return state
-    tier = pick_weighted(roller, "rarity", rarity_weights(config, state.depth, state.chain))
-    pool = config.location_tiers[tier]
+    tier = pick_weighted(roller, "rarity", rarity_weights(config, loc, state.depth, state.chain))
+    pool = loc.tiers[tier]
     if not pool:
         raise ConfigError(f"rarity tier {tier} was picked but has no species")
     species_id = pool[roller.roll("species", len(pool))]
-    level = encounter_level(config, state.depth, state.chain)
+    level = encounter_level(config, loc, state.depth, state.chain)
     shiny = roller.chance("shiny", shiny_ppm(config, state.chain))
     wild = new_creature(config, state.next_id, species_id, level, shiny)
     active = next((i for i, c in enumerate(fighters(state)) if not c.fainted), None)

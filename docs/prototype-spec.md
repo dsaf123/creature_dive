@@ -21,11 +21,12 @@ prototype has to answer:
 4. How many random actions (each one needs a timestamp, so each one costs
    ledger fees) does a dive or session produce?
 
-**In scope:** one location, single-player dives, battles, catching, chains,
-banking, leveling, a text client you can play, and a simulation harness.
+**In scope:** a few locations (A.4), single-player dives, battles, catching,
+chains, banking, leveling, a text client you can play, and a simulation
+harness.
 
 **Out of scope (do not build):** co-op, PvP, cards, eggs, the ledger or any
-blockchain code, skins and art, social rooms, multiple locations.
+blockchain code, skins and art, social rooms.
 
 ---
 
@@ -123,12 +124,13 @@ phases listed for it.
 | Phase | Valid actions |
 |---|---|
 | `setup` (new save) | `choose_starter(species_id)` (non-random) |
-| `town` (not in a location) | `set_party(creature_ids)`, `prepare_moves(creature_id, move_ids)`, `enter()` |
-| `dive_idle` (in the location, not in battle) | `step_down()`, `step_up()`, `search()`, `prepare_moves(...)`, `bank()` (depth 0 only), `exit()` (depth 0 only) |
+| `town` (not in a location) | `set_party(creature_ids)`, `prepare_moves(creature_id, move_ids)`, `enter(location)` |
+| `dive_idle` (in a location, not in battle) | `step_down()`, `step_up()`, `search()`, `prepare_moves(...)`, `bank()` (depth 0 only), `exit()` (depth 0 only) |
 | `battle` | `use_move(move_id, target?)`, `switch(fighter_slot)`, `catch()` |
 | `battle_forced_switch` (active fighter fainted, others still able to fight) | `switch(fighter_slot)` (free, uses no turn) |
 
-- `enter()` puts you at depth 0 with chain 0.
+- `enter(location)` puts you in that location at depth 0 with chain 0. An
+  unknown location id is an error. It's non-random.
 - `step_down()` and `step_up()` change depth by exactly 1 (it can't go below
   0 or above `max_depth`), and then perform a search at the new depth.
   These are random actions.
@@ -141,7 +143,7 @@ phases listed for it.
 - `exit()` (depth 0 only, non-random): returns to `town`. It does **not**
   bank automatically, so call `bank()` first. Exiting with creatures still
   in carry slots is an error, which keeps the rule simple and strict.
-  Exiting resets the chain.
+  Exiting leaves the location and resets the chain.
 - `prepare_moves` is allowed outside battle (in town and while diving).
   It's never allowed in battle.
 
@@ -184,10 +186,12 @@ phases listed for it.
 ### 3.4 Encounters
 
 These rules apply to every search, whether it's a `search()` or the search
-that comes with a step.
+that comes with a step. Every value below that isn't a chain value belongs
+to the **current location** (A.4): its encounter chance, weights, useful
+depth, max depth and bonus, species and base level.
 
 1. Roll `encounter` from 1,000,000. An encounter happens if the roll is
-   less than `encounter_chance` (700,000, **placeholder**). If there's no
+   less than `encounter_chance` (700,000 in location 0, **placeholder**). If there's no
    encounter, the action ends.
 2. **Rarity weights:** let `d = min(depth, useful_depth)`. For each tier,
    `w = w0 + (w1 - w0) * d // useful_depth`, where w0 is the weight at
@@ -201,7 +205,8 @@ that comes with a step.
 3. **Species:** pick uniformly among the location's species in that tier
    (`species`). An empty tier with a nonzero weight is a config error, and
    config validation must catch it at load time.
-4. **Level:** `2 + min(depth, useful_depth) // 2 + chain // 5`, capped at
+4. **Level:** `base_level + min(depth, useful_depth) // 2 + chain // 5`
+   (`base_level` is 2 in location 0), capped at
    `level_cap` **placeholder**.
 5. **Shiny:** roll from 1,000,000. The creature is shiny if the roll is
    less than `min(244 + 20 * chain, 2441)` **placeholder**.
@@ -287,7 +292,7 @@ no immunities.
 
 - The config is a single canonical JSON file: `config/prototype.json`. It
   holds every tunable number from `design-doc.md`, the placeholder species
-  and moves, and the location's encounter tables. The ruleset hash comes
+  and moves, and each location's encounter tables. The ruleset hash comes
   from this file.
 - Validate it at load time. Errors include: a weight tier that has a
   weight but no species, a move ID referenced in a learnset that doesn't
@@ -462,3 +467,23 @@ checked.
   charges, no statuses).
 - The battle ends the moment the wild creature faints, a catch succeeds or
   the last fighter faints. Nothing later in that turn resolves.
+
+### A.4 Locations (added 2026-11-25)
+
+The prototype now has several locations. Decided with the project owner:
+
+1. **Locations differ in everything a location holds:** base wild level
+   (before depth), which species live in each rarity tier, useful depth,
+   the max-depth bonus, the rarity weights and the encounter chance. Every
+   one of those is per-location config; the numbers are placeholders.
+2. **All locations are open from the start.** There are no unlocks.
+3. **Travel goes through town:** `exit()` at depth 0, then
+   `enter(location)`. Entering any location starts at depth 0 with chain 0,
+   which is how "traveling ends the chain" (design doc) applies here.
+4. The state stores `location` exactly while diving (`dive_idle` and the
+   battle phases). A loss with `after_loss = "depth0_restored"` keeps you in
+   the same location; `"town"` leaves it.
+5. Every location has the same number of rarity tiers: one per entry of
+   `catch.base_ppm`. Each location needs a nonzero total weight at depth 0
+   and at its useful depth, and species for every tier it can roll.
+6. Location 0 keeps the single location's original numbers.

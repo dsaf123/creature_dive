@@ -1,0 +1,177 @@
+{
+ "description": "Visit the other locations: their own levels and species, and a fresh chain in each.",
+ "ruleset_hash": "88ded7481c72d9aaba219fe6e176bd8dab1e488b079d19587dbdf0b0ed59376b",
+ "seed": "815c38083de9f94551195130126af72e9b1483caa471a6134cffb4e1d9eddff6",
+ "actions": [
+  {
+   "species_id": 3,
+   "type": "choose_starter"
+  },
+  {
+   "location": 1,
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  },
+  {
+   "location": 2,
+   "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "bank"
+  },
+  {
+   "type": "exit"
+  }
+ ],
+ "expected_log_head": "fdcd2e54ba8812e91d668e7455cab4e9176be88ffeea2ea41d1bd33eb6d2a1b9",
+ "expected_state_hash": "fb2c168bda3128770219bea033bf4ed93e52865500b0cdc33dd1d8de5792fae3"
+}

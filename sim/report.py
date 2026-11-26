@@ -85,6 +85,7 @@ def table(rows: list[dict], columns: list[tuple[str, str, str]]) -> str:
 
 
 SUMMARY_COLUMNS = [
+    ("location", "loc", "d"),
     ("strategy", "strategy", ""),
     ("team", "team", ""),
     ("loss_rate", "loss%", ".1f"),
@@ -101,11 +102,12 @@ SUMMARY_COLUMNS = [
     ("level_end", "lvl", ".1f"),
 ]
 
-MIX_COLUMNS = [("strategy", "strategy", ""), ("team", "team", "")] + [
+MIX_COLUMNS = [("location", "loc", "d"), ("strategy", "strategy", ""), ("team", "team", "")] + [
     (f"mix_{n}", n[:5] + "%", ".1f") for n in RARITY
 ]
 
 SWEEP_COLUMNS = [
+    ("location", "loc", "d"),
     ("team", "team", ""),
     ("strategy", "target", ""),
     ("loss_rate", "loss%", ".1f"),

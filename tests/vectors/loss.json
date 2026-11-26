@@ -1,6 +1,6 @@
 {
  "description": "Greedy descent until the party is wiped out, then restored at depth 0.",
- "ruleset_hash": "8a59a50c98044b4732aa13ec98ddc9cbd109f85c1c9fb9c75ec81295f4984911",
+ "ruleset_hash": "88ded7481c72d9aaba219fe6e176bd8dab1e488b079d19587dbdf0b0ed59376b",
  "seed": "fe4f7557103793cf7d4f8b8ab9f726d8a5a50702cb4ed3ac9425136e185070d4",
  "actions": [
   {
@@ -8,6 +8,7 @@
    "type": "choose_starter"
   },
   {
+   "location": 0,
    "type": "enter"
   },
   {
@@ -30,29 +31,18 @@
    "type": "use_move"
   },
   {
-   "type": "catch"
-  },
-  {
-   "type": "catch"
-  },
-  {
-   "type": "step_down"
+   "move_id": 1,
+   "type": "use_move"
   },
   {
    "move_id": 1,
    "type": "use_move"
   },
   {
-   "type": "catch"
-  },
-  {
-   "type": "step_down"
-  },
-  {
-   "move_id": 1,
+   "move_id": 11,
    "type": "use_move"
   }
  ],
- "expected_log_head": "c61276ce2a990ed44b3068aa63f950da980059cd89d5d4ca921ae36dd7a24fe6",
- "expected_state_hash": "73ed276dcdd6457de7ac67e493b77d20383f076da29038668e8a78881db8a3a5"
+ "expected_log_head": "cc149f0519f220646d66f771a3ef426e4ceb7b2dbaa12afb3f9ee44a85c8cb88",
+ "expected_state_hash": "5a8157655f1d375cfe98b2fc8a82967067685aa128b3055cf7a0b95b2baf86e8"
 }

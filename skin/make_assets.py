@@ -391,9 +391,35 @@ BANDS = [
 ]
 
 
-def cave(band: int, battle: bool) -> list[list[Pixel]]:
-    rng = random.Random(f"creature_dive/bg/cave/{band}")
-    wall, glow = BANDS[band]
+def hue_shift(p: Pixel, amount: float) -> Pixel:
+    h, l, s = colorsys.rgb_to_hls(p[0] / 255, p[1] / 255, p[2] / 255)
+    r, g, b = colorsys.hls_to_rgb((h + amount) % 1.0, l, s)
+    return (round(r * 255), round(g * 255), round(b * 255), p[3])
+
+
+# Each location after the first gets its own hue: rock tinted toward it and
+# crystals in a neighbouring colour. Ids without an entry get a hue spread by
+# the golden ratio, so any number of modded locations still look distinct.
+LOCATION_HUES = {1: 0.01, 2: 0.50}
+
+
+def location_bands(location: int) -> list[tuple[Pixel, Pixel]]:
+    """The rock and crystal colours of each depth band. Location 0 is the original cave."""
+    if location == 0:
+        return BANDS
+    hue = LOCATION_HUES.get(location, (0.13 + location * 0.618034) % 1.0)
+    out = []
+    for wall, glow in BANDS:
+        _, l, _ = colorsys.rgb_to_hls(wall[0] / 255, wall[1] / 255, wall[2] / 255)
+        r, g, b = colorsys.hls_to_rgb(hue, l, 0.42)
+        tinted = (round(r * 255), round(g * 255), round(b * 255), 255)
+        out.append((tinted, hue_shift(glow, hue - colorsys.rgb_to_hls(*(c / 255 for c in glow[:3]))[0] + 0.08)))
+    return out
+
+
+def cave(band: int, battle: bool, location: int = 0) -> list[list[Pixel]]:
+    rng = random.Random(f"creature_dive/bg/cave/{band}" if location == 0 else f"creature_dive/bg/cave/{location}/{band}")
+    wall, glow = location_bands(location)[band]
     dark = mix(wall, (0, 0, 0, 255), 0.55)
     light = mix(wall, (255, 255, 255, 255), 0.12)
     img = blank(SCREEN_W, SCREEN_H)
@@ -454,9 +480,10 @@ def build(config: Config) -> dict[str, list[list[Pixel]]]:
     for t in range(len(config.battle.type_chart_ppm)):
         images[f"types/{t}.png"] = type_icon(t % len(TYPE_ICONS))
     images["bg/town.png"] = town()
-    for band in range(len(BANDS)):
-        images[f"bg/cave_{band}.png"] = cave(band, battle=False)
-        images[f"bg/battle_{band}.png"] = cave(band, battle=True)
+    for loc in config.locations:
+        for band in range(len(BANDS)):
+            images[f"bg/{loc.id}/cave_{band}.png"] = cave(band, battle=False, location=loc.id)
+            images[f"bg/{loc.id}/battle_{band}.png"] = cave(band, battle=True, location=loc.id)
     return images
 
 
@@ -469,6 +496,11 @@ def manifest(config: Config) -> dict:
         "depth_bands": [0, 1, 4, 8, 16, 32],
         "species": {str(sp.id): {"front": f"species/{sp.id}.png", "shiny": f"species/{sp.id}_shiny.png"} for sp in config.species},
         "types": {str(t): f"types/{t}.png" for t in range(len(config.battle.type_chart_ppm))},
+        "locations": {
+            str(loc.id): {"cave": [f"bg/{loc.id}/cave_{b}.png" for b in range(len(BANDS))],
+                          "battle": [f"bg/{loc.id}/battle_{b}.png" for b in range(len(BANDS))]}
+            for loc in config.locations
+        },
     }
 
 

@@ -35,6 +35,7 @@ def main(argv=None) -> None:
     ap.add_argument("--sweep-teams", default="catchers_1,tank_2_healers,all_damage")
     ap.add_argument("--no-sweep", action="store_true")
     ap.add_argument("--processes", type=int, default=0, help="worker processes (0 = one per CPU)")
+    ap.add_argument("--locations", default="0", help="comma list of location ids to dive in, or 'all'")
     ap.add_argument("--out", type=Path, default=ROOT / "sim_out")
     args = ap.parse_args(argv)
 
@@ -50,13 +51,21 @@ def main(argv=None) -> None:
             raise SystemExit(f"unknown team {t!r}; choose from {list(TEAMS)}")
     cfg = str(args.config)
     config = parse_config(args.config.read_text())
+    if args.locations == "all":
+        locations = [loc.id for loc in config.locations]
+    else:
+        locations = [int(x) for x in args.locations.split(",") if x]
+    for loc in locations:
+        if loc not in config.locations_by_id:
+            raise SystemExit(f"unknown location {loc}; choose from {[l.id for l in config.locations]}")
     started = time.time()
 
-    jobs = [(cfg, s, t, args.level, args.sessions, args.dives, args.max_actions) for s in strategies for t in teams]
+    jobs = [(cfg, s, t, args.level, args.sessions, args.dives, args.max_actions, loc)
+            for loc in locations for s in strategies for t in teams]
     rows = run_jobs(jobs, processes)
-    summary = summarize(rows, ("strategy", "team"))
+    summary = summarize(rows, ("location", "strategy", "team"))
     order = {s: i for i, s in enumerate(strategies)}
-    summary.sort(key=lambda r: (order[r["strategy"]], teams.index(r["team"])))
+    summary.sort(key=lambda r: (locations.index(r["location"]), order[r["strategy"]], teams.index(r["team"])))
     write_csv(args.out / "dives.csv", rows)
     write_csv(args.out / "summary.csv", summary)
 
@@ -70,13 +79,14 @@ def main(argv=None) -> None:
         depths = [int(d) for d in args.sweep_depths.split(",") if d]
         sweep_teams = [t for t in args.sweep_teams.split(",") if t]
         jobs = [
-            (cfg, f"push_to_depth:{d}", t, args.level, args.sessions, args.dives, args.max_actions)
+            (cfg, f"push_to_depth:{d}", t, args.level, args.sessions, args.dives, args.max_actions, loc)
+            for loc in locations
             for t in sweep_teams
             for d in depths
         ]
         sweep_rows = run_jobs(jobs, processes)
-        sweep = summarize(sweep_rows, ("team", "strategy"))
-        sweep.sort(key=lambda r: (sweep_teams.index(r["team"]), int(r["strategy"].split(":")[1])))
+        sweep = summarize(sweep_rows, ("location", "team", "strategy"))
+        sweep.sort(key=lambda r: (locations.index(r["location"]), sweep_teams.index(r["team"]), int(r["strategy"].split(":")[1])))
         write_csv(args.out / "depth_sweep.csv", sweep)
         print("\nOutcomes by target depth (push_to_depth:x):\n")
         print(table(sweep, SWEEP_COLUMNS))

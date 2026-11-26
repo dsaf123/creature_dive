@@ -10,39 +10,39 @@ from .helpers import ctx, tweaked
 
 
 def test_weights_at_the_ends(config):
-    assert rarity_weights(config, 0, 0) == (700_000, 220_000, 70_000, 10_000, 0)
-    assert rarity_weights(config, 32, 0) == (400_000, 300_000, 200_000, 90_000, 10_000)
-    assert rarity_weights(config, 200, 0) == rarity_weights(config, 32, 0)
+    assert rarity_weights(config, config.locations[0], 0, 0) == (700_000, 220_000, 70_000, 10_000, 0)
+    assert rarity_weights(config, config.locations[0], 32, 0) == (400_000, 300_000, 200_000, 90_000, 10_000)
+    assert rarity_weights(config, config.locations[0], 200, 0) == rarity_weights(config, config.locations[0], 32, 0)
 
 
 def test_weights_interpolate_with_floor(config):
     # (w0*(U-d) + w1*d) // U
-    w = rarity_weights(config, 5, 0)
+    w = rarity_weights(config, config.locations[0], 5, 0)
     assert w[0] == (700_000 * 27 + 400_000 * 5) // 32
     assert w[0] == 700_000 + (400_000 - 700_000) * 5 // 32  # same as Python floor form
     assert w[3] == (10_000 * 27 + 90_000 * 5) // 32
 
 
 def test_chain_boost(config):
-    w0 = rarity_weights(config, 32, 0)
-    w10 = rarity_weights(config, 32, 10)
+    w0 = rarity_weights(config, config.locations[0], 32, 0)
+    w10 = rarity_weights(config, config.locations[0], 32, 10)
     assert w10[:2] == w0[:2]
     assert w10[2:] == tuple(x * 1_200_000 // 1_000_000 for x in w0[2:])
-    w99 = rarity_weights(config, 32, 99)
+    w99 = rarity_weights(config, config.locations[0], 32, 99)
     assert w99[2:] == tuple(x * 2 for x in w0[2:])  # capped at 2x
 
 
 def test_max_depth_bonus(config):
-    assert rarity_weights(config, 256, 0)[4] == 20_000
-    assert rarity_weights(config, 255, 0)[4] == 10_000
+    assert rarity_weights(config, config.locations[0], 256, 0)[4] == 20_000
+    assert rarity_weights(config, config.locations[0], 255, 0)[4] == 10_000
 
 
 def test_level(config):
-    assert encounter_level(config, 0, 0) == 2
-    assert encounter_level(config, 9, 0) == 6
-    assert encounter_level(config, 100, 0) == 18
-    assert encounter_level(config, 100, 12) == 20
-    assert encounter_level(config, 100, 10_000) == 50
+    assert encounter_level(config, config.locations[0], 0, 0) == 2
+    assert encounter_level(config, config.locations[0], 9, 0) == 6
+    assert encounter_level(config, config.locations[0], 100, 0) == 18
+    assert encounter_level(config, config.locations[0], 100, 12) == 20
+    assert encounter_level(config, config.locations[0], 100, 10_000) == 50
 
 
 def test_shiny(config):
@@ -53,17 +53,17 @@ def test_shiny(config):
 
 def _dive_state(config):
     s = step(config, initial_state(), ChooseStarter(1), None)
-    return step(config, s, Enter(), None)
+    return step(config, s, Enter(0), None)
 
 
 def test_no_encounter_leaves_state():
-    config = tweaked(**{"location.encounter_chance_ppm": 0})
+    config = tweaked(**{"locations.0.encounter_chance_ppm": 0})
     s = _dive_state(config)
     assert search(config, s, Roller(ctx())) == s
 
 
 def test_encounter_starts_battle():
-    config = tweaked(**{"location.encounter_chance_ppm": 1_000_000})
+    config = tweaked(**{"locations.0.encounter_chance_ppm": 1_000_000})
     s = _dive_state(config)
     t = search(config, s, Roller(ctx()))
     assert t.phase == "battle"
@@ -74,7 +74,7 @@ def test_encounter_starts_battle():
 
 
 def test_depth0_species_follow_weights():
-    config = tweaked(**{"location.encounter_chance_ppm": 1_000_000})
+    config = tweaked(**{"locations.0.encounter_chance_ppm": 1_000_000})
     s = _dive_state(config)
     tiers = Counter()
     for i in range(3000):

@@ -46,7 +46,9 @@ Build: the engine, mock dice, the save log and replay, the CLI you can
 play, the simulator with its report, the tests, and the golden vectors.
 
 Don't build: co-op, PvP, cards, eggs, any blockchain or ledger code,
-skins and art, social features, multiple locations.
+social features. (Multiple locations were added on 2026-11-25 with the
+owner's go-ahead; see spec A.4. A procedural skin and web client exist
+outside `engine/` at the owner's request.)
 
 ## Tone
 

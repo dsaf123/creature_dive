@@ -1,6 +1,6 @@
 {
  "description": "A short dive to depth 3 and back, with battles and searches in place.",
- "ruleset_hash": "8a59a50c98044b4732aa13ec98ddc9cbd109f85c1c9fb9c75ec81295f4984911",
+ "ruleset_hash": "88ded7481c72d9aaba219fe6e176bd8dab1e488b079d19587dbdf0b0ed59376b",
  "seed": "fd1ecdd2446182cef87ef15539b731f98a9beeee2b3e991f46892e3b54141fd6",
  "actions": [
   {
@@ -8,15 +8,13 @@
    "type": "choose_starter"
   },
   {
+   "location": 0,
    "type": "enter"
   },
   {
    "type": "step_down"
   },
   {
-   "type": "step_down"
-  },
-  {
    "move_id": 1,
    "type": "use_move"
   },
@@ -33,6 +31,17 @@
    "type": "use_move"
   },
   {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
    "type": "step_down"
   },
   {
@@ -44,6 +53,40 @@
    "type": "use_move"
   },
   {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
    "move_id": 11,
    "type": "use_move"
   },
@@ -55,24 +98,136 @@
    "type": "step_down"
   },
   {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
    "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "move_id": 11,
+   "type": "use_move"
   },
   {
    "type": "step_up"
   },
   {
-   "move_id": 1,
-   "type": "use_move"
+   "type": "step_up"
   },
   {
-   "move_id": 1,
+   "type": "step_up"
+  },
+  {
+   "move_id": 11,
    "type": "use_move"
   },
   {
    "type": "search"
   },
   {
-   "type": "search"
+   "move_id": 1,
+   "type": "use_move"
   },
   {
    "move_id": 11,
@@ -86,13 +241,24 @@
    "type": "search"
   },
   {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
    "move_id": 11,
+   "type": "use_move"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "move_id": 1,
    "type": "use_move"
   },
   {
    "type": "search"
   }
  ],
- "expected_log_head": "ecff801ed5d216615525d2c29d91b371fb617f5b337bc5a3c27323e83edbda91",
- "expected_state_hash": "ca9d8f75caa563a46bd9d866474bba01a1e7f116c34806dce3a6785659da3045"
+ "expected_log_head": "f311cebbaa34ca823aee8ef40b446a96f9a62e35daab2e39866a811fb256b103",
+ "expected_state_hash": "09889735b5c8e3d708045ee8630da0ebf70b8cfdc0e6acd8a2988c33dc1c7d53"
 }

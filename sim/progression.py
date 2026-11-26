@@ -51,17 +51,18 @@ def with_overrides(raw: dict, overrides: dict) -> dict:
     return raw
 
 
-def _target_depth(config: Config, level: int, plan: str) -> int:
+def _target_depth(config: Config, location: int, level: int, plan: str) -> int:
     if plan == "shallow":
         return 0
-    loc = config.location
+    loc = config.locations_by_id[location]
     return min(max(0, (level - 1 - loc.base_level) * loc.depth_level_divisor), loc.useful_depth)
 
 
-def play_starter(config: Config, species: int, session: int, plan: str, battles_max: int) -> dict:
-    r = Runner(config, f"progression/{species}/{plan}/{session}", initial_state())
+def play_starter(config: Config, species: int, session: int, plan: str, battles_max: int, location: int = 0) -> dict:
+    where = f"/loc{location}" if location else ""  # location 0 keeps its old accounts
+    r = Runner(config, f"progression/{species}/{plan}/{session}{where}", initial_state())
     r.play(ChooseStarter(species))
-    r.play(Enter())
+    r.play(Enter(location))
     out = {"levels": {}, "wins": 0, "losses": 0, "early_losses": 0, "turns": 0, "to10": None}
     battles = 0
     while battles < battles_max:
@@ -84,14 +85,14 @@ def play_starter(config: Config, species: int, session: int, plan: str, battles_
         if me.hp * 2 < max_hp(config, me):
             r.play(StepUp() if s.depth > 0 else Bank())
             continue
-        target = _target_depth(config, me.level, plan)
+        target = _target_depth(config, location, me.level, plan)
         r.play(StepDown() if s.depth < target else StepUp() if s.depth > target else Search())
     return out
 
 
 def _job(args) -> tuple[int, dict]:
-    raw, species, session, plan, battles = args
-    return species, play_starter(load_config(raw), species, session, plan, battles)
+    raw, species, session, plan, battles, location = args
+    return species, play_starter(load_config(raw), species, session, plan, battles, location)
 
 
 def _median(values: list):
@@ -99,14 +100,16 @@ def _median(values: list):
     return v[len(v) // 2] if v else None
 
 
-def report(raw: dict, plan: str, sessions: int, battles: int, processes: int | None) -> str:
+def report(raw: dict, plan: str, sessions: int, battles: int, processes: int | None, location: int = 0) -> str:
     config = load_config(raw)
+    if location not in config.locations_by_id:
+        raise SystemExit(f"unknown location {location}; choose from {[l.id for l in config.locations]}")
     starters = config.progression.starter_species
-    jobs = [(raw, sp, s, plan, battles) for sp in starters for s in range(sessions)]
+    jobs = [(raw, sp, s, plan, battles, location) for sp in starters for s in range(sessions)]
     with ProcessPoolExecutor(max_workers=processes) as pool:
         results = list(pool.map(_job, jobs))
     checks = [c for c in CHECKS if c <= battles]
-    lines = [f"plan {plan}: {sessions} sessions x {battles} battles per starter (ruleset {config.ruleset_hash[:16]})",
+    lines = [f"location {location}, plan {plan}: {sessions} sessions x {battles} battles per starter (ruleset {config.ruleset_hash[:16]})",
              f"  {'starter':>7}  {'median level after ' + str(checks) + ' battles':<42} {'to L10':>6} {'loss first 25':>13} {'loss all':>8} {'turns/battle':>12}"]
     for sp in starters:
         rs = [o for x, o in results if x == sp]
@@ -129,6 +132,7 @@ def main(argv=None) -> None:
     ap.add_argument("--sessions", type=int, default=24, help="sessions per starter")
     ap.add_argument("--battles", type=int, default=200, help="battles per session")
     ap.add_argument("--processes", type=int, default=0, help="worker processes (0 = one per CPU)")
+    ap.add_argument("--location", type=int, default=0, help="location id to level in")
     args = ap.parse_args(argv)
     overrides = {}
     for item in args.set:
@@ -137,7 +141,7 @@ def main(argv=None) -> None:
     raw = with_overrides(json.loads(args.config.read_text()), overrides)
     plans = ["shallow", "matched"] if args.plan == "both" else [args.plan]
     for plan in plans:
-        print(report(raw, plan, args.sessions, args.battles, args.processes or None))
+        print(report(raw, plan, args.sessions, args.battles, args.processes or None, args.location))
 
 
 if __name__ == "__main__":

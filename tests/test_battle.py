@@ -44,7 +44,7 @@ def fight(config, party, wild, carry=(), active=0, chain=2, depth=3):
     w = new_creature(config, len(bank), wild[0], wild[1], False)
     return State(
         phase="battle", next_id=len(bank), bank=bank, party=tuple(c.id for c in bank),
-        carry=tuple(carry), depth=depth, chain=chain, battle=Battle(wild=w, active=active, turn=0),
+        carry=tuple(carry), depth=depth, chain=chain, location=0, battle=Battle(wild=w, active=active, turn=0),
     )
 
 

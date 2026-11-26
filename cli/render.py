@@ -12,7 +12,7 @@ from engine.actions import (
 from engine.battle import catch_chance
 from engine.config import Config
 from engine.state import (
-    BATTLE_PHASES, Creature, State, attack, defense, fighters, max_hp, pool_max, speed,
+    BATTLE_PHASES, Creature, State, attack, defense, fighters, location_of, max_hp, pool_max, speed,
 )
 
 
@@ -38,6 +38,9 @@ class Labels:
 
     def rarity(self, i: int) -> str:
         return self._get("rarity", i)
+
+    def location(self, i: int) -> str:
+        return self._get("locations", i)
 
 
 def pct(ppm_value: int) -> str:
@@ -108,7 +111,11 @@ def describe_action(config: Config, labels: Labels, state: State, a) -> str:
             f"(HP {b.hp}, ATK {b.atk}, DEF {b.def_}, SPD {b.spd})"
         )
     if t is Enter:
-        return "Enter the location (depth 0)"
+        loc = config.locations_by_id[a.location]
+        return (
+            f"Enter {labels.location(a.location)} (wild Lv{loc.base_level}+ at depth 0, "
+            f"{pct(loc.encounter_chance_ppm)} encounters, changes down to depth {loc.useful_depth})"
+        )
     if t is Search:
         return f"Search here at depth {state.depth}"
     if t is StepDown:
@@ -139,11 +146,13 @@ def render(config: Config, labels: Labels, state: State, random_actions: int) ->
     if state.phase == "setup":
         lines.append("A new account. Choose your starter.")
         return "\n".join(lines)
+    place = labels.location(state.location) if state.location is not None else ""
+    depth_max = location_of(config, state).max_depth if state.location is not None else 0
     where = {
         "town": "In town",
-        "dive_idle": f"Diving: depth {state.depth}/{config.location.max_depth}",
-        "battle": f"Battle at depth {state.depth}, turn {state.battle.turn + 1 if state.battle else ''}",
-        "battle_forced_switch": f"Battle at depth {state.depth}: your fighter fainted",
+        "dive_idle": f"Diving in {place}: depth {state.depth}/{depth_max}",
+        "battle": f"Battle in {place} at depth {state.depth}, turn {state.battle.turn + 1 if state.battle else ''}",
+        "battle_forced_switch": f"Battle in {place} at depth {state.depth}: your fighter fainted",
     }[state.phase]
     lines.append(f"== {where} | chain {state.chain} | banked {len(state.bank)} | timestamps used {random_actions} ==")
     if state.battle:

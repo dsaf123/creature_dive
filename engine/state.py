@@ -8,13 +8,14 @@ those rules can't exist.
 from dataclasses import dataclass, replace
 
 from . import canonical
-from .config import Config, Species
+from .config import Config, Location, Species
 from .errors import EngineError, InvalidAction
 from .intmath import add, div, mul, u32
 from .schema import to_obj
 
 PHASES = ("setup", "town", "dive_idle", "battle", "battle_forced_switch")
 BATTLE_PHASES = ("battle", "battle_forced_switch")
+DIVE_PHASES = ("dive_idle",) + BATTLE_PHASES  # the phases spent inside a location
 
 
 def _ints(values: tuple, what: str) -> None:
@@ -79,6 +80,7 @@ class State:
     carry: tuple[Creature, ...]  # caught this dive, not yet banked
     depth: int
     chain: int
+    location: int | None = None  # the location id; present exactly in the dive phases
     battle: Battle | None = None
 
     def __post_init__(self) -> None:
@@ -92,10 +94,24 @@ class State:
                 raise EngineError("bank and carry must be tuples of Creature")
         if (self.battle is not None) != (self.phase in BATTLE_PHASES):
             raise EngineError("a battle must exist exactly in the battle phases")
+        if (self.location is not None) != (self.phase in DIVE_PHASES):
+            raise EngineError("a location must be set exactly while diving")
+        if self.location is not None:
+            u32(self.location)
 
 
 def initial_state() -> State:
     return State(phase="setup", next_id=0, bank=(), party=(), carry=(), depth=0, chain=0)
+
+
+def location_of(config: Config, state: State) -> Location:
+    """The location the player is diving in."""
+    if state.location is None:
+        raise InvalidAction(f"not in a location in phase {state.phase}")
+    loc = config.locations_by_id.get(state.location)
+    if loc is None:
+        raise EngineError(f"location {state.location} isn't in the config")
+    return loc
 
 
 def state_obj(state: State) -> object:

@@ -77,7 +77,7 @@ def test_unknown_key(raw):
 
 
 def test_out_of_range(raw):
-    raw["location"]["encounter_chance_ppm"] = 1_000_001
+    raw["locations"][0]["encounter_chance_ppm"] = 1_000_001
     _expect_error(raw, "outside")
 
 
@@ -92,14 +92,14 @@ def test_unknown_learnset_move(raw):
 
 
 def test_tier_with_weight_but_no_species(raw):
-    raw["location"]["species"] = [s for s in raw["location"]["species"] if s != 14]
+    raw["locations"][0]["species"] = [s for s in raw["locations"][0]["species"] if s != 14]
     _expect_error(raw, "tier 4 has a weight but no species")
 
 
 def test_tier_without_weight_may_be_empty(raw):
-    raw["location"]["species"] = [s for s in raw["location"]["species"] if s != 14]
-    raw["location"]["weights_shallow"][4] = 0
-    raw["location"]["weights_deep"][4] = 0
+    raw["locations"][0]["species"] = [s for s in raw["locations"][0]["species"] if s != 14]
+    raw["locations"][0]["weights_shallow"][4] = 0
+    raw["locations"][0]["weights_deep"][4] = 0
     load_config(raw)
 
 

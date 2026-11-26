@@ -12,13 +12,13 @@ _CONFIG: dict = {}
 
 
 def job(args) -> list[dict]:
-    config_path, strategy, team, level, sessions, dives, max_actions = args
+    config_path, strategy, team, level, sessions, dives, max_actions, location = args
     if config_path not in _CONFIG:
         _CONFIG[config_path] = parse_config(Path(config_path).read_text())
     config = _CONFIG[config_path]
     rows = []
     for s in range(sessions):
-        for rec in run_session(config, parse_strategy(strategy), team, level, dives, s, max_actions):
+        for rec in run_session(config, parse_strategy(strategy), team, level, dives, s, max_actions, location):
             rows.append(rec.row())
     return rows
 

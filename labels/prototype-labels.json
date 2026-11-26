@@ -7,6 +7,11 @@
     "4": "Quartz",
     "5": "Spark"
   },
+  "locations": {
+    "0": "Hollow Cave",
+    "1": "Cinder Rift",
+    "2": "Tidal Deep"
+  },
   "rarity": {
     "0": "common",
     "1": "uncommon",

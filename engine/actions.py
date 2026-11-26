@@ -61,6 +61,7 @@ class PrepareMoves(_Action):
 @dataclass(frozen=True, slots=True)
 class Enter(_Action):
     NAME: ClassVar[str] = "enter"
+    location: int
 
 
 @dataclass(frozen=True, slots=True)

@@ -63,7 +63,7 @@ def scenario_town(config):
     c = r.state.bank[0]
     r.play(PrepareMoves(c.id, (c.known[-1],)))
     r.play(SetParty((c.id,)))
-    r.play(Enter())
+    r.play(Enter(0))
     r.play(Bank())
     r.play(Exit())
     return r, "Starter, move prep, party, enter, bank and exit: no dice used."
@@ -73,7 +73,7 @@ def scenario_dive(config):
     r = Recorder(config, "vector-dive")
     rng = random.Random(1)
     r.play(ChooseStarter(1))
-    r.play(Enter())
+    r.play(Enter(0))
     for target in (3, 0):
         while r.state.depth != target and r.state.phase == "dive_idle":
             r.play(StepDown() if r.state.depth < target else StepUp())
@@ -89,7 +89,7 @@ def scenario_catch_and_bank(config):
     r = Recorder(config, "vector-catch")
     rng = random.Random(2)
     r.play(ChooseStarter(3))
-    r.play(Enter())
+    r.play(Enter(0))
     while len(r.state.carry) < 2:
         if r.state.phase != "dive_idle":
             break
@@ -99,7 +99,7 @@ def scenario_catch_and_bank(config):
         r.play(Bank())
         r.play(Exit())
         r.play(SetParty(tuple(c.id for c in r.state.bank)))
-        r.play(Enter())
+        r.play(Enter(0))
         for _ in range(3):
             if r.state.phase == "dive_idle":
                 r.play(StepDown())
@@ -111,7 +111,7 @@ def scenario_loss(config):
     r = Recorder(config, "vector-loss")
     rng = random.Random(3)
     r.play(ChooseStarter(1))
-    r.play(Enter())
+    r.play(Enter(0))
     while True:
         r.play(StepDown())
         r.fight(rng, catch_below_pct=30)
@@ -124,7 +124,7 @@ def scenario_forced_switch(config):
     r = Recorder(config, "vector-switch")
     rng = random.Random(4)
     r.play(ChooseStarter(2))
-    r.play(Enter())
+    r.play(Enter(0))
     seen = False
     while not seen:
         if r.state.phase == "dive_idle":
@@ -135,7 +135,7 @@ def scenario_forced_switch(config):
                 if len(r.state.bank) >= 3:
                     r.play(Exit())
                     r.play(SetParty(tuple(c.id for c in r.state.bank[:4])))
-                    r.play(Enter())
+                    r.play(Enter(0))
             else:
                 r.play(StepDown())
         while r.state.phase in ("battle", "battle_forced_switch"):
@@ -146,6 +146,26 @@ def scenario_forced_switch(config):
             else:
                 r.play(rng.choice(legal))
     return r, "Build a party of several fighters and play until a forced switch happens."
+
+
+def scenario_travel(config):
+    r = Recorder(config, "vector-travel")
+    rng = random.Random(6)
+    r.play(ChooseStarter(3))
+    for loc in config.locations[1:3]:
+        r.play(Enter(loc.id))
+        for _ in range(6):
+            if r.state.phase != "dive_idle":
+                break
+            r.play(StepDown() if r.state.depth < 2 else Search())
+            r.fight(rng, catch_below_pct=60)
+        while r.state.phase == "dive_idle" and r.state.depth > 0:
+            r.play(StepUp())
+            r.fight(rng)
+        if r.state.phase == "dive_idle":
+            r.play(Bank())
+            r.play(Exit())
+    return r, "Visit the other locations: their own levels and species, and a fresh chain in each."
 
 
 def scenario_long(config):
@@ -176,6 +196,7 @@ SCENARIOS = {
     "catch_and_bank": scenario_catch_and_bank,
     "loss": scenario_loss,
     "forced_switch": scenario_forced_switch,
+    "travel": scenario_travel,
     "long_session": scenario_long,
 }
 

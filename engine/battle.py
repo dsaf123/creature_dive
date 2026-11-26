@@ -208,8 +208,9 @@ def _caught(config: Config, state: State) -> State:
 
 def _loss(config: Config, state: State) -> State:
     state = with_party(state, lambda c: restored(config, c))
-    phase = "town" if config.after_loss == "town" else "dive_idle"
-    return replace(state, phase=phase, battle=None, carry=(), chain=0, depth=0)
+    if config.after_loss == "town":
+        return replace(state, phase="town", location=None, battle=None, carry=(), chain=0, depth=0)
+    return replace(state, phase="dive_idle", battle=None, carry=(), chain=0, depth=0)
 
 
 def _all_fainted(state: State) -> bool:

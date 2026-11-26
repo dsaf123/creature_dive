@@ -23,7 +23,7 @@ NAMES = sorted(p.stem for p in VECTORS.glob("*.json") if p.stem not in ("ruleset
 
 
 def test_vector_set_is_complete():
-    assert {"town", "dive", "catch_and_bank", "loss", "forced_switch", "long_session"} <= set(NAMES)
+    assert {"town", "dive", "catch_and_bank", "loss", "forced_switch", "travel", "long_session"} <= set(NAMES)
 
 
 @pytest.mark.parametrize("name", NAMES)

@@ -154,27 +154,36 @@ function settleMessages() {
   (after || toMain)();
 }
 
+// The next legal action toward {location, depth}. Leaving a location means
+// climbing to depth 0, banking what you carry and exiting to town; that ends
+// the chain, which the map says before you go.
 function nextStep(v, target) {
-  if (v.phase === "town") return actionsOf("enter")[0];
-  if (v.phase !== "dive_idle" || v.depth === target) return null;
-  return actionsOf(v.depth < target ? "step_down" : "step_up")[0];
+  if (v.phase === "town") return v.actions.find((a) => a.kind === "enter" && a.location.id === target.location);
+  if (v.phase !== "dive_idle") return null;
+  if (v.location !== target.location) {
+    if (v.depth > 0) return actionsOf("step_up")[0];
+    return actionsOf(v.carry.length ? "bank" : "exit")[0];
+  }
+  if (v.depth === target.depth) return null;
+  return actionsOf(v.depth < target.depth ? "step_down" : "step_up")[0];
 }
 
-async function travel(target) {
-  if (!travelReady() || !Number.isInteger(target) || target < 0) return false;
+async function travel(location, depth) {
+  if (!travelReady() || !Number.isInteger(location) || !Number.isInteger(depth) || depth < 0) return false;
   settleMessages();
+  const target = { location, depth };
   T.target = target; T.stop = false;
   S.busy = true; S.mode = "travel"; S.stack = []; S.data = {};
   render();
   hooks.view?.(S.view);
   let end = [];
-  let entered = [], moved = 0;  // the enter note is shown at the end, with the rest
+  let told = [], moved = 0;  // bank, exit and enter notes are shown at the end, with the rest
   try {
     for (;;) {
       const before = S.view;
       const a = nextStep(before, target);
       if (!a) {
-        if (moved && before.phase === "dive_idle" && before.depth === target) end = [`You reach depth ${target}.`];
+        if (moved && before.phase === "dive_idle" && before.location === location && before.depth === depth) end = [`You reach depth ${depth}.`];
         break;
       }
       if (T.stop) { end = [`You stop at depth ${before.depth}.`]; break; }
@@ -194,22 +203,24 @@ async function travel(target) {
       }
       if (inBattle(res.view)) {
         T.target = null;
-        entered.forEach((line) => hooks.note?.(line));
+        told.forEach((line) => hooks.note?.(line));
         await transition(before, res.view, res.notes, a.kind, res.outcome);
+        hooks.view?.(S.view);  // the battle is on screen; stop showing the walk beside it
         return true;
       }
       S.view = res.view; S.scene = res.view;
       const notes = res.notes.length ? res.notes : [fallbackNote(before, res.view, a.kind)];
-      if (a.kind === "enter") { entered = notes; sfx.ok(); } else { notes.forEach((line) => hooks.note?.(line)); moved++; sfx.step(); }
+      const walking = a.kind === "step_down" || a.kind === "step_up";
+      if (walking) { notes.forEach((line) => hooks.note?.(line)); moved++; sfx.step(); } else { told.push(...notes); sfx.ok(); }
       render();
       hooks.view?.(S.view);
-      await sleep(a.kind === "enter" ? 450 : 240);
+      await sleep(walking ? 240 : 450);
     }
   } finally {
     T.target = null;
     S.busy = false;
   }
-  end = [...entered, ...end];
+  end = [...told, ...end];
   if (end.length) say(end, toMain); else toMain();
   return true;
 }
@@ -278,7 +289,7 @@ async function transition(before, after, notes, kind, outcome) {
 function fallbackNote(before, after, kind) {
   switch (kind) {
     case "choose_starter": return `${after.party[0].name} joins you! Build a party, then head for the cave.`;
-    case "enter": return "You step into the cave. Your party is fresh.";
+    case "enter": return `You step into ${after.location_name}. Your party is fresh.`;
     case "exit": return "You head back to town.";
     case "bank": {
       const n = before.carry.length;
@@ -395,12 +406,12 @@ function menu() {
       };
     case "main":
       if (v.phase === "town") {
-        const enter = actionsOf("enter")[0];
+        const enters = actionsOf("enter");
         return {
           layout: "box", grid: true,
           prompt: `Town. ${v.banked} creature${v.banked === 1 ? "" : "s"} banked, ${v.party.length} in your party.`,
           items: [
-            { label: "Enter cave", off: !enter, a: () => enter && play(enter) },
+            { label: "Travel", off: !enters.length, a: () => push("travel_pick") },
             { label: "Party", a: () => push("party_edit", { sel: v.party.map((c) => c.id) }) },
             { label: "Moves", a: () => push("moves_pick") },
             { label: "Collection", a: () => push("collection") },
@@ -411,7 +422,7 @@ function menu() {
         const items = v.actions.map((a) => ({ label: a.label, a: () => play(a) }));
         items.push({ label: "Moves", a: () => push("moves_pick") });
         items.push({ label: "Party", a: () => push("roster") });
-        return { layout: "box", grid: true, prompt: v.depth === 0 ? "The cave mouth. Bank here to keep your catches." : `Depth ${v.depth}. What next?`, items };
+        return { layout: "box", grid: true, prompt: v.depth === 0 ? `${v.location_name}, at the entrance. Bank here to keep your catches.` : `${v.location_name}, depth ${v.depth}. What next?`, items };
       }
       if (v.phase === "battle") {
         const moves = actionsOf("use_move"), switches = actionsOf("switch"), c = actionsOf("catch")[0];
@@ -439,6 +450,12 @@ function menu() {
         layout: "full", title: `${active.name}: charges ${active.pool}/${active.pool_max}`,
         items: actionsOf("use_move").map((a) => ({ label: a.label, right: a.move.cost ? `${a.move.cost}c` : "free", move: a.move, effect: a.effect, a: () => play(a) })),
         detail: (it) => moveDetail(it.move) + (it.effect ? `<div class="statline" style="margin-top:6px"><span>vs ${esc(v.battle.wild.name)}</span><b>${esc(it.effect)}</b></div>` : ""),
+      };
+    case "travel_pick":
+      return {
+        layout: "full", title: "Where to? You start at depth 0 with a fresh chain.",
+        items: actionsOf("enter").map((a) => ({ label: a.label, right: `Lv${a.location.base_level}+`, loc: a.location, a: () => play(a) })),
+        detail: (it) => locationDetail(it.loc),
       };
     case "switch":
       return {
@@ -534,6 +551,17 @@ function creatureDetail(c, showMoves = true) {
     ${showMoves && moves ? `<div style="margin-top:3px">${moves}</div>` : ""}`;
 }
 
+function locationDetail(l) {
+  const party = S.view.party;
+  const best = party.length ? Math.max(...party.map((c) => c.level)) : 0;
+  return `<div><b>${esc(l.name)}</b></div>
+    <div class="statline"><span>Wild level at depth 0</span><b>${l.base_level}</b></div>
+    <div class="statline"><span>Your best fighter</span><b>Lv${best}</b></div>
+    <div class="statline"><span>Encounters per search</span><b>${esc(l.encounter)}</b></div>
+    <div class="statline"><span>Gets harder down to</span><b>depth ${l.useful_depth}</b></div>
+    <div class="statline"><span>The bottom</span><b>depth ${l.max_depth}</b></div>`;
+}
+
 function moveDetail(m) {
   if (!m) return "";
   const kind = { damage: "Damage", status: "Status", heal: "Heal", revive: "Revive", basic: "Basic strike" }[m.kind] || m.kind;
@@ -561,7 +589,7 @@ function render() {
 function drawBg(v) {
   let src = "assets/bg/town.png";
   if (S.mode !== "title" && v.phase !== "setup" && v.phase !== "town") {
-    src = `assets/bg/${inBattle(v) ? "battle" : "cave"}_${band(v)}.png`;
+    src = `assets/bg/${v.location}/${inBattle(v) ? "battle" : "cave"}_${band(v)}.png`;
   }
   const css = `url("${src}")`;
   if (bgEl.dataset.src !== src) { bgEl.style.backgroundImage = css; bgEl.dataset.src = src; }
@@ -586,7 +614,7 @@ function drawScene(v) {
       <div class="small">${ticon(me.type)}${tags(me)}</div>
       ${hpBar(`p-hp-${me.id}`, me)}
       <div class="statline"><span>HP ${me.hp}/${me.max_hp}</span><span>charges ${me.pool}/${me.pool_max}</span></div></div>`;
-    html += `<div class="panel dark hud small" style="right:8px;top:8px">depth ${v.depth} · chain ${v.chain}</div>`;
+    html += `<div class="panel dark hud small" style="right:8px;top:8px">${esc(v.location_name)} · depth ${v.depth} · chain ${v.chain}</div>`;
   } else {
     // Town or diving: the party stands in a row.
     const n = v.party.length;
@@ -603,7 +631,7 @@ function drawScene(v) {
     } else {
       html += `<div class="panel dark hud" style="left:8px;top:8px">
         <div><b>Depth ${v.depth}</b> <span class="small muted">/ ${v.max_depth}</span></div>
-        <div class="small">chain ${v.chain} · timestamps ${v.timestamps}</div></div>`;
+        <div class="small">${esc(v.location_name)} · chain ${v.chain}</div></div>`;
       let carry = "";
       for (let k = 0; k < v.carry_slots; k++) {
         const c = v.carry[k];
@@ -683,10 +711,14 @@ function drawBox() {
     return;
   }
   if (S.mode === "travel") {
-    const where = v.phase === "town" ? "Entering the cave" : `Depth ${v.depth}`;
-    const dir = v.phase === "dive_idle" && v.depth > T.target ? "Climbing up" : "Heading down";
+    const t = T.target;
+    const dest = v.actions.find((a) => a.kind === "enter" && a.location.id === t.location)?.label;
+    let line;
+    if (v.phase === "town") line = `Setting out for ${esc(dest || "the next place")}…`;
+    else if (v.location !== t.location) line = `Leaving ${esc(v.location_name)}… <b>depth ${v.depth}</b>`;
+    else line = `${v.depth > t.depth ? "Climbing up" : "Heading down"} to depth ${t.depth}… <b>depth ${v.depth}</b>`;
     boxEl.innerHTML = `<div class="panel text" style="font-size:16px;white-space:normal">
-      <div>${dir} to depth ${T.target}… <b>${esc(where)}</b></div>
+      <div>${line}</div>
       <div class="small muted" style="margin-top:6px">Every step can find a wild creature. ${T.stop ? "Stopping…" : "B to stop."}</div></div>`;
     return;
   }

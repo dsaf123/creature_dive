@@ -9,7 +9,7 @@ Written as name:param, for example push_to_depth:8 or bank_below_hp:40.
 from dataclasses import dataclass
 
 from engine.config import Config
-from engine.state import State, fighters, max_hp
+from engine.state import State, fighters, location_of, max_hp
 
 
 @dataclass
@@ -38,7 +38,7 @@ class BankAfterNCatches(Strategy):
     def decide(self, config, state, info):
         if info.catches >= self.param or len(state.carry) >= config.party.carry_slots:
             return "return"
-        return "down" if state.depth < config.location.max_depth else "search"
+        return "down" if state.depth < location_of(config, state).max_depth else "search"
 
 
 class PushToDepth(Strategy):
@@ -59,7 +59,7 @@ class BankBelowHp(Strategy):
         mh = sum(max_hp(config, c) for c in team)
         if hp * 100 < mh * self.param or len(state.carry) >= config.party.carry_slots:
             return "return"
-        return "down" if state.depth < config.location.max_depth else "search"
+        return "down" if state.depth < location_of(config, state).max_depth else "search"
 
 
 class BankAfterKFaints(Strategy):
@@ -68,7 +68,7 @@ class BankAfterKFaints(Strategy):
     def decide(self, config, state, info):
         if sum(1 for c in fighters(state) if c.fainted) >= self.param or len(state.carry) >= config.party.carry_slots:
             return "return"
-        return "down" if state.depth < config.location.max_depth else "search"
+        return "down" if state.depth < location_of(config, state).max_depth else "search"
 
 
 class Greedy(Strategy):
@@ -77,7 +77,7 @@ class Greedy(Strategy):
     name = "greedy"
 
     def decide(self, config, state, info):
-        return "down" if state.depth < config.location.max_depth else "search"
+        return "down" if state.depth < location_of(config, state).max_depth else "search"
 
 
 class FarmDepth0(Strategy):

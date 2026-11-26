@@ -40,7 +40,7 @@ def arbitrary_action(config, n: int):
     pick = n % 12
     k = n // 12
     return [
-        Search(), StepDown(), StepUp(), Bank(), Exit(), Enter(), Catch(),
+        Search(), StepDown(), StepUp(), Bank(), Exit(), Enter(k % 5), Catch(),
         Switch(k % 10), UseMove(mids[k % len(mids)]), UseMove(mids[k % len(mids)], k % 10),
         SetParty((k % 7,)), PrepareMoves(k % 7, (mids[k % len(mids)],)),
     ][pick]
@@ -76,7 +76,15 @@ def check_invariants(config, before, action, after):
         assert 0 <= c.pool <= pool_max(config, c)
         assert len(c.prepared) <= config.party.prepared_moves
         assert set(c.prepared) <= set(c.known)
-    assert 0 <= after.depth <= config.location.max_depth
+    if after.location is None:
+        assert after.depth == 0
+    else:
+        assert 0 <= after.depth <= config.locations_by_id[after.location].max_depth
+    # The location only changes by entering from town or leaving for town, and
+    # a new location always starts a fresh chain at depth 0.
+    if after.location != before.location:
+        assert (before.phase == "town" and type(action) is Enter) or after.phase == "town"
+        assert after.chain == 0 and after.depth == 0
     assert len(after.carry) <= config.party.carry_slots
     assert len(after.party) <= config.party.fighter_slots
     assert all(c.id < after.next_id for c in after.bank + after.carry)
@@ -187,8 +195,8 @@ def test_canonical_round_trip(x):
 
 @given(st.integers(0, 300), st.integers(0, 10_000))
 def test_rarity_weights_match_floor_form(depth, chain):
-    loc = CONFIG.location
-    w = rarity_weights(CONFIG, depth, chain)
+    loc = CONFIG.locations[depth % len(CONFIG.locations)]
+    w = rarity_weights(CONFIG, loc, depth, chain)
     d = min(depth, loc.useful_depth)
     for t in (0, 1):  # unboosted tiers
         w0, w1 = loc.weights_shallow[t], loc.weights_deep[t]

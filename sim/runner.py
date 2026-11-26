@@ -24,6 +24,7 @@ class DiveRecord:
     level: int
     session: int
     dive: int
+    location: int = 0
     outcome: str = ""  # banked, loss or timeout
     max_depth: int = 0
     loss_depth: int = -1
@@ -80,7 +81,7 @@ def run_dive(r: Runner, strategy: Strategy, rec: DiveRecord, max_actions: int) -
     tiers = config.tiers
     rec.banked_by_tier = [0] * tiers
     start_index, start_random = r.index, r.random
-    r.play(Enter())
+    r.play(Enter(rec.location))
     rec.avg_level_start = _avg_level(r.state)
     info = DiveInfo()
     returning = False
@@ -149,10 +150,12 @@ def run_dive(r: Runner, strategy: Strategy, rec: DiveRecord, max_actions: int) -
 
 
 def run_session(
-    config: Config, strategy: Strategy, team: str, level: int, dives: int, session: int, max_actions: int
+    config: Config, strategy: Strategy, team: str, level: int, dives: int, session: int, max_actions: int,
+    location: int = 0,
 ) -> list[DiveRecord]:
     state, opening = start_state(config, team, level)
-    r = Runner(config, f"sim/{strategy.label}/{team}/{level}/{session}", state)
+    where = f"/loc{location}" if location else ""  # location 0 keeps its old accounts
+    r = Runner(config, f"sim/{strategy.label}/{team}/{level}/{session}{where}", state)
     if opening:  # the real opening: replay it through the log from the initial state
         from engine.state import initial_state
 
@@ -161,7 +164,7 @@ def run_session(
             r.play(a)
     records = []
     for d in range(dives):
-        rec = DiveRecord(strategy=strategy.label, team=team, level=level, session=session, dive=d)
+        rec = DiveRecord(strategy=strategy.label, team=team, level=level, session=session, dive=d, location=location)
         run_dive(r, strategy, rec, max_actions)
         records.append(rec)
         if rec.outcome == "timeout":

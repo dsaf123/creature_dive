@@ -3,7 +3,7 @@
 // every number (odds, damage ranges, catch chance) is computed by the engine.
 
 (function () {
-  const P = { view: null, tab: "map", userTab: false, dexPick: null, mapPick: null, log: [], verify: null };
+  const P = { view: null, tab: "map", userTab: false, dexPick: null, mapLoc: null, mapPicks: {}, log: [], verify: null };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const ticon = (t) => (t === null || t === undefined ? "" : `<img class="ticon" src="assets/types/${t}.png" alt="" style="width:14px;height:14px;image-rendering:pixelated;vertical-align:-2px">`);
@@ -123,55 +123,78 @@
       </div>`).join("");
   }
 
-  function goButton(v, m, pick) {
+  function goButton(v, m, lm, pick) {
     const g = window.game;
-    const here = m.here;
-    let label, off = true;
+    const here = lm.id === m.current ? m.here : null;
+    let label, off = true, note = "";
     if (inBattle(v)) label = "Finish the battle first";
-    else if (g && g.travelTarget !== null) label = `Walking to depth ${g.travelTarget}… B on the game stops`;
-    else if (v.phase === "town") { label = pick ? `Enter the cave and walk to depth ${pick}` : "Enter the cave"; off = false; }
-    else if (pick === here) label = "You're here";
+    else if (g && g.travelTarget !== null) label = `Walking… B on the game stops`;
+    else if (v.phase === "town") {
+      label = `Travel to ${lm.name}${pick ? ` and walk to depth ${pick}` : ""}`;
+      off = false;
+    } else if (here === null) {
+      const cur = m.locations.find((x) => x.id === m.current);
+      label = `Leave for ${lm.name}${pick ? `, depth ${pick}` : ""}`;
+      off = false;
+      const steps = [m.here ? `climb ${m.here} step${m.here === 1 ? "" : "s"} to the entrance` : "",
+        v.carry.length ? `bank ${v.carry.length} carried` : "", "exit to town"].filter(Boolean).join(", ");
+      note = `This will ${steps}, then enter ${esc(lm.name)}.${m.chain ? ` Leaving ${esc(cur.name)} ends your chain of ${m.chain}.` : ""}`;
+    } else if (pick === here) label = "You're here";
     else {
       const n = Math.abs(pick - here);
       label = `${pick > here ? "Walk down" : "Climb up"} ${n} step${n === 1 ? "" : "s"} to depth ${pick}`;
       off = false;
     }
-    return `<button class="go" id="goBtn" data-go="${pick}" ${off ? "disabled" : ""}>${esc(label)}</button>`;
+    if (!off && !note && (v.phase === "town" ? pick > 0 : Math.abs(pick - (here ?? 0)) > 1)) {
+      note = "Each step is a move in the log and can find a wild creature on the way.";
+    }
+    return `<button class="go" id="goBtn" data-loc="${lm.id}" data-go="${pick}" ${off ? "disabled" : ""}>${esc(label)}</button>
+      ${note ? `<p class="small muted" style="margin:4px 0 0">${note}</p>` : ""}`;
+  }
+
+  function locChips(v, m, lm) {
+    return `<div class="locs">${m.locations.map((x) => `
+      <button class="loc ${x.id === lm.id ? "on" : ""}" data-loc-pick="${x.id}" title="Wild level ${x.base_level} at depth 0">
+        <b>${esc(x.name)}</b><span>Lv${x.base_level}+${x.id === m.current ? ` · <i>you</i>` : ""}</span></button>`).join("")}</div>`;
   }
 
   function mapTab(v) {
     const m = v.tools.map;
-    if (!m) return `<p class="muted">Choose a starter, then pick a depth here to see what lives there.</p>`;
-    const rows = m.rows;
-    const here = m.here;
-    if (P.mapPick === null || !rows.some((r) => r.depth === P.mapPick)) P.mapPick = here ?? 0;
-    const pick = P.mapPick;
+    if (!m) return `<p class="muted">Choose a starter, then pick a place and a depth here to see what lives there.</p>`;
+    if (P.mapLoc === null || !m.locations.some((x) => x.id === P.mapLoc)) P.mapLoc = m.current ?? m.locations[0].id;
+    const lm = m.locations.find((x) => x.id === P.mapLoc);
+    const rows = lm.rows;
+    const isHere = lm.id === m.current;
+    const here = isHere ? m.here : null;
+    if (!rows.some((r) => r.depth === P.mapPicks[lm.id])) P.mapPicks[lm.id] = here ?? 0;
+    const pick = P.mapPicks[lm.id];
     const row = rows.find((r) => r.depth === pick);
     const dg = danger(v, row.level);
-    const steps = here === null ? pick + 1 : Math.abs(pick - here);
     let html = `<div class="map-pick">
-      <h3>Depth ${pick}${pick === here ? ` <span class="muted small">(you're here)</span>` : ""}${pick === m.max_depth && pick > m.useful_depth ? ` <span class="muted small">(the bottom)</span>` : ""}</h3>
+      ${locChips(v, m, lm)}
+      <h3>${esc(lm.name)}, depth ${pick}${pick === here ? ` <span class="muted small">(you're here)</span>` : ""}${pick === lm.max_depth && pick > lm.useful_depth ? ` <span class="muted small">(the bottom)</span>` : ""}</h3>
       <div class="kv"><span>Wild level</span><b class="lv ${dg.cls}">${row.level}${dg.text ? ` <span class="small">· ${dg.text}</span>` : ""}</b></div>
-      <div class="kv"><span>Encounter chance per search or step</span><b>${m.encounter}</b></div>
-      <div class="kv"><span>Shiny</span><b>1 in ${num(m.shiny_one_in)}</b></div>
-      ${tierRows(m, row)}
-      ${goButton(v, m, pick)}
-      ${steps > 1 && !inBattle(v) && pick !== here ? `<p class="small muted" style="margin:4px 0 0">Each step is a move in the log and can find a wild creature on the way.</p>` : ""}
+      <div class="kv"><span>Encounter chance per search or step</span><b>${lm.encounter}</b></div>
+      <div class="kv"><span>Shiny${isHere ? "" : " (fresh chain)"}</span><b>1 in ${num(isHere ? m.shiny_one_in : m.fresh_shiny_one_in)}</b></div>
+      ${tierRows(lm, row)}
+      ${goButton(v, m, lm, pick)}
     </div>
     <div class="cave" role="list">`;
     for (const r of rows) {
-      if (r.depth === m.max_depth && m.max_depth > m.useful_depth + 1) {
-        html += `<div class="crow gap"><span class="d">⋮</span><span class="muted small">${m.useful_depth + 1}–${m.max_depth - 1}: same as ${m.useful_depth}</span></div>`;
+      if (r.depth === lm.max_depth && lm.max_depth > lm.useful_depth + 1) {
+        html += `<div class="crow gap"><span class="d">⋮</span><span class="muted small">${lm.useful_depth + 1}–${lm.max_depth - 1}: same as ${lm.useful_depth}</span></div>`;
       }
       const dr = danger(v, r.level);
       const mix = r.tiers.map((t, k) => t.ppm ? `<i class="t${k}" style="width:${t.ppm / 10000}%"></i>` : "").join("");
-      const marks = [r.depth === here && `<span class="you">you</span>`, r.depth === m.deepest && m.deepest > 0 && `<span class="flag" title="Deepest you've been">deepest</span>`].filter(Boolean).join("");
-      html += `<button class="crow b${r.band} ${r.depth === pick ? "on" : ""} ${r.depth === here ? "here" : ""}" data-depth="${r.depth}" role="listitem"
+      const marks = [r.depth === here && `<span class="you">you</span>`, r.depth === lm.deepest && lm.deepest > 0 && `<span class="flag" title="Deepest you've been here">deepest</span>`].filter(Boolean).join("");
+      html += `<button class="crow loc${lm.id % 3} b${r.band} ${r.depth === pick ? "on" : ""} ${r.depth === here ? "here" : ""}" data-depth="${r.depth}" role="listitem"
           title="Depth ${r.depth}: wild Lv ${r.level}">
         <span class="d">${r.depth}</span><span class="mix">${mix}</span><span class="lv ${dr.cls}">Lv${r.level}</span><span class="marks">${marks}</span></button>`;
     }
-    html += `</div>
-      <div class="callout small">Your chain is ${m.chain}. Wild creatures gain a level at chain ${m.next_level_at_chain}; a longer chain also raises rare and shiny odds. Banking at depth 0 keeps it.</div>`;
+    html += `</div>`;
+    html += isHere
+      ? `<div class="callout small">Your chain is ${m.chain}. Wild creatures gain a level at chain ${m.next_level_at_chain}; a longer chain also raises rare and shiny odds. Banking at depth 0 keeps it; leaving ${esc(lm.name)} ends it.</div>`
+      : `<div class="callout small">These are the odds with a fresh chain, which is how every visit starts. Each place has its own levels, creatures and depth curve.</div>`;
     if (v.carry.length && v.phase !== "town") {
       html += `<div class="callout warn small">At risk if you lose: ${v.carry.length} carried creature${v.carry.length === 1 ? "" : "s"} and a chain of ${v.chain}.</div>`;
     }
@@ -335,12 +358,14 @@
   $("toolBody").addEventListener("click", async (e) => {
     const d = e.target.closest("[data-dex]");
     if (d) { P.dexPick = Number(d.dataset.dex); drawTools(P.view); return; }
+    const chip = e.target.closest("[data-loc-pick]");
+    if (chip) { P.mapLoc = Number(chip.dataset.locPick); drawTools(P.view); return; }
     const row = e.target.closest("[data-depth]");
-    if (row) { P.mapPick = Number(row.dataset.depth); drawTools(P.view); return; }
+    if (row) { P.mapPicks[P.mapLoc] = Number(row.dataset.depth); drawTools(P.view); return; }
     const go = e.target.closest("#goBtn");
     if (go && !go.disabled) {
       go.disabled = true;
-      const ok = await window.game.travel(Number(go.dataset.go));
+      const ok = await window.game.travel(Number(go.dataset.loc), Number(go.dataset.go));
       if (!ok) drawTools(P.view);
       return;
     }

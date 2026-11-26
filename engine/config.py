@@ -94,6 +94,7 @@ class Progression:
 
 @dataclass(frozen=True, slots=True)
 class Location:
+    id: int
     max_depth: int
     useful_depth: int
     encounter_chance_ppm: int
@@ -104,6 +105,7 @@ class Location:
     max_depth_bonus_tier: int
     max_depth_bonus_ppm: int
     species: tuple[int, ...]
+    tiers: tuple = _cache()  # tier -> tuple of species ids, in location order. Set by Config.
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,7 +147,7 @@ class BattleRules:
 class Config:
     party: PartyRules
     progression: Progression
-    location: Location
+    locations: tuple[Location, ...]
     chain: ChainRules
     catch: CatchRules
     battle: BattleRules
@@ -155,23 +157,24 @@ class Config:
     # Lookup caches, built once at load time. Not part of the canonical form.
     species_by_id: MappingProxyType = _cache()
     moves_by_id: MappingProxyType = _cache()
-    location_tiers: tuple = _cache()  # tier -> tuple of species ids, in location order
+    locations_by_id: MappingProxyType = _cache()
     ruleset_hash: str = _cache()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "species_by_id", MappingProxyType({s.id: s for s in self.species}))
         object.__setattr__(self, "moves_by_id", MappingProxyType({m.id: m for m in self.moves}))
-        tiers = len(self.location.weights_shallow)
-        by_tier = tuple(
-            tuple(sid for sid in self.location.species if self.species_by_id[sid].rarity == t)
-            for t in range(tiers)
-        )
-        object.__setattr__(self, "location_tiers", by_tier)
+        object.__setattr__(self, "locations_by_id", MappingProxyType({loc.id: loc for loc in self.locations}))
+        for loc in self.locations:
+            by_tier = tuple(
+                tuple(sid for sid in loc.species if self.species_by_id[sid].rarity == t)
+                for t in range(self.tiers)
+            )
+            object.__setattr__(loc, "tiers", by_tier)
         object.__setattr__(self, "ruleset_hash", compute_ruleset_hash(to_obj(self)))
 
     @property
     def tiers(self) -> int:
-        return len(self.location.weights_shallow)
+        return len(self.catch.base_ppm)
 
     @property
     def types(self) -> int:
@@ -232,6 +235,24 @@ def _move(r: Reader) -> Move:
     return m
 
 
+def _location(r: Reader) -> Location:
+    loc = Location(
+        id=r.int("id", 0, MAX_ID),
+        max_depth=r.int("max_depth", 1, 1 << 16),
+        useful_depth=r.int("useful_depth", 1, 1 << 16),
+        encounter_chance_ppm=r.int("encounter_chance_ppm", 0, PPM),
+        base_level=r.int("base_level", 1, 1000),
+        depth_level_divisor=r.int("depth_level_divisor", 1, 1 << 16),
+        weights_shallow=r.ints("weights_shallow", 0, PPM, 1, 16),
+        weights_deep=r.ints("weights_deep", 0, PPM, 1, 16),
+        max_depth_bonus_tier=r.int("max_depth_bonus_tier", 0, 15),
+        max_depth_bonus_ppm=r.int("max_depth_bonus_ppm", 0, MAX_MULT),
+        species=r.ints("species", 0, MAX_ID, 1, MAX_LIST),
+    )
+    r.done()
+    return loc
+
+
 def _read(raw: object) -> Config:
     top = Reader(raw, "config", ConfigError)
 
@@ -255,20 +276,7 @@ def _read(raw: object) -> Config:
     )
     g.done()
 
-    loc = top.obj("location")
-    location = Location(
-        max_depth=loc.int("max_depth", 1, 1 << 16),
-        useful_depth=loc.int("useful_depth", 1, 1 << 16),
-        encounter_chance_ppm=loc.int("encounter_chance_ppm", 0, PPM),
-        base_level=loc.int("base_level", 1, 1000),
-        depth_level_divisor=loc.int("depth_level_divisor", 1, 1 << 16),
-        weights_shallow=loc.ints("weights_shallow", 0, PPM, 1, 16),
-        weights_deep=loc.ints("weights_deep", 0, PPM, 1, 16),
-        max_depth_bonus_tier=loc.int("max_depth_bonus_tier", 0, 15),
-        max_depth_bonus_ppm=loc.int("max_depth_bonus_ppm", 0, MAX_MULT),
-        species=loc.ints("species", 0, MAX_ID, 1, MAX_LIST),
-    )
-    loc.done()
+    locations = tuple(_location(r) for r in top.objs("locations", 1, 64))
 
     c = top.obj("chain")
     chain = ChainRules(
@@ -326,11 +334,11 @@ def _read(raw: object) -> Config:
     moves = tuple(_move(r) for r in top.objs("moves", 0, MAX_LIST))
     top.done()
 
-    _validate(party, progression, location, chain, catch, battle, species, moves)
+    _validate(party, progression, locations, chain, catch, battle, species, moves)
     return Config(
         party=party,
         progression=progression,
-        location=location,
+        locations=locations,
         chain=chain,
         catch=catch,
         battle=battle,
@@ -348,31 +356,22 @@ def _unique(ids, what: str) -> None:
         seen.add(i)
 
 
-def _validate(party, progression, location, chain, catch, battle, species, moves) -> None:
+def _validate(party, progression, locations, chain, catch, battle, species, moves) -> None:
     ntypes = len(battle.type_chart_ppm)
     for i, row in enumerate(battle.type_chart_ppm):
         if len(row) != ntypes:
             raise ConfigError(f"type chart row {i} has {len(row)} entries, expected {ntypes}")
 
-    tiers = len(location.weights_shallow)
-    if len(location.weights_deep) != tiers:
-        raise ConfigError("weights_deep and weights_shallow have different lengths")
-    if len(catch.base_ppm) != tiers:
-        raise ConfigError("catch.base_ppm must have one entry per rarity tier")
-    if location.max_depth_bonus_tier >= tiers:
-        raise ConfigError("max_depth_bonus_tier isn't a rarity tier")
+    # catch.base_ppm has one entry per rarity tier, so it sets the tier count.
+    tiers = len(catch.base_ppm)
     for t in chain.boosted_tiers:
         if t >= tiers:
             raise ConfigError(f"boosted tier {t} isn't a rarity tier")
     _unique(chain.boosted_tiers, "boosted tier")
-    if location.useful_depth > location.max_depth:
-        raise ConfigError("useful_depth is deeper than max_depth")
     if battle.spread_min_ppm > battle.spread_max_ppm:
         raise ConfigError("spread_min_ppm is greater than spread_max_ppm")
     if progression.starter_level > progression.level_cap:
         raise ConfigError("starter_level is above level_cap")
-    if location.base_level > progression.level_cap:
-        raise ConfigError("base_level is above level_cap")
 
     _unique([m.id for m in moves], "move id")
     move_ids = {m.id for m in moves}
@@ -426,15 +425,32 @@ def _validate(party, progression, location, chain, catch, battle, species, moves
             raise ConfigError(f"starter species {sid} doesn't exist")
     _unique(progression.starter_species, "starter species")
 
-    for sid in location.species:
+    _unique([loc.id for loc in locations], "location id")
+    for loc in locations:
+        _validate_location(loc, tiers, progression, species_by_id)
+
+
+def _validate_location(loc: Location, tiers: int, progression: Progression, species_by_id: dict) -> None:
+    where = f"location {loc.id}"
+    if len(loc.weights_shallow) != tiers or len(loc.weights_deep) != tiers:
+        raise ConfigError(f"{where}: weights_shallow and weights_deep need one entry per rarity tier ({tiers})")
+    if sum(loc.weights_shallow) == 0 or sum(loc.weights_deep) == 0:
+        raise ConfigError(f"{where}: every rarity weight is 0 at depth 0 or at useful_depth")
+    if loc.max_depth_bonus_tier >= tiers:
+        raise ConfigError(f"{where}: max_depth_bonus_tier isn't a rarity tier")
+    if loc.useful_depth > loc.max_depth:
+        raise ConfigError(f"{where}: useful_depth is deeper than max_depth")
+    if loc.base_level > progression.level_cap:
+        raise ConfigError(f"{where}: base_level is above level_cap")
+    for sid in loc.species:
         if sid not in species_by_id:
-            raise ConfigError(f"location species {sid} doesn't exist")
-    _unique(location.species, "location species")
+            raise ConfigError(f"{where}: species {sid} doesn't exist")
+    _unique(loc.species, f"species in {where}")
     for t in range(tiers):
-        if location.weights_shallow[t] == 0 and location.weights_deep[t] == 0:
+        if loc.weights_shallow[t] == 0 and loc.weights_deep[t] == 0:
             continue
-        if not any(species_by_id[sid].rarity == t for sid in location.species):
-            raise ConfigError(f"rarity tier {t} has a weight but no species in the location")
+        if not any(species_by_id[sid].rarity == t for sid in loc.species):
+            raise ConfigError(f"{where}: rarity tier {t} has a weight but no species")
 
 
 def load_config(raw: object) -> Config:

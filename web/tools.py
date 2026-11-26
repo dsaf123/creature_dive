@@ -35,6 +35,7 @@ class History:
     losses: int = 0
     shinies_seen: int = 0
     deepest: int = 0
+    deepest_at: dict = field(default_factory=dict)  # location id -> deepest depth reached there
     best_chain: int = 0
 
     def observe(self, before: State, after: State) -> None:
@@ -50,6 +51,8 @@ class History:
             else:
                 self.losses += 1
         self.deepest = max(self.deepest, after.depth)
+        if after.location is not None:
+            self.deepest_at[after.location] = max(self.deepest_at.get(after.location, 0), after.depth)
         self.best_chain = max(self.best_chain, after.chain)
 
     @classmethod
@@ -68,45 +71,57 @@ class History:
 # The map: what a search finds at each depth
 
 
-def depth_map(config: Config, labels: Labels, state: State, history: History) -> dict:
-    """Wild level and rarity mix at every depth, at the current chain.
+def location_map(config: Config, labels: Labels, state: State, history: History, loc) -> dict:
+    """One location's cross-section: wild level and rarity mix at every depth, at the current chain.
 
-    Deeper than useful_depth nothing changes until max_depth, where the
-    deepest tier gets its bonus, so the map lists 0..useful_depth and then
-    max_depth. Moving between depths is still one legal step at a time.
+    Deeper than useful_depth nothing changes until max_depth, where one tier
+    gets its bonus, so the rows are 0..useful_depth and then max_depth. The
+    chain is the one you have now; entering another location starts it at 0.
     """
     from .view import depth_band
 
-    loc = config.location
+    chain = state.chain if state.location == loc.id else 0
     depths = list(range(loc.useful_depth + 1))
     if loc.max_depth > loc.useful_depth:
         depths.append(loc.max_depth)
     rows = []
     for d in depths:
-        weights = rarity_weights(config, d, state.chain)
+        weights = rarity_weights(config, loc, d, chain)
         total = sum(weights)
         shares = [w * PPM // total if total else 0 for w in weights]
         rows.append({
             "depth": d,
-            "level": encounter_level(config, d, state.chain),
+            "level": encounter_level(config, loc, d, chain),
             "band": depth_band(d),
             "tiers": [{"ppm": x, "pct": pct(x)} for x in shares],
         })
+    return {
+        "id": loc.id,
+        "name": labels.location(loc.id),
+        "rows": rows,
+        "base_level": loc.base_level,
+        "useful_depth": loc.useful_depth,
+        "max_depth": loc.max_depth,
+        "chain": chain,
+        "encounter": pct(loc.encounter_chance_ppm),
+        "deepest": history.deepest_at.get(loc.id, 0),
+        "tiers": [{"tier": t, "name": labels.rarity(t), "species": list(pool)} for t, pool in enumerate(loc.tiers)],
+    }
+
+
+def depth_map(config: Config, labels: Labels, state: State, history: History) -> dict:
+    """Every location's map, plus where you are and the chain math they share."""
     shiny = shiny_ppm(config, state.chain)
     step = config.chain.level_divisor
     return {
-        "rows": rows,
-        "useful_depth": loc.useful_depth,
-        "max_depth": loc.max_depth,
-        "here": None if state.phase in ("setup", "town") else state.depth,
-        "deepest": history.deepest,
+        "locations": [location_map(config, labels, state, history, loc) for loc in config.locations],
+        "current": state.location,
+        "here": state.depth if state.location is not None else None,
         "chain": state.chain,
         "next_level_at_chain": (state.chain // step + 1) * step,
-        "encounter": pct(loc.encounter_chance_ppm),
         "shiny": pct(shiny),
         "shiny_one_in": PPM // shiny if shiny else None,
-        "tiers": [{"tier": t, "name": labels.rarity(t), "species": list(pool)}
-                  for t, pool in enumerate(config.location_tiers)],
+        "fresh_shiny_one_in": PPM // shiny_ppm(config, 0) if shiny_ppm(config, 0) else None,
     }
 
 

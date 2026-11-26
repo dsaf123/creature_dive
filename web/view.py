@@ -79,7 +79,13 @@ def action_view(config: Config, labels: Labels, state: State, i: int, a) -> dict
         v["label"] = labels.species(a.species_id)
         v["species"] = species_view(config, labels, a.species_id)
     elif t is Enter:
-        v["label"] = "Enter the cave"
+        loc = config.locations_by_id[a.location]
+        v["label"] = labels.location(a.location)
+        v["location"] = {
+            "id": loc.id, "name": labels.location(loc.id), "base_level": loc.base_level,
+            "encounter": pct(loc.encounter_chance_ppm), "useful_depth": loc.useful_depth,
+            "max_depth": loc.max_depth,
+        }
     elif t is Search:
         v["label"] = "Search"
     elif t is StepDown:
@@ -120,7 +126,9 @@ def view(config: Config, labels: Labels, state: State, log_len: int, random_acti
         "ruleset": config.ruleset_hash,
         "phase": state.phase,
         "depth": state.depth,
-        "max_depth": config.location.max_depth,
+        "location": state.location,
+        "location_name": labels.location(state.location) if state.location is not None else None,
+        "max_depth": config.locations_by_id[state.location].max_depth if state.location is not None else None,
         "band": depth_band(state.depth),
         "chain": state.chain,
         "banked": len(state.bank),

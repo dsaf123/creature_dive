@@ -1,6 +1,6 @@
 {
  "description": "Catch two creatures, bank them, put them in the party and dive again.",
- "ruleset_hash": "8a59a50c98044b4732aa13ec98ddc9cbd109f85c1c9fb9c75ec81295f4984911",
+ "ruleset_hash": "88ded7481c72d9aaba219fe6e176bd8dab1e488b079d19587dbdf0b0ed59376b",
  "seed": "3ab728c3f2df1ffb5f03d8ad3f4104eecf3ad7979f51b2430d861dd5f9ed1cf5",
  "actions": [
   {
@@ -8,6 +8,7 @@
    "type": "choose_starter"
   },
   {
+   "location": 0,
    "type": "enter"
   },
   {
@@ -21,6 +22,19 @@
    "type": "catch"
   },
   {
+   "type": "search"
+  },
+  {
+   "move_id": 5,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
    "type": "catch"
   },
   {
@@ -37,11 +51,42 @@
    "type": "search"
   },
   {
+   "move_id": 1,
+   "type": "use_move"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
+   "type": "search"
+  },
+  {
    "move_id": 5,
    "type": "use_move"
   },
   {
-   "type": "search"
+   "type": "catch"
   },
   {
    "type": "search"
@@ -51,11 +96,10 @@
    "type": "use_move"
   },
   {
-   "move_id": 5,
-   "type": "use_move"
+   "type": "catch"
   },
   {
-   "type": "search"
+   "type": "catch"
   },
   {
    "type": "search"
@@ -71,7 +115,10 @@
    "type": "search"
   },
   {
-   "move_id": 1,
+   "type": "search"
+  },
+  {
+   "move_id": 5,
    "type": "use_move"
   },
   {
@@ -86,12 +133,13 @@
   {
    "creature_ids": [
     0,
-    2,
-    3
+    3,
+    4
    ],
    "type": "set_party"
   },
   {
+   "location": 0,
    "type": "enter"
   },
   {
@@ -106,8 +154,16 @@
    "type": "use_move"
   },
   {
-   "slot": 1,
+   "slot": 2,
    "type": "switch"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
+  },
+  {
+   "move_id": 9,
+   "type": "use_move"
   },
   {
    "move_id": 9,
@@ -128,6 +184,6 @@
    "type": "use_move"
   }
  ],
- "expected_log_head": "f013ed77149934033a0e0ee2ee1b69d4d8e017d1e290c3840ea7803320cfffb4",
- "expected_state_hash": "716755adf2f4bcb62d0360e3f5d7ffab400f56754d7adbcf2fdd288883c2bf05"
+ "expected_log_head": "73932b3ef6c883b0ed4ac4d4518bc4bd6a90e64fbb7b527f066f8706aa26a107",
+ "expected_state_hash": "fc98ac710e8bbad77d8753ca9c038475128138326f5515efd3104e3653035309"
 }

@@ -106,6 +106,9 @@ Because the inputs to future outcomes aren't known yet, no one can simulate a wa
 - Each location has its own useful depth. An easy location might stop changing at depth 16: below that, there's no extra reward and no extra restriction.
 - Depth mainly changes the monster rates, meaning which species appear and how rare they are.
 - Reaching a location's maximum depth can grant a special bonus, such as better legendary odds.
+- **Locations differ (decided):** each location has its own base wild level before depth, its own species in each rarity tier, its own useful depth and max-depth bonus, and its own encounter chance. The numbers are placeholders.
+- **Every location is open from the start (decided)** in the prototype. Badge gates can come later.
+- **Travel goes through town (decided):** you exit a location at depth 0 and enter the next one from town. Entering always starts at depth 0 with a fresh chain.
 - **Every depth step is a search (decided).** Moving one level up or down always includes a search, so climbing back out has the same encounter risk as going down. There's no safe way back up, which is what makes getting in and out a real challenge. Because a search uses the dice, every depth step is a random action that needs a timestamp.
 
 **Battles: classic dice rolls (decided)**
@@ -138,7 +141,7 @@ Because the inputs to future outcomes aren't known yet, no one can simulate a wa
 
 **Goal:** find out whether the game is fun, and measure it. The prototype has to answer four questions. Does the choice between pushing deeper and banking feel tense, or does one strategy always win? Do party roles matter? What do depth, chains, and wear add up to in practice? How many random actions does a session produce, which determines ledger cost?
 
-**In scope:** one location, single-player dives, battles, catching, chains, banking, leveling. **Out of scope for now:** co-op, PvP, cards, eggs, the ledger itself, skins, and social rooms.
+**In scope:** a few locations, single-player dives, battles, catching, chains, banking, leveling. **Out of scope for now:** co-op, PvP, cards, eggs, the ledger itself, skins, and social rooms.
 
 **Built like the release engine**
 
@@ -414,7 +417,7 @@ The attack: a player creates a wallet today but claims the save started at round
 - A per-wallet rate limit for card mints, if any.
 - Offline play: allow non-random actions offline and settle random ones once back online?
 - Turns per egg tier, and which actions count toward hatching. If travel counts, players can grind hatches by hopping between places. Should only encounters and battles count?
-- Base difficulty per location: how locations differ before depth is applied, and which ones require badges to enter.
+- Which locations require badges to enter, once badges exist. (How locations differ is decided; see "Locations differ" above.)
 - Chaining details: is a chain per area or per species? What else breaks it (fleeing, losing a battle, catching something else)? Do odds cap, and how steeply does difficulty rise with chain length?
 - Depth details: after a loss, are you sent back out of the location or kept at your current depth? What is each location's useful depth, and what bonus does reaching max depth give?
 - Co-op details: how steeply difficulty scales with group size, what happens if one member loses or leaves partway through a dive, how long commit windows are for each group size, and which decisions need a vote versus a leader's call.

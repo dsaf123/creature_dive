@@ -18,7 +18,7 @@ def ctx(i: int = 0, tag: str = "t") -> RollContext:
 
 
 def tweaked(frozen=False, **changes):
-    """A config with dotted-path overrides, e.g. tweaked(**{"location.encounter_chance_ppm": 0}).
+    """A config with dotted-path overrides, e.g. tweaked(**{"locations.0.encounter_chance_ppm": 0}).
 
     frozen=True starts from the golden vectors' frozen ruleset instead of the live config.
     """

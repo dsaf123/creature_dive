@@ -60,3 +60,21 @@ stays riskier: about 27% losses in the first 25 battles, 15% overall.
 because its shared battle policy tries a catch whenever the odds are at
 least 40%, and a catch gives no XP. `sim.progression` measures leveling
 without that.
+
+## 2026-11-25: three locations (placeholders)
+
+The single location became `locations` (spec A.4). Location 0 keeps the old
+numbers. Two placeholder locations were added; every value is tunable:
+
+| id | label | base level | useful depth | encounter | species | bottom bonus |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | Hollow Cave | 2 | 32 | 70% | all 14 | legendary ×2 |
+| 1 | Cinder Rift | 10 | 48 | 60% | 1 3 5 6 7 10 12 14 (no epic tier) | legendary ×2 |
+| 2 | Tidal Deep | 18 | 64 | 80% | 2 4 5 8 9 11 13 (no legendary tier) | epic ×2 |
+
+A first look with level-10 teams (`python -m sim --locations all --sessions 10
+--dives 3 --no-sweep`, three strategies, two teams) reads as a ladder:
+push_to_depth:4 loses 0% of dives in location 0, 7–10% in location 1 and
+57–87% in location 2, while rare-or-better catches per dive rise from about
+0.4 to 1.2 (location 1) and 1.8–2.0 (location 2) when farming depth 0. The
+banking-at-depth-0 loop stays safe in every location.

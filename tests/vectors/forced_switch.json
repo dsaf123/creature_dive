@@ -1,6 +1,6 @@
 {
  "description": "Build a party of several fighters and play until a forced switch happens.",
- "ruleset_hash": "8a59a50c98044b4732aa13ec98ddc9cbd109f85c1c9fb9c75ec81295f4984911",
+ "ruleset_hash": "88ded7481c72d9aaba219fe6e176bd8dab1e488b079d19587dbdf0b0ed59376b",
  "seed": "933db575578578465a9369f3a5576edb906eb9443e73717aec67470c2a833ce9",
  "actions": [
   {
@@ -8,7 +8,38 @@
    "type": "choose_starter"
   },
   {
+   "location": 0,
    "type": "enter"
+  },
+  {
+   "type": "step_down"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "catch"
+  },
+  {
+   "type": "step_up"
+  },
+  {
+   "type": "bank"
   },
   {
    "type": "step_down"
@@ -50,15 +81,14 @@
    "creature_ids": [
     0,
     1,
-    2
+    2,
+    3
    ],
    "type": "set_party"
   },
   {
+   "location": 0,
    "type": "enter"
-  },
-  {
-   "type": "step_down"
   },
   {
    "type": "step_down"
@@ -72,11 +102,15 @@
    "type": "switch"
   },
   {
-   "move_id": 7,
+   "move_id": 3,
    "type": "use_move"
   },
   {
-   "slot": 1,
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "slot": 2,
    "type": "switch"
   },
   {
@@ -90,8 +124,24 @@
   {
    "move_id": 3,
    "type": "use_move"
+  },
+  {
+   "move_id": 3,
+   "type": "use_move"
+  },
+  {
+   "slot": 2,
+   "type": "switch"
+  },
+  {
+   "slot": 3,
+   "type": "switch"
+  },
+  {
+   "move_id": 7,
+   "type": "use_move"
   }
  ],
- "expected_log_head": "18b900e1f12256afd9939dabe11d9779dd90068588e6e3773c7a51dd8f461bef",
- "expected_state_hash": "5f4f9e751c97a2ee2a4a01d0f6ff09c4daf1960fd195a7859b8dcb16f6c8cd02"
+ "expected_log_head": "565d6f342eb7e313820e8818eb0d5411db4f4fe671e5a338cd98e7cbcdc600da",
+ "expected_state_hash": "0778c6ffe1b198fdf88ee49c899af9c9667cac9539423250ffec9ff712892c5c"
 }

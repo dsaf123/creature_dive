@@ -12,7 +12,7 @@ from engine.state import initial_state, new_creature, state_hash
 
 from .helpers import ctx, tweaked
 
-QUIET = {"location.encounter_chance_ppm": 0}
+QUIET = {"locations.0.encounter_chance_ppm": 0}
 
 
 @pytest.fixture
@@ -25,7 +25,7 @@ def town(config):
 
 
 def dive(config):
-    return step(config, town(config), Enter(), None)
+    return step(config, town(config), Enter(0), None)
 
 
 def test_choose_starter(config):
@@ -40,7 +40,7 @@ def test_starter_must_be_listed(config):
 
 
 def test_setup_allows_nothing_else(config):
-    for a in (Enter(), SetParty((0,)), Bank()):
+    for a in (Enter(0), SetParty((0,)), Bank()):
         with pytest.raises(InvalidAction):
             step(config, initial_state(), a, None)
 
@@ -75,7 +75,7 @@ def test_prepare_moves(config):
 
 def test_prepare_moves_in_dive_only_for_party(config):
     s = _with_two(config)
-    d = step(config, s, Enter(), None)
+    d = step(config, s, Enter(0), None)
     step(config, d, PrepareMoves(0, (1,)), None)
     with pytest.raises(InvalidAction):
         step(config, d, PrepareMoves(1, (9,)), None)
@@ -85,7 +85,7 @@ def test_enter_restores(config):
     s = town(config)
     hurt = replace(s.bank[0], hp=1, pool=0, bleed=2)
     s = replace(s, bank=(hurt,))
-    d = step(config, s, Enter(), None)
+    d = step(config, s, Enter(0), None)
     assert d.phase == "dive_idle" and d.depth == 0 and d.chain == 0
     assert d.bank[0] == replace(hurt, hp=town(config).bank[0].hp, pool=town(config).bank[0].pool, bleed=0)
 
@@ -143,7 +143,7 @@ def test_is_random(config):
     d = dive(config)
     for a in (Search(), StepDown(), StepUp(), UseMove(1), Catch(), Switch(1)):
         assert is_random(d, a)
-    for a in (Bank(), Exit(), Enter(), SetParty((0,)), PrepareMoves(0, (1,)), ChooseStarter(1)):
+    for a in (Bank(), Exit(), Enter(0), SetParty((0,)), PrepareMoves(0, (1,)), ChooseStarter(1)):
         assert not is_random(d, a)
 
 

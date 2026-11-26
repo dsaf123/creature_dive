@@ -17,7 +17,7 @@ from .helpers import Game, tweaked
 
 def _game(config):
     g = Game(config)
-    for a in (ChooseStarter(2), Enter(), StepDown(), StepDown()):
+    for a in (ChooseStarter(2), Enter(0), StepDown(), StepDown()):
         if g.state.phase != "dive_idle" and a.NAME == "step_down":
             break
         g.play(a)
@@ -26,7 +26,7 @@ def _game(config):
 
 @pytest.fixture
 def quiet():
-    return tweaked(**{"location.encounter_chance_ppm": 0})
+    return tweaked(**{"locations.0.encounter_chance_ppm": 0})
 
 
 def test_genesis(config):
@@ -83,7 +83,7 @@ def test_replay_depends_on_seed(config):
     a, b = Game(config, "alice"), Game(config, "bob")
     for g in (a, b):
         g.play(ChooseStarter(1))
-        g.play(Enter())
+        g.play(Enter(0))
         for _ in range(5):
             if g.state.phase == "dive_idle":
                 g.play(Search())
@@ -109,4 +109,4 @@ def test_save_needs_matching_ruleset(quiet, config):
 
 def test_entry_rejects_bad_hex():
     with pytest.raises(LogError):
-        Entry(index=0, prev_hash="ABC", action=Enter())
+        Entry(index=0, prev_hash="ABC", action=Enter(0))
