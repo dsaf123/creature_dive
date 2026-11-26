@@ -307,6 +307,11 @@ no immunities.
   - Base stats should range from about 20 to 90.
   - Keep display names in `labels/prototype-labels.json`, never in the
     config.
+  - Since 2026-11-26 the content is the biome roster instead
+    (`docs/proposals/biome-roster.md`): 37 species and 6 locations drawn
+    from US biomes, one legendary per location, and 22 moves (the 18 above
+    plus four stun and bleed moves of the same shape as moves 17 and 18).
+    It is still placeholder content, tunable in the config.
 - Modders should be able to change any value just by editing the config.
   Never hard-code a number in the engine that belongs in the config.
 

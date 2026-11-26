@@ -20,7 +20,7 @@ from pathlib import Path
 
 from engine.config import Config, Species, parse_config
 
-from . import png
+from . import bodies, png
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(__file__).resolve().parent / "assets"
@@ -47,114 +47,11 @@ def blank(w: int, h: int, fill: Pixel = CLEAR) -> list[list[Pixel]]:
 
 
 # ---------------------------------------------------------------------------
-# Creature shapes. Every shape test takes (dx, y): dx is the distance from
-# the vertical centre line, so every creature is mirror-symmetric.
+# Creature sprites: a side view from the species' body plan (skin/bodies.py),
+# coloured from its type.
 
-
-def ellipse(ox: float, cy: float, rx: float, ry: float):
-    return lambda dx, y: ((dx - ox) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0
-
-
-def diamond(ox: float, cy: float, rx: float, ry: float):
-    return lambda dx, y: abs(dx - ox) / rx + abs(y - cy) / ry <= 1.0
-
-
-def triangle(ox: float, base_y: float, half_w: float, tip_y: float, tip_dx: float = 0.0):
-    """A triangle with its base centred at (ox, base_y) and its tip at (ox + tip_dx, tip_y)."""
-
-    def inside(dx, y):
-        lo, hi = sorted((base_y, tip_y))
-        if not lo <= y <= hi:
-            return False
-        t = (y - base_y) / (tip_y - base_y)  # 0 at the base, 1 at the tip
-        centre = ox + tip_dx * t
-        return abs(dx - centre) <= half_w * (1 - t) + 0.35
-
-    return inside
-
-
-def rect(ox: float, x_half: float, y0: float, y1: float):
-    return lambda dx, y: abs(dx - ox) <= x_half and y0 <= y <= y1
-
-
-class Body:
-    """The measured parts of a creature, so features can attach to them."""
-
-    def __init__(self, sp: Species, rng: random.Random):
-        r = sp.rarity
-        scale = 0.82 + 0.05 * r + 0.1 * rng.random()
-        bulk = sp.base.hp + sp.base.def_  # sturdy species are rounder
-        self.rx = (5.6 + bulk / 70 + rng.random() * 1.2) * scale
-        self.ry = (5.2 + bulk / 90 + rng.random() * 1.0) * scale
-        self.cy = 22.0 - rng.random() * 1.5
-        self.hr = (4.4 + rng.random() * 1.4) * scale
-        self.hy = self.cy - self.ry - self.hr * 0.35
-        self.top = self.hy - self.hr
-
-
-def shape(sp: Species, rng: random.Random):
-    b = Body(sp, rng)
-    parts = []
-    t = sp.type
-    feet = True
-    if t == 4:  # Quartz: angular
-        parts += [diamond(0, b.cy, b.rx * 1.1, b.ry * 1.05), diamond(0, b.hy, b.hr * 1.15, b.hr * 1.1)]
-    elif t == 3:  # Brine: a single rounded blob with fins, no feet
-        b.hy = b.cy - b.ry * 0.45
-        b.hr = b.rx * 0.8
-        b.top = b.cy - b.ry * 1.25
-        parts += [ellipse(0, b.cy, b.rx * 1.15, b.ry * 1.25)]
-        feet = False
-    else:
-        parts += [ellipse(0, b.cy, b.rx, b.ry), ellipse(0, b.hy, b.hr, b.hr * 0.95)]
-
-    if t == 0:  # Ember: a flame crest and pointed ears
-        h = 4 + rng.random() * 3
-        parts.append(triangle(0, b.top + 1.5, 1.8, b.top - h))
-        parts.append(triangle(b.hr * 0.75, b.top + 2.5, 1.6, b.top - h * 0.6, tip_dx=0.8))
-    elif t == 1:  # Moss: two leaves and a bumpy outline
-        parts.append(ellipse(b.hr * 0.55, b.top - 1.2, 1.7, 3.2))
-        for k in range(5):
-            a = math.pi * (0.15 + 0.17 * k)
-            parts.append(ellipse(math.cos(a) * b.rx * 0.95, b.cy + math.sin(a) * b.ry * 0.85 - b.ry * 0.25, 1.9, 1.9))
-    elif t == 2:  # Gale: swept wings and ear tufts
-        span = 5 + rng.random() * 3
-        parts.append(triangle(b.rx * 0.7, b.cy + 1.5, 3.2, b.cy - b.ry - span * 0.6, tip_dx=b.rx * 0.4 + span))
-        parts.append(triangle(b.hr * 0.6, b.top + 2, 1.4, b.top - 3, tip_dx=1.4))
-    elif t == 3:  # Brine: dorsal fin, side fins, tail fin
-        parts.append(triangle(0, b.top + 2, 2.6, b.top - 3.5 - rng.random() * 2))
-        parts.append(ellipse(b.rx * 1.15, b.cy + 2, 2.4, 1.6))
-        parts.append(triangle(1.8, b.cy + b.ry * 1.1, 2.0, b.cy + b.ry * 1.1 + 3.5, tip_dx=2.2))
-    elif t == 4:  # Quartz: crystal spikes from the shoulders
-        h = 5 + rng.random() * 3
-        parts.append(diamond(b.rx * 0.65, b.cy - b.ry * 0.8 - h * 0.35, 1.6, h * 0.6))
-        parts.append(diamond(0, b.top - 1.5, 1.3, 2.5))
-    elif t == 5:  # Spark: zigzag antennae and bolt ears
-        x = b.hr * 0.35
-        y = b.top + 1
-        for step in range(3):
-            nx = x + (1.4 if step % 2 == 0 else -0.6)
-            parts.append(rect((x + nx) / 2, abs(nx - x) / 2 + 0.5, y - 2.2, y))
-            x, y = nx, y - 2
-        parts.append(triangle(b.hr * 0.9, b.hy, 1.3, b.hy - 4, tip_dx=2))
-
-    if feet:
-        foot_y = b.cy + b.ry * (1.0 if t != 4 else 1.05)
-        parts.append(rect(b.rx * 0.5, 1.4, foot_y - 2, foot_y + 1.6))
-
-    mask = [[False] * SPRITE for _ in range(SPRITE)]
-    for y in range(SPRITE):
-        for x in range(SPRITE // 2):
-            dx = 15.5 - x
-            yy = y + 0.5
-            if any(p(dx, yy) for p in parts):
-                mask[y][x] = mask[y][SPRITE - 1 - x] = True
-    # Keep one pixel free on every edge for the outline.
-    for y in range(SPRITE):
-        for x in range(SPRITE):
-            if x in (0, SPRITE - 1) or y in (0, SPRITE - 1):
-                mask[y][x] = False
-    return b, mask
+BODIES = bodies.load()
+SHADED = ("body", "head", "neck", "tail", "leg", "ear", "wing", "shell", "skin")
 
 
 def palette(sp: Species, rng: random.Random, shiny: bool) -> dict:
@@ -163,83 +60,82 @@ def palette(sp: Species, rng: random.Random, shiny: bool) -> dict:
     sat, light = TYPE_SAT[t], TYPE_LIGHT[t]
     if shiny:
         hue, sat, light = hue + 0.42, min(1.0, sat + 0.1), light + 0.05
-    mark_hue = hue + (0.5 if rng.random() < 0.5 else 0.1)
+    base = rgb(hue, light, sat)
     return {
-        "base": rgb(hue, light, sat),
-        "light": rgb(hue - 0.01, light + 0.16, sat),
-        "dark": rgb(hue + 0.02, light - 0.17, sat),
+        "base": base,
+        "hi": rgb(hue - 0.01, light + 0.16, sat),
+        "lo": rgb(hue + 0.02, light - 0.15, sat),
+        "far": rgb(hue + 0.02, light - 0.24, sat * 0.9),
         "outline": rgb(hue + 0.03, 0.13, 0.5),
-        "belly": rgb(hue + 0.02, min(0.92, light + 0.28), sat * 0.55),
-        "mark": rgb(mark_hue, light - 0.08, min(1.0, sat + 0.1)),
+        "belly": rgb(hue + 0.02, min(0.9, light + 0.26), sat * 0.55),
+        "light": rgb(hue, 0.88, sat * 0.3),
+        "mark": rgb(hue + 0.03, 0.2, sat * 0.55),
+        "accent": rgb(hue + 0.5, 0.6, min(1.0, sat + 0.1)),
+        "skin": rgb(hue + 0.04, light - 0.08, sat * 0.4),
+        "shell": base,
+        "shellmark": rgb(hue + 0.03, light - 0.25, sat),
+        "horn": (226, 208, 168, 255),
+        "beak": (236, 176, 58, 255),
+        "red": (214, 62, 62, 255),
+        "glow": (226, 255, 110, 255),
+        "hay": (196, 186, 90, 255),
+        "rock": (112, 108, 120, 255),
         "eye": (20, 18, 28, 255),
         "white": (250, 250, 245, 255),
         "gold": (255, 210, 70, 255),
     }
 
 
+def body_of(sp: Species) -> dict:
+    return BODIES.get(sp.id) or {"plan": bodies.FALLBACK[sp.type % len(bodies.FALLBACK)]}
+
+
 def sprite(sp: Species, shiny: bool) -> list[list[Pixel]]:
     rng = random.Random(f"creature_dive/sprite/{sp.id}")
-    b, mask = shape(sp, rng)
+    canvas = bodies.draw(body_of(sp)["plan"], body_of(sp))
+    part = canvas.part
     pal = palette(sp, rng, shiny)
-    pattern = ["belly", "stripes", "spots", "mask"][int(rng.random() * 4)]
-    fangs = sp.base.atk > sp.base.def_
     img = blank(SPRITE, SPRITE)
 
     def filled(x, y):
-        return 0 <= x < SPRITE and 0 <= y < SPRITE and mask[y][x]
+        return 0 <= x < SPRITE and 0 <= y < SPRITE and part[y][x] is not None
 
     for y in range(SPRITE):
         for x in range(SPRITE):
-            if not mask[y][x]:
+            p = part[y][x]
+            if p is None:
                 continue
-            dx, yy = abs(15.5 - x), y + 0.5
-            c = pal["base"]
-            in_body = ((dx / b.rx) ** 2 + ((yy - b.cy) / b.ry) ** 2) <= 1
-            if pattern == "belly" and in_body and ((dx / (b.rx * 0.55)) ** 2 + ((yy - b.cy - 1) / (b.ry * 0.6)) ** 2) <= 1:
-                c = pal["belly"]
-            elif pattern == "stripes" and in_body and int(yy - b.cy + 20) % 4 == 0 and dx > b.rx * 0.25:
-                c = pal["mark"]
-            elif pattern == "spots" and in_body and (int(dx) * 7 + y * 3) % 11 == 0:
-                c = pal["mark"]
-            elif pattern == "mask" and abs(yy - b.hy) < 1.6 and dx < b.hr * 0.95:
-                c = pal["mark"]
-            if not filled(x, y - 1):
-                c = pal["light"]
-            elif not filled(x, y + 1) or not filled(x, y + 2):
-                c = pal["dark"]
+            c = pal["base"] if p in SHADED else pal[p]
+            if p in ("skin", "shell"):
+                c = pal[p]
+            if p in SHADED:  # light from above
+                if not filled(x, y - 1):
+                    c = pal["hi"] if p not in ("skin",) else c
+                elif not filled(x, y + 1):
+                    c = pal["lo"]
             img[y][x] = c
 
-    # Eyes: 2x2, a highlight on the outer top pixel; rarer species get taller eyes.
-    ey = int(b.hy - b.hr * 0.1)
-    ex = max(1, int(b.hr * 0.45))
-    tall = sp.rarity >= 2
-    top_row = ey - (1 if tall else 0)
-    for inner, outer in ((15 - ex, 14 - ex), (16 + ex, 17 + ex)):
-        for yy in range(top_row, ey + 2):
-            img[yy][inner] = img[yy][outer] = pal["eye"]
-        img[top_row][outer] = pal["white"]
-    # Mouth, with fangs for species that hit harder than they guard.
-    my = ey + 3
-    if my < SPRITE - 1 and mask[my][15]:
-        img[my][15] = img[my][16] = pal["outline"]
-        if fangs and my + 1 < SPRITE and mask[my + 1][14]:
-            img[my + 1][14] = img[my + 1][17] = pal["white"]
+    if canvas.eye is not None:
+        ex, ey, size = canvas.eye
+        for yy in range(ey, ey + 2):
+            for xx in range(ex, ex + size):
+                if 0 < xx < SPRITE - 1 and 0 < yy < SPRITE - 1:
+                    img[yy][xx] = pal["eye"]
+        img[ey][ex] = pal["white"] if size > 1 else img[ey][ex]
 
-    # A gold crown for epic and legendary species.
+    # Epic and legendary species carry a gold star in the corner.
     if sp.rarity >= 3:
-        top = next(y for y in range(SPRITE) if mask[y][15] or mask[y][16])
-        for x, h in ((13, 2), (15, 3), (16, 3), (18, 2)):
-            for k in range(h):
-                y = top - 1 - k + (0 if sp.rarity == 4 else 1)
-                if 0 < y < SPRITE:
-                    img[y][x] = pal["gold"]
-                    mask[y][x] = True
+        cx, cy = 27, 4
+        arms = ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)) + (((2, 0), (-2, 0), (0, 2), (0, -2)) if sp.rarity == 4 else ())
+        for ox, oy in arms:
+            if part[cy + oy][cx + ox] is None:
+                img[cy + oy][cx + ox] = pal["gold"]
 
     # Outline every empty pixel that touches the creature.
     out = [row[:] for row in img]
     for y in range(SPRITE):
         for x in range(SPRITE):
-            if mask[y][x]:
+            if filled(x, y):
                 continue
             if any(filled(x + ox, y + oy) for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 out[y][x] = pal["outline"]
@@ -400,13 +296,12 @@ def hue_shift(p: Pixel, amount: float) -> Pixel:
 # Each location after the first gets its own hue: rock tinted toward it and
 # crystals in a neighbouring colour. Ids without an entry get a hue spread by
 # the golden ratio, so any number of modded locations still look distinct.
-LOCATION_HUES = {1: 0.01, 2: 0.50}
+# Each location is tinted with its home type's hue (docs/proposals/biome-roster.md, section 3).
+LOCATION_HUES = {0: TYPE_HUE[1], 1: TYPE_HUE[5], 2: TYPE_HUE[3], 3: TYPE_HUE[4], 4: TYPE_HUE[0], 5: TYPE_HUE[2]}
 
 
 def location_bands(location: int) -> list[tuple[Pixel, Pixel]]:
-    """The rock and crystal colours of each depth band. Location 0 is the original cave."""
-    if location == 0:
-        return BANDS
+    """The rock and crystal colours of each depth band, tinted with the location's hue."""
     hue = LOCATION_HUES.get(location, (0.13 + location * 0.618034) % 1.0)
     out = []
     for wall, glow in BANDS:

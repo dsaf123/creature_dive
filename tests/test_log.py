@@ -15,6 +15,12 @@ from engine.state import state_hash
 from .helpers import Game, tweaked
 
 
+@pytest.fixture
+def config(frozen):
+    """Hand-worked numbers here use the golden vectors' frozen ruleset, so new content doesn't move them."""
+    return frozen
+
+
 def _game(config):
     g = Game(config)
     for a in (ChooseStarter(2), Enter(0), StepDown(), StepDown()):
@@ -26,7 +32,7 @@ def _game(config):
 
 @pytest.fixture
 def quiet():
-    return tweaked(**{"locations.0.encounter_chance_ppm": 0})
+    return tweaked(frozen=True, **{"locations.0.encounter_chance_ppm": 0})
 
 
 def test_genesis(config):

@@ -37,9 +37,11 @@ class History:
     deepest: int = 0
     deepest_at: dict = field(default_factory=dict)  # location id -> deepest depth reached there
     best_chain: int = 0
+    new_wild: bool = False  # the current battle's wild species had never been seen before it
 
     def observe(self, before: State, after: State) -> None:
         if after.battle is not None and before.battle is None:
+            self.new_wild = after.battle.wild.species not in self.seen
             self.seen.add(after.battle.wild.species)
             self.shinies_seen += after.battle.wild.shiny
         if before.battle is not None and after.battle is None:
@@ -211,6 +213,21 @@ def battle_calc(config: Config, labels: Labels, state: State) -> dict | None:
 # Dex and trainer card
 
 
+def wild_dex_status(state: State, history: History) -> str | None:
+    """How the wild creature in this battle stands in your dex.
+
+    "caught" if you own one of its species (banked or carried, the dex's
+    "owned"), else "new" if this battle is the first time you've seen it,
+    else "seen". None outside a battle.
+    """
+    if state.battle is None:
+        return None
+    species = state.battle.wild.species
+    if any(c.species == species for c in state.bank + state.carry):
+        return "caught"
+    return "new" if history.new_wild else "seen"
+
+
 def dex(config: Config, labels: Labels, state: State, history: History) -> list[dict]:
     owned = {c.species for c in state.bank} | {c.species for c in state.carry}
     out = []
@@ -273,6 +290,85 @@ def proof(config: Config, session, recent: int = 30) -> dict:
             {"index": e.index, "action": _short_action(e), "dice_round": e.dice_round, "hash": entry_hash(e)}
             for e in reversed(log[start:])
         ],
+    }
+
+
+def _gloss(labels: Labels, action: dict) -> str:
+    """A readable gloss of one raw action object. Display only; ids pass through."""
+    kind = action.get("type")
+    if kind == "choose_starter":
+        return f"Choose {labels.species(action['species_id'])} as the starter"
+    if kind == "set_party":
+        return "Set the party to creatures " + ", ".join(f"#{i}" for i in action["creature_ids"])
+    if kind == "prepare_moves":
+        moves = ", ".join(labels.move(m) for m in action["move_ids"]) or "no moves"
+        return f"Prepare {moves} on creature #{action['creature_id']}"
+    if kind == "enter":
+        return f"Enter {labels.location(action['location'])}"
+    if kind == "use_move":
+        target = f" on fighter {action['target']}" if "target" in action else ""
+        return f"Use {labels.move(action['move_id'])}{target}"
+    if kind == "switch":
+        return f"Switch to fighter {action['slot']}"
+    simple = {"step_down": "Step down", "step_up": "Step up", "search": "Search", "bank": "Bank",
+              "exit": "Exit to town", "catch": "Throw a catch"}
+    return simple.get(kind, str(kind))
+
+
+def save_log(labels: Labels, session, before: int | None = None, count: int = 25) -> dict:
+    """A page of the save file's log entries, read from disk, newest first.
+
+    Each entry is shown as its canonical JSON: the exact bytes its SHA-256
+    covers. An entry's hash is the next entry's prev_hash, and the last
+    entry's hash is the log head. The first entry links to the genesis hash
+    of the ruleset and seed. Display only: the Proof tab's replay is the check.
+    """
+    raw = canonical.parse(session.path.read_text())
+    if type(raw) is not dict or type(raw.get("log")) is not list:
+        raise EngineError("the save file has no log")
+    log = raw["log"]
+    total = len(log)
+    end = total if before is None else before
+    if type(end) is not int or not 0 <= end <= total:
+        raise EngineError(f"before must be between 0 and {total}")
+    if type(count) is not int or not 1 <= count <= 200:
+        raise EngineError("count must be between 1 and 200")
+    start = max(0, end - count)
+    try:
+        genesis = genesis_hash(raw.get("ruleset_hash"), bytes.fromhex(raw.get("seed")))
+    except (TypeError, ValueError, EngineError):
+        genesis = ""
+    prev = genesis if start == 0 else canonical.hash_obj(log[start - 1])
+    rows = []
+    for i in range(start, end):
+        e = log[i]
+        text = canonical.encode(e)
+        h = canonical.sha256_hex(text)
+        action = e.get("action") if type(e) is dict else None
+        try:
+            gloss = _gloss(labels, action) if type(action) is dict else ""
+        except (KeyError, TypeError):
+            gloss = "(not a valid action)"
+        rows.append({
+            "index": i,
+            "json": text.decode(),
+            "hash": h,
+            "links": type(e) is dict and e.get("prev_hash") == prev,
+            "dice_round": e.get("dice_round") if type(e) is dict else None,
+            "gloss": gloss,
+        })
+        prev = h
+    rows.reverse()
+    return {
+        "file": session.path.name,
+        "ruleset_hash": raw.get("ruleset_hash"),
+        "seed": raw.get("seed"),
+        "genesis": genesis,
+        "head": canonical.hash_obj(log[-1]) if log else genesis,
+        "total": total,
+        "start": start,
+        "end": end,
+        "entries": rows,
     }
 
 

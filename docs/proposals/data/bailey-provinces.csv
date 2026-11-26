@@ -1,0 +1,53 @@
+code,province,division_code,division,area_sq_mi,percent_us
+124,Arctic Tundra,120,Tundra,19100,0.5
+125,Bering Tundra (Northern),120,Tundra,46900,1.3
+126,Bering Tundra (Southern),120,Tundra,23600,0.7
+M121,Brooks Range,120,Tundra,101600,2.8
+M125,Seward Peninsula,120,Tundra,20600,0.6
+M126,Ahklun Mountains,120,Tundra,16700,0.5
+M127,Aleutian,120,Tundra,22200,0.6
+131,Yukon Plateaus Tayga,130,Subarctic,56100,1.6
+135,Coastal Trough Tayga,130,Subarctic,15700,0.4
+139,Upper Yukon Tayga,130,Subarctic,13000,0.4
+M131,Yukon Tayga--Meadow,130,Subarctic,55000,1.5
+M135,Alaska Range,130,Subarctic,61000,1.7
+M139,Upper Yukon Tayga--Meadow,130,Subarctic,68400,1.9
+212,Laurentian Mixed Forest,210,Warm Continental,147300,4.1
+M212,Adirondack-New England,210,Warm Continental,43600,1.2
+221,Eastern Broadleaf Forest (Oceanic),220,Hot Continental,104500,2.9
+222,Eastern Broadleaf Forest (Continental),220,Hot Continental,270000,7.5
+M221,Central Appalachian,220,Hot Continental,68100,1.9
+M222,Ozark,220,Hot Continental,6400,0.2
+231,Southeastern Mixed Forest,230,Subtropical,193000,5.4
+232,Outer Coastal Plain Mixed Forest,230,Subtropical,173800,4.8
+234,Lower Mississippi Riverine Forest,230,Subtropical,44300,1.2
+M231,Ouachita,230,Subtropical,8800,0.2
+242,Pacific Lowland Mixed Forest,240,Marine,14900,0.4
+M242,Cascade,240,Marine,53400,1.5
+M244,Pacific Coastal Mountains,240,Marine,40000,1.1
+M245,Pacific Gulf,240,Marine,23900,0.7
+251,Prairie Parkland (Temperate),250,Prairie,218200,6.1
+255,Prairie Parkland (Subtropical),250,Prairie,80100,2.2
+261,California Coastal Chaparral,260,Mediterranean,10300,0.3
+262,California Dry Steppe,260,Mediterranean,19200,0.5
+263,California Coastal Steppe/Mixed Forest/Redwood Forest,260,Mediterranean,4600,0.1
+M261,Sierran,260,Mediterranean,68300,1.9
+M262,California Coastal Range,260,Mediterranean,24900,0.7
+311,Great Plains Steppe and Shrub,310,Tropical/Subtropical Steppe,17600,0.5
+313,Colorado Plateau Semidesert,310,Tropical/Subtropical Steppe,75300,2.1
+315,Southwest Plateau/Plains Dry Steppe and Shrub,310,Tropical/Subtropical Steppe,160900,4.5
+M313,Arizona-New Mexico Mountains,310,Tropical/Subtropical Steppe,50200,1.4
+321,Chihuahuan Semidesert,320,Tropical/Subtropical Desert,85200,2.4
+322,American Semidesert/Desert,320,Tropical/Subtropical Desert,87700,2.4
+331,Great Plains/Palouse Dry Steppe,330,Temperate Steppe,290700,8.1
+332,Great Plains Steppe,330,Temperate Steppe,134000,3.7
+M331,Southern Rocky Mountain,330,Temperate Steppe,102300,2.8
+M332,Middle Rocky Mountain,330,Temperate Steppe,81800,2.3
+M333,Northern Rocky Mountain,330,Temperate Steppe,38100,1.1
+M334,Black Hills,330,Temperate Steppe,3700,0.1
+341,Intermountain Semidesert/Desert,340,Temperate Desert,107100,3.0
+342,Intermountain Semidesert,340,Temperate Desert,159100,4.4
+M341,Nevada-Utah Mountains,340,Temperate Desert,43600,1.2
+411,Everglades,410,Savanna,7800,0.2
+M411,Puerto Rico,410,Savanna,3700,0.1
+M423,Hawaiian Islands,420,Rainforest,6500,0.2

@@ -22,7 +22,7 @@ body.site {
   -webkit-user-select: auto;
   user-select: auto;
 }
-body.site h2, .logo, .tabs button, .top-stats b, .pill-btn, .big { font-family: "Pixelify Sans", "Courier New", monospace; }
+body.site h2, .logo, .tabs button, .top-stats b, .pill-btn, .big { font-family: "Silkscreen", "Pixelify Sans", "Courier New", monospace; }
 
 /* ------------------------------------------------------------------ header */
 
@@ -129,13 +129,13 @@ button.link:hover { color: #fff; }
 
 .tabs { display: flex; background: #18163a; border-bottom: 1px solid var(--line); }
 .tabs button {
-  flex: 1; background: none; border: 0; color: var(--dim); padding: 8px 4px; font-size: 14px; cursor: pointer;
+  flex: 1; background: none; border: 0; color: var(--dim); padding: 8px 2px; font-size: 13px; white-space: nowrap; cursor: pointer;
   border-bottom: 3px solid transparent;
 }
 .tabs button.on { color: #fff; border-bottom-color: var(--accent); background: rgba(255,255,255,.04); }
 .tabs button .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 4px; vertical-align: 2px; }
 .tools .body { max-height: calc(100vh - 140px); overflow-y: auto; }
-.tools h3 { font-family: "Pixelify Sans", monospace; font-size: 14px; margin: 12px 0 6px; color: #fff; font-weight: 600; }
+.tools h3 { font-family: "Silkscreen", "Pixelify Sans", monospace; font-size: 14px; margin: 12px 0 6px; color: #fff; font-weight: 600; }
 .tools h3:first-child { margin-top: 0; }
 .kv { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .kv b { font-variant-numeric: tabular-nums; }
@@ -198,7 +198,7 @@ table.calc td img { width: 14px; height: 14px; image-rendering: pixelated; verti
 .dex-grid button.on { box-shadow: 0 0 0 2px var(--accent); }
 .dex-grid img { width: 100%; image-rendering: pixelated; }
 .dex-grid .seen img { filter: brightness(0); opacity: .55; }
-.dex-grid .unknown { color: var(--dim); font-family: "Pixelify Sans", monospace; }
+.dex-grid .unknown { color: var(--dim); font-family: "Silkscreen", "Pixelify Sans", monospace; }
 .dex-grid .num { position: absolute; left: 3px; top: 1px; font-size: 9px; color: var(--dim); }
 .base-bars .kv { align-items: center; }
 .base-bars .tbar { flex: 1; margin: 0 8px; }
@@ -236,3 +236,19 @@ table.calc td img { width: 14px; height: 14px; image-rendering: pixelated; verti
   .col.center { min-width: 0; }
 }
 @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* Save log tab */
+.savelog .pager { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+.savelog .pager span { flex: 1; text-align: center; }
+.savelog .pg { background: var(--card-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font: inherit; cursor: pointer; }
+.savelog .pg:disabled { color: var(--dim); cursor: default; opacity: .6; }
+.entries.savelist li { display: block; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.savelist .ehead { display: flex; gap: 8px; width: 100%; background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.savelist .ehead .gloss { flex: 1; }
+.savelist .raw { margin: 4px 0; padding: 6px 8px; background: #121030; border: 1px solid var(--line); border-radius: 6px; white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; }
+.savelist .hashline { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.savelist .link-ok { color: #8ff0a4; margin-left: auto; }
+.savelist .link-bad { color: #ff9b8c; margin-left: auto; }
+.savelist li.broken { background: rgba(232,81,61,.08); }
+.dex-grid .dexmark { position: absolute; right: 2px; bottom: 2px; margin: 0; }
+.dex-grid .dexmark.dm-caught { width: 13px; height: 13px; font-size: 10px; }

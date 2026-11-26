@@ -54,6 +54,14 @@ function tags(c) {
   return t;
 }
 
+// The wild creature's dex mark: caught (you own one), first sighting, or seen before.
+function dexMark(w) {
+  if (w.dex === "caught") return `<span class="dexmark dm-caught" title="Caught: you own one">✓</span>`;
+  if (w.dex === "new") return `<span class="dexmark dm-new" title="First time you've seen it">★ NEW</span>`;
+  if (w.dex === "seen") return `<span class="dexmark dm-seen" title="Seen before, not caught yet"><svg viewBox="0 0 16 10" width="16" height="10" aria-hidden="true"><path d="M1 5C3 1.5 5.5 0.5 8 0.5S13 1.5 15 5C13 8.5 10.5 9.5 8 9.5S3 8.5 1 5Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="5" r="2.3" fill="currentColor"/></svg></span>`;
+  return "";
+}
+
 function sprite(c, { x, y, size, mirror = false, cls = "", id = "" }) {
   const style = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;${c.fainted ? "filter:grayscale(1) brightness(.7);opacity:.6;" : ""}`;
   return `<img ${id ? `id="${id}"` : ""} class="sprite ${mirror ? "mirror" : ""} ${cls}" src="${c.sprite}" style="${style}" alt="">`;
@@ -606,7 +614,7 @@ function drawScene(v) {
     html += sprite(w, { x: 304, y: 40, size: 96, id: "wild", cls: "bob" });
     html += sprite(me, { x: 64, y: 84, size: 128, mirror: true, id: "me" });
     html += `<div class="panel hud" style="left:8px;top:8px;width:230px">
-      <div><b>${esc(w.name)}</b> <span style="float:right">Lv${w.level}</span></div>
+      <div><b>${esc(w.name)}</b>${dexMark(w)} <span style="float:right">Lv${w.level}</span></div>
       <div class="small">${ticon(w.type)} ${rarityTag(w)}${tags(w)}</div>
       ${hpBar(`w-hp-${w.id}`, w)}</div>`;
     html += `<div class="panel hud" style="left:238px;top:132px;width:234px">
@@ -657,7 +665,7 @@ function menuHtml(m, rows) {
   for (let i = a; i < b; i++) {
     const it = m.items[i];
     const mark = it.mark !== undefined ? `<span class="check">${esc(it.mark)}</span>` : "";
-    html += `<li data-i="${i}" class="${i === S.cursor ? "sel" : ""} ${it.off ? "off" : ""}">${mark}${esc(it.label)}${it.right ? `<span class="r">${esc(it.right)}</span>` : ""}</li>`;
+    html += `<li data-i="${i}" class="${i === S.cursor ? "sel" : ""} ${it.off ? "off" : ""}">${mark}<span class="l">${esc(it.label)}</span>${it.right ? `<span class="r">${esc(it.right)}</span>` : ""}</li>`;
   }
   html += "</ul>";
   if (a > 0) html += `<span class="scroll-hint" style="top:2px">▲</span>`;
@@ -859,7 +867,7 @@ async function boot() {
 }
 
 window.game = {
-  press, api, travel,
+  press, api, travel, dexMark,
   get view() { return S.view; },
   get travelReady() { return travelReady(); },
   get travelTarget() { return T.target; },

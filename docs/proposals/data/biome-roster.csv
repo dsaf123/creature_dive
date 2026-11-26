@@ -1,0 +1,38 @@
+id,name,animal,type,theme,effect,rarity,role,hp,atk,def,spd,pool,catcher,location,signature_moves,body_plan,visual_hook
+1,Leafdart,eastern gray squirrel,Moss,Gale,,common,fast (starter),55,50,45,75,30,false,0,5 Gale Cut,small quadruped,grey body; huge question-mark tail; acorn-brown accents
+2,Pouchling,eastern chipmunk,Moss,Quartz,,common,catcher,50,40,40,55,30,true,0,9 Quartz Chip,small quadruped,dark back stripes; puffed cheek pouches
+3,Loamback,eastern box turtle,Moss,Quartz,,common,tank,80,35,70,25,30,false,0,9 Quartz Chip; 4 Moss Crush,shelled,high dome shell with orange-yellow blotches
+4,Fernhart,white-tailed deer,Moss,Brine,heal,uncommon,healer,60,35,45,60,34,false,0,15 Mend,hoofed,slim legs; raised white tail flag; antler crown
+5,Glimmerwick,synchronous firefly,Spark,Spark,stun,rare,stunner,50,50,45,90,32,false,0,13 Daze; 17 Static Jolt,winged insect,dark body; big yellow-green lantern tail that flashes in bursts
+6,Ashrattle,timber rattlesnake,Ember,Ember,bleed,epic,bleeder,70,80,60,70,32,false,0,new Fang (Ember bleed); 14 Rend,serpent,dark chevron bands; black tail; raised rattle
+7,Hollowmaw,American black bear,Moss,Quartz,bleed,legendary,damage,90,90,80,70,40,false,0,18 Shard Gash; 4 Moss Crush,large quadruped,big black mass; tan muzzle
+8,Yipmound,black-tailed prairie dog,Spark,Quartz,,common,catcher,50,40,40,60,30,true,1,9 Quartz Chip,small quadruped,upright sentinel pose; tan; black tail tip
+9,Crackleear,black-tailed jackrabbit,Spark,Gale,,common,fast (starter),52,55,38,85,30,false,1,11 Spark Snap; 5 Gale Cut,small quadruped,enormous black-tipped ears; long hind legs
+10,Regalwing,monarch butterfly,Gale,Moss,heal,uncommon,healer,50,30,40,75,34,false,1,15 Mend (optional Moss heal),winged insect,orange wings; black veins; white dots
+11,Dashprong,pronghorn,Gale,Spark,,rare,fast,50,75,35,90,30,false,1,6 Gale Storm; 11 Spark Snap,hoofed,tan with white rump and throat bands; short forked horns
+12,Maskflick,black-footed ferret,Spark,Quartz,bleed,epic,bleeder,60,80,50,90,30,false,1,18 Shard Gash,long low quadruped,tube body; black bandit mask; black feet
+13,Rumblehide,American bison,Quartz,Spark,stun,legendary,tank/stunner,90,85,90,55,40,false,1,17 Static Jolt; 10 Quartz Shatter,large quadruped,huge shoulder hump; dark shaggy mane; short hooked horns
+14,Slipwhisker,northern river otter,Brine,Quartz,,common,damage (starter),60,60,45,60,30,false,2,7 Brine Splash; 9 Quartz Chip,long low quadruped,sleek brown body; thick tapered tail; whiskers
+15,Clingreed,green treefrog,Brine,Moss,,common,catcher,45,40,40,65,30,true,2,3 Moss Lash,amphibian,bright lime with a white side stripe; sticky toe pads
+16,Blushbill,roseate spoonbill,Brine,Brine,heal,uncommon,healer,55,35,45,55,36,false,2,15 Mend; 16 Rally,wading bird,pink plumage; spoon-shaped bill; long legs
+17,Mailjaw,Florida gar,Brine,Quartz,,rare,tank,85,50,80,30,28,false,2,8 Brine Surge; 10 Quartz Shatter,fish,torpedo body; needle snout; diamond armour scales
+18,Murkjaw,American alligator,Brine,Brine,bleed,epic,bleeder,85,85,75,35,32,false,2,new Roll (Brine bleed); 8 Brine Surge,lizard,dark armoured back ridges; broad snout
+19,Sawgrass Ghost,Florida panther,Ember,Moss,,legendary,fast,80,90,70,90,38,false,2,2 Ember Burst; 4 Moss Crush,large quadruped,long tawny body; very long tail with dark tip
+20,Haypip,American pika,Quartz,Moss,,common,catcher,50,40,45,55,30,true,3,3 Moss Lash,small quadruped,round grey-brown ball; round ears; carries a hay bundle
+21,Whistlerock,yellow-bellied marmot,Quartz,Gale,stun,common,stunner,65,45,55,40,30,false,3,new Whistle (Gale stun),small quadruped,chunky; sprawled on a rock; yellow belly
+22,Rutcrown,elk,Moss,Quartz,,uncommon,tank,85,45,65,35,30,false,3,9 Quartz Chip; 4 Moss Crush,hoofed,huge branching antlers; dark neck mane; pale rump
+23,Cragram,bighorn sheep,Quartz,Quartz,stun,rare,damage/stunner,60,80,55,50,30,false,3,new Butt (Quartz stun); 10 Quartz Shatter,hoofed,massive curled horns; white rump
+24,Ridgemaul,grizzly bear,Quartz,Quartz,bleed,epic,tank,85,85,70,40,32,false,3,18 Shard Gash; 10 Quartz Shatter,large quadruped,shoulder hump; silver-tipped brown fur; long claws
+25,Snowrender,wolverine,Ember,Quartz,bleed,legendary,bleeder,85,90,70,85,38,false,3,18 Shard Gash; 14 Rend; 2 Ember Burst,long low quadruped,dark brown; pale side band; heavy paws
+26,Duneskip,kangaroo rat,Gale,Moss,,common,catcher,45,40,40,70,30,true,4,5 Gale Cut,small quadruped,huge hind legs; long tufted tail; big eyes
+27,Sunsprint,greater roadrunner,Ember,Gale,,common,fast,50,60,35,85,30,false,4,1 Ember Jab; 5 Gale Cut,ground bird,crested head; long straight tail; streaked brown; running pose
+28,Scrubtusk,collared peccary (javelina),Ember,Quartz,bleed,uncommon,damage/bleeder,60,60,50,45,30,false,4,18 Shard Gash,hoofed,boxy bristly body; pale collar band; tusks
+29,Glowsting,desert scorpion,Spark,Spark,stun,rare,stunner,50,60,60,65,32,false,4,17 Static Jolt; 13 Daze,arachnid,arched segmented tail; pincers; glows cyan under ultraviolet light
+30,Mesashell,desert tortoise,Quartz,Moss,heal,epic,tank/healer,90,55,90,40,36,false,4,15 Mend; 16 Rally (optional Moss heal),shelled,high brown dome; elephant-like legs
+31,The Beaded Ember,Gila monster,Ember,Ember,bleed,legendary,bleeder,90,90,75,65,40,false,4,new Fang (Ember bleed); 2 Ember Burst,lizard,beaded orange-pink and black skin; fat tail
+32,Tundrabit,lemming,Moss,Gale,,common,catcher,50,40,45,50,30,true,5,3 Moss Lash,small quadruped,tiny round body; short tail; white in winter
+33,Snowplume,ptarmigan,Gale,Quartz,,common,tank,75,35,65,40,30,false,5,5 Gale Cut; 9 Quartz Chip,ground bird,plump white bird; feathered feet; red eye comb
+34,Farwing,arctic tern,Gale,Brine,,uncommon,fast,45,55,35,90,30,false,5,5 Gale Cut; 7 Brine Splash,flying bird,white; black cap; red bill; forked tail streamers
+35,Wanderhorn,caribou,Gale,Quartz,stun,rare,stunner/tank,75,55,55,60,30,false,5,new Butt (Quartz stun); 6 Gale Storm,hoofed,huge uneven antlers; white neck mane
+36,Tuftshade,Canada lynx,Spark,Quartz,bleed,epic,bleeder,60,85,45,90,30,false,5,18 Shard Gash; 12 Spark Overload,large quadruped,black ear tufts; huge furry paws; facial ruff
+37,Ironfleece,muskox,Quartz,Gale,,legendary,tank,90,80,90,60,40,false,5,6 Gale Storm; 10 Quartz Shatter,large quadruped,long shaggy skirt of fur; horn helmet across the brow

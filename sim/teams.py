@@ -11,17 +11,18 @@ from engine.config import Config
 from engine.rules import step
 from engine.state import State, initial_state, new_creature
 
-# Species ids refer to the placeholder content in config/prototype.json.
-# Roles: 1 damage, 2 tank, 3 fast, 4 healer, 5 catcher, 6 stunner, 7 bleeder,
-# 8 catcher, 9 tank, 10 damage, 11 healer, 12 fast.
+# Species ids refer to the roster in config/prototype.json (docs/proposals/biome-roster.md).
+# Roles: 2 Pouchling catcher, 3 Loamback tank, 4 Fernhart healer, 5 Glimmerwick stunner,
+# 8 Yipmound catcher, 11 Dashprong fast, 14 Slipwhisker damage, 16 Blushbill healer,
+# 20 Haypip catcher, 23 Cragram damage, 28 Scrubtusk bleeder.
 TEAMS: dict[str, tuple[int, ...]] = {
-    "all_damage": (1, 10, 12, 3),
-    "tank_2_healers": (9, 4, 11, 10),
-    "catchers_0": (1, 10, 2, 4),
-    "catchers_1": (5, 10, 2, 4),
-    "catchers_2": (5, 8, 2, 4),
-    "catchers_3": (5, 8, 5, 4),
-    "status": (6, 7, 2, 4),
+    "all_damage": (14, 23, 28, 11),
+    "tank_2_healers": (3, 4, 16, 14),
+    "catchers_0": (14, 23, 3, 4),
+    "catchers_1": (2, 23, 3, 4),
+    "catchers_2": (2, 8, 3, 4),
+    "catchers_3": (2, 8, 20, 4),
+    "status": (5, 28, 3, 4),
     "starter": (),
 }
 

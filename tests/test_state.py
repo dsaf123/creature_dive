@@ -9,6 +9,12 @@ from engine.state import (
 )
 
 
+@pytest.fixture
+def config(frozen):
+    """Hand-worked numbers here use the golden vectors' frozen ruleset, so new content doesn't move them."""
+    return frozen
+
+
 def test_initial_state():
     s = initial_state()
     assert s.phase == "setup" and s.bank == () and s.battle is None

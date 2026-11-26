@@ -273,7 +273,7 @@ Because the inputs to future outcomes aren't known yet, no one can simulate a wa
 | refill | the pool refills completely when you bank at depth 0 |
 | out\_of\_charges | once a creature can't afford any of its prepared moves, it can only use a weak basic strike (power 15) that costs nothing *(placeholder; without it, the creature can't act at all)* |
 
-**Placeholder content:** about 14 species covering every role (tank, damage, fast, healer, catcher, stunner, bleeder) and every type, with 1 legendary. About 18 moves: two damage moves per type (a reliable one and a strong but inaccurate one), plus stun, bleed, and heal moves.
+**Placeholder content:** about 14 species covering every role (tank, damage, fast, healer, catcher, stunner, bleeder) and every type, with 1 legendary. About 18 moves: two damage moves per type (a reliable one and a strong but inaccurate one), plus stun, bleed, and heal moves. Since 2026-11-26 the placeholder content is the biome roster (`docs/proposals/biome-roster.md`): six locations drawn from US biomes, each with a home type, and 37 species, each a real animal with a fixed (animal, type, signature move theme). It uses only existing rules.
 
 **Simulator strategies to compare:** bank after N catches, push to depth X, bank when the team's HP falls below a threshold, bank when 2 or more fighters have fainted, and "greedy", which always goes deeper.
 

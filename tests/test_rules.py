@@ -12,12 +12,18 @@ from engine.state import initial_state, new_creature, state_hash
 
 from .helpers import ctx, tweaked
 
+
+@pytest.fixture
+def config(frozen):
+    """Hand-worked numbers here use the golden vectors' frozen ruleset, so new content doesn't move them."""
+    return frozen
+
 QUIET = {"locations.0.encounter_chance_ppm": 0}
 
 
 @pytest.fixture
 def quiet():
-    return tweaked(**QUIET)
+    return tweaked(frozen=True, **QUIET)
 
 
 def town(config):

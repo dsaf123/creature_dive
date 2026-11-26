@@ -78,3 +78,56 @@ push_to_depth:4 loses 0% of dives in location 0, 7–10% in location 1 and
 57–87% in location 2, while rare-or-better catches per dive rise from about
 0.4 to 1.2 (location 1) and 1.8–2.0 (location 2) when farming depth 0. The
 banking-at-depth-0 loop stays safe in every location.
+
+## 2026-11-26: the biome roster replaces the placeholder content
+
+The owner adopted `docs/proposals/biome-roster.md`. Every value below is a
+placeholder and untuned. No decided rule changed: still 6 types, 4 stats,
+stun and bleed, and the location fields of spec A.4.
+
+- **Species:** the 14 placeholder species became the proposal's 37 (ids
+  1–37), with stats, pools, rarity and catcher flags taken from
+  `docs/proposals/data/biome-roster.csv`.
+- **Learnsets** (the proposal left these to the config change): the
+  reliable move of the species' own type at level 1; its signature moves
+  at levels 5, 12 and 22, in the proposal's order, skipping a move it
+  already knows; the strong move of its own type at 16 (14 for epics and
+  legendaries). A species whose only listed signature was its own basic
+  move learns the basic move of its theme type at 5 instead (Duneskip,
+  Tundrabit).
+- **Moves:** four new moves shaped like 17 and 18 (damage, power 25, cost
+  2, accuracy 900,000): 19 Fang (Ember, bleed 400,000), 20 Roll (Brine,
+  bleed 400,000), 21 Headbutt (Quartz, stun 300,000; the proposal called it
+  "Butt") and 22 Whistle (Gale, stun 300,000).
+- **Locations:** six, from the proposal's section 8.1:
+
+  | id | label | base level | useful depth | encounter | species |
+  | --- | --- | --- | --- | --- | --- |
+  | 0 | Eastern Hardwood Forest | 2 | 32 | 70% | 1–7 |
+  | 1 | Great Plains | 6 | 32 | 80% | 8–13 |
+  | 2 | Southern Swamp | 10 | 40 | 75% | 14–19 |
+  | 3 | High Rockies | 14 | 48 | 55% | 20–25 |
+  | 4 | Desert Southwest | 18 | 56 | 50% | 26–31 |
+  | 5 | Arctic Tundra | 22 | 64 | 45% | 32–37 |
+
+  Every location uses location 0's rarity weights, max depth 256 and a
+  legendary ×2 bottom bonus.
+- **Starters:** Leafdart (Moss), Slipwhisker (Brine) and Crackleear
+  (Spark), a one-way type cycle.
+- **Simulator teams** (`sim/teams.py`) were rebuilt from the new roster
+  with the same roles.
+- **Skin:** each location's backgrounds are tinted with its home type's
+  hue, including location 0. Sprites still take their shape from type;
+  per-species body plans are a follow-up.
+
+Tests with hand-worked numbers now use the frozen ruleset, as the golden
+vectors do. The live ruleset hash changed, so the saves made before it are
+archived as `saves/*-ruleset-596b7561.json`.
+
+**First look** (`python -m sim --locations all --sessions 10 --dives 3
+--no-sweep`, level-10 `catchers_1` and `all_damage` teams): pushing to
+depth 4 loses 0% of dives in the forest, 0–13% on the plains, 3–57% in the
+swamp and the Rockies, 40–47% in the desert and 33–57% in the arctic.
+Farming depth 0 stays safe almost everywhere, except `all_damage` in the
+arctic (37% losses).
+

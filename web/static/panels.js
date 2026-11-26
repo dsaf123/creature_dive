@@ -3,7 +3,7 @@
 // every number (odds, damage ranges, catch chance) is computed by the engine.
 
 (function () {
-  const P = { view: null, tab: "map", userTab: false, dexPick: null, mapLoc: null, mapPicks: {}, log: [], verify: null };
+  const P = { view: null, tab: "map", userTab: false, dexPick: null, mapLoc: null, mapPicks: {}, log: [], verify: null, save: null, saveBefore: null, saveFor: -1, saveErr: null, saveOpen: {} };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const ticon = (t) => (t === null || t === undefined ? "" : `<img class="ticon" src="assets/types/${t}.png" alt="" style="width:14px;height:14px;image-rendering:pixelated;vertical-align:-2px">`);
@@ -229,7 +229,7 @@
       <div class="kv"><span>${b.you_first ? `${esc(me.name)} moves first` : `Wild ${esc(w.name)} moves first`}</span><b class="muted">SPD ${b.speed[0]} vs ${b.speed[1]}</b></div>
       <div class="kv"><span>Catch chance</span><b class="${b.catch ? "" : "muted"}">${b.catch || "carry full"}</b></div>
       ${b.catch ? tbar(parseFloat(b.catch), 100, "xp") : ""}
-      <h3>Your ${esc(me.name)} → wild ${esc(w.name)} (${b.wild_hp[0]} HP)</h3>
+      <h3>Your ${esc(me.name)} → wild ${esc(w.name)}${window.game.dexMark(w)} (${b.wild_hp[0]} HP)</h3>
       <table class="calc">${head}${moveRows(b.yours, true)}</table>
       <h3>Wild ${esc(w.name)} → ${esc(me.name)} (${b.your_hp[0]} HP)</h3>
       <table class="calc">${head}${moveRows(b.theirs, false)}</table>
@@ -244,7 +244,8 @@
       <div class="dex-grid">`;
     for (const d of dex) {
       const inner = d.status === "unknown" ? `<span class="unknown">?</span>` : `<img src="${d.sprite}" alt="">`;
-      html += `<button class="${d.status} ${d.id === P.dexPick ? "on" : ""}" data-dex="${d.id}" title="${d.status === "unknown" ? "Not seen yet" : esc(d.name)}"><span class="num">${d.id}</span>${inner}</button>`;
+      const mark = d.status === "owned" ? window.game.dexMark({ dex: "caught" }) : d.status === "seen" ? window.game.dexMark({ dex: "seen" }) : "";
+      html += `<button class="${d.status} ${d.id === P.dexPick ? "on" : ""}" data-dex="${d.id}" title="${d.status === "unknown" ? "Not seen yet" : esc(d.name) + (d.status === "owned" ? " (caught)" : " (seen)")}"><span class="num">${d.id}</span>${inner}${mark}</button>`;
     }
     html += `</div>`;
     const d = dex.find((x) => x.id === P.dexPick);
@@ -300,14 +301,69 @@
     </div>`;
   }
 
-  const TABS = { map: mapTab, battle: battleTab, dex: dexTab, types: typesTab, proof: proofTab };
+  // The save file's own log entries, read from disk by the server. Each is
+  // the canonical JSON its hash covers; nothing here is reconstructed.
+  async function loadSave(v) {
+    P.saveFor = v.log_len;
+    const q = P.saveBefore === null ? "" : `?before=${P.saveBefore}`;
+    try {
+      const r = await window.game.api("/api/log" + q);
+      if (!r.ok) { P.saveErr = r.error || "Couldn't read the save."; P.save = null; }
+      else { P.save = r.log; P.saveErr = null; }
+    } catch (e) {
+      P.saveErr = "Can't reach the game server."; P.save = null;
+    }
+    if (P.tab === "save") drawTools(P.view);
+  }
+
+  const short = (h) => (h ? `<span class="mono" title="${esc(h)}">${esc(h.slice(0, 12))}…</span>` : `<span class="muted">none</span>`);
+
+  function saveTab(v) {
+    // Refetch when the game moves on, but only while you're looking at the newest page.
+    if (P.saveFor !== v.log_len && (P.saveBefore === null || P.saveFor === -1)) loadSave(v);
+    if (P.saveErr) return `<p class="result bad">${esc(P.saveErr)}</p>`;
+    const s = P.save;
+    if (!s) return `<p class="muted">Reading the save file…</p>`;
+    const rows = s.entries.map((e) => {
+      const open = P.saveOpen[e.index];
+      return `<li class="${e.links ? "" : "broken"}">
+        <button class="ehead" data-entry="${e.index}" aria-expanded="${open ? "true" : "false"}">
+          <span class="muted">#${e.index}</span>
+          <span class="gloss">${esc(e.gloss)}</span>
+          <span class="${e.dice_round === null || e.dice_round === undefined ? "muted" : "dice"}">${e.dice_round === null || e.dice_round === undefined ? "no dice" : `dice r${e.dice_round}`}</span>
+        </button>
+        ${open ? `<pre class="raw">${esc(e.json)}</pre>` : ""}
+        <div class="hashline small"><span class="muted">sha256</span> ${short(e.hash)}
+          ${e.links ? `<span class="link-ok" title="prev_hash matches the entry before it">linked ✓</span>` : `<span class="link-bad" title="prev_hash doesn't match the entry before it">link broken ✗</span>`}</div>
+      </li>`;
+    }).join("");
+    const newer = s.end < s.total;
+    const older = s.start > 0;
+    return `<div class="savelog">
+      <p class="small muted">This is <span class="mono">saves/${esc(s.file)}</span>, read from disk. Each entry stores only the action you chose, its place in the log, the hash of the entry before it (<span class="mono">prev_hash</span>) and, for actions that roll, which dice result it uses. No outcomes are stored: they come from replaying these actions. Click an entry to see its exact JSON, the bytes its hash covers.</p>
+      <div class="kv small"><span>Ruleset</span>${short(s.ruleset_hash)}</div>
+      <div class="kv small"><span>Seed</span>${short(s.seed)}</div>
+      <div class="kv small"><span>Genesis (entry #0's prev_hash)</span>${short(s.genesis)}</div>
+      <div class="kv small"><span>Head (newest entry's hash)</span>${short(s.head)}</div>
+      <div class="kv small"><span>Entries</span><b>${num(s.total)}</b></div>
+      <div class="pager small">
+        <button class="pg" data-page="newest" ${newer ? "" : "disabled"}>« Newest</button>
+        <button class="pg" data-page="newer" ${newer ? "" : "disabled"}>‹ Newer</button>
+        <span class="muted">${s.total ? `#${s.start}–#${s.end - 1}` : "empty"}</span>
+        <button class="pg" data-page="older" ${older ? "" : "disabled"}>Older ›</button>
+      </div>
+      <ul class="entries savelist">${rows || `<li class="muted">No actions yet.</li>`}</ul>
+    </div>`;
+  }
+
+  const TABS = { map: mapTab, battle: battleTab, dex: dexTab, types: typesTab, proof: proofTab, save: saveTab };
 
   function drawTools(v) {
     // Follow the game between Map and Battle unless the player picked another tab.
     if (!P.userTab || P.tab === "map" || P.tab === "battle") P.tab = inBattle(v) ? "battle" : "map";
     document.querySelectorAll("#tabs button").forEach((b) => {
       b.classList.toggle("on", b.dataset.tab === P.tab);
-      b.innerHTML = b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1) + (b.dataset.tab === "battle" && inBattle(v) && P.tab !== "battle" ? `<span class="dot"></span>` : "");
+      b.innerHTML = (b.dataset.label || b.dataset.tab[0].toUpperCase() + b.dataset.tab.slice(1)) + (b.dataset.tab === "battle" && inBattle(v) && P.tab !== "battle" ? `<span class="dot"></span>` : "");
     });
     const body = $("toolBody");
     const keep = body.scrollTop;
@@ -362,6 +418,18 @@
     if (chip) { P.mapLoc = Number(chip.dataset.locPick); drawTools(P.view); return; }
     const row = e.target.closest("[data-depth]");
     if (row) { P.mapPicks[P.mapLoc] = Number(row.dataset.depth); drawTools(P.view); return; }
+    const ent = e.target.closest("[data-entry]");
+    if (ent) { const i = Number(ent.dataset.entry); P.saveOpen[i] = !P.saveOpen[i]; drawTools(P.view); return; }
+    const pg = e.target.closest("[data-page]");
+    if (pg && !pg.disabled && P.save) {
+      const s = P.save, n = s.end - s.start || 25;
+      if (pg.dataset.page === "older") P.saveBefore = s.start;
+      else if (pg.dataset.page === "newer") P.saveBefore = s.end + n >= s.total ? null : s.end + n;
+      else P.saveBefore = null;
+      P.saveFor = -1;
+      loadSave(P.view);
+      return;
+    }
     const go = e.target.closest("#goBtn");
     if (go && !go.disabled) {
       go.disabled = true;
@@ -394,7 +462,11 @@
   try { $("soundBtn").classList.toggle("off", localStorage.getItem("cd-sound") === "0"); } catch (e) {}
 
   window.gameHooks = {
-    view(v) { P.view = v; P.verify = null; drawAll(); },
+    view(v) {
+      // A shorter log than the last line we wrote means another save (a new game): start a fresh log.
+      if (P.log.length && v.log_len < P.log[P.log.length - 1].n) { P.log = []; renderLog(); try { sessionStorage.removeItem("cd-log"); } catch (e) {} }
+      P.view = v; P.verify = null; drawAll();
+    },
     note(text) { logLine(text); },
   };
 })();

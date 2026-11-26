@@ -35,3 +35,21 @@ def test_species_look_different(config):
     images = make_assets.build(config)
     fronts = [str(images[f"species/{sp.id}.png"]) for sp in config.species]
     assert len(set(fronts)) == len(fronts)
+
+
+def test_every_species_has_a_body_plan(config):
+    """skin/bodies.json covers the roster with known plans (a missing entry falls back to the type's plan)."""
+    from skin import bodies
+
+    data = bodies.load()
+    for sp in config.species:
+        assert sp.id in data, f"species {sp.id} has no body plan in skin/bodies.json"
+        assert data[sp.id]["plan"] in bodies.PLANS
+
+
+def test_unknown_species_falls_back_to_a_plan(config):
+    from dataclasses import replace
+
+    modded = replace(config.species[0], id=999)
+    img = make_assets.sprite(modded, False)
+    assert any(p[3] for row in img for p in row)

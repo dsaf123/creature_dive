@@ -10,6 +10,7 @@ is the same replayable action log.
     POST /api/party    {"log_len", "ids"}   set_party
     POST /api/prepare  {"log_len", "creature", "moves"}   prepare_moves
     POST /api/verify   {}                   replay the save file and compare
+    GET  /api/log?before=N&count=M          a page of the save file's raw log entries
 
 log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
@@ -21,6 +22,7 @@ import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs
 
 from cli.render import Labels, describe_change
 from cli.savefile import Session
@@ -68,8 +70,26 @@ class App:
             "proof": tools.proof(c, s),
             "types": tools.type_chart(c, lb),
         }
+        if out["battle"]:
+            out["battle"]["wild"]["dex"] = tools.wild_dex_status(s.state, self.history)
         out["account"] = s.path.stem
         return out
+
+    def save_log(self, query: dict) -> dict:
+        def num(key):
+            v = query.get(key)
+            if v is None:
+                return None
+            if not (v.isascii() and v.isdigit()):
+                raise ApiError(400, f"{key} must be a whole number")
+            return int(v)
+
+        count = num("count")
+        try:
+            page = tools.save_log(self.labels, self.session, num("before"), 25 if count is None else count)
+        except (EngineError, OSError) as e:
+            raise ApiError(400, f"can't read the save: {e}") from None
+        return {"ok": True, "log": page}
 
     def verify(self) -> dict:
         return {"ok": True, "verify": tools.verify(self.session.config, self.session)}
@@ -116,9 +136,10 @@ class App:
         out["notes"] = ["Moves prepared."]
         return out
 
-    def handle(self, method: str, path: str, body: dict | None) -> tuple[int, dict]:
+    def handle(self, method: str, path: str, body: dict | None, query: dict | None = None) -> tuple[int, dict]:
         routes = {
             ("GET", "/api/view"): lambda: self.view(),
+            ("GET", "/api/log"): lambda: self.save_log(query or {}),
             ("POST", "/api/act"): lambda: self.act(body),
             ("POST", "/api/party"): lambda: self.set_party(body),
             ("POST", "/api/prepare"): lambda: self.prepare(body),
@@ -163,9 +184,10 @@ def make_handler(app: App, quiet: bool = True):
             self._send(status, json.dumps(obj).encode(), "application/json")
 
         def do_GET(self):
-            path = self.path.split("?", 1)[0]
+            path, _, qs = self.path.partition("?")
             if path.startswith("/api/"):
-                self._json(*app.handle("GET", path, None))
+                query = {k: v[-1] for k, v in parse_qs(qs).items()}
+                self._json(*app.handle("GET", path, None, query))
                 return
             if path == "/":
                 path = "/index.html"

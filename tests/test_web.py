@@ -37,11 +37,11 @@ def test_setup_view_lists_the_starters(app, config):
     json.dumps(v)  # plain JSON
 
 
-def test_choose_starter_then_enter(app):
+def test_choose_starter_then_enter(app, config):
     status, out = act(app, 0)
     assert status == 200 and out["ok"] and out["view"]["phase"] == "town"
     assert out["view"]["party"][0]["level"] == 5
-    assert [a["kind"] for a in out["view"]["actions"]] == ["enter"] * 3
+    assert [a["kind"] for a in out["view"]["actions"]] == ["enter"] * len(config.locations)
     status, out = act(app, 0)
     assert out["view"]["phase"] == "dive_idle" and out["view"]["location"] == 0
     assert [a["kind"] for a in out["view"]["actions"]] == ["search", "step_down", "bank", "exit"]
@@ -293,3 +293,105 @@ def test_map_lists_every_location_and_depth_with_the_engine_odds(app, config):
         assert [t["ppm"] for t in r["tiers"]] == [x * 1_000_000 // sum(w) for x in w]
     # Other locations are shown with the fresh chain you'd start them with.
     assert m["locations"][0]["chain"] == 0
+
+
+def test_save_log_pages_through_the_file_on_disk(app, tmp_path):
+    rng = random.Random(11)
+    for _ in range(60):
+        v = app.view()
+        act(app, rng.randrange(len(v["actions"])))
+    s = app.session
+    status, out = app.handle("GET", "/api/log", None, {})
+    assert status == 200 and out["ok"]
+    page = out["log"]
+    assert page["total"] == len(s.log) == 60 and (page["start"], page["end"]) == (35, 60)
+    assert page["head"] == s.head and page["seed"] == s.seed.hex()
+    assert [e["index"] for e in page["entries"]] == list(range(59, 34, -1))  # newest first
+    text = (tmp_path / "save.json").read_text()
+    for e in page["entries"]:
+        assert e["json"] in text  # the exact bytes stored in the file
+        assert e["links"] and e["gloss"]
+    # Each entry's hash is the next one's prev_hash, all the way down to genesis.
+    seen = []
+    before = None
+    while True:
+        status, out = app.handle("GET", "/api/log", None, {} if before is None else {"before": str(before), "count": "7"})
+        seen += out["log"]["entries"]
+        before = out["log"]["start"]
+        if before == 0:
+            break
+    seen.reverse()
+    assert [e["index"] for e in seen] == list(range(60))
+    prev = out["log"]["genesis"]
+    for e in seen:
+        assert json.loads(e["json"])["prev_hash"] == prev
+        prev = e["hash"]
+    assert prev == s.head
+
+    for bad in ({"before": "61"}, {"count": "0"}, {"count": "201"}, {"before": "-1"}, {"before": "x"}, {"count": "²"}):
+        status, out = app.handle("GET", "/api/log", None, bad)
+        assert status == 400 and not out["ok"], bad
+
+
+def test_save_log_shows_a_tampered_entry_as_unlinked(app, tmp_path):
+    _to_battle(app)
+    path = tmp_path / "save.json"
+    path.write_text(path.read_text().replace('"location":0', '"location":1', 1))  # entry #1, the enter
+    entries = app.handle("GET", "/api/log", None, {"count": "200"})[1]["log"]["entries"]
+    assert [e["index"] for e in entries if not e["links"]] == [2]  # the entry after the edited one
+
+
+def test_save_log_over_http(app):
+    act(app, 0)
+    act(app, 0)
+    server = serve(app, "127.0.0.1", 0)
+    t = threading.Thread(target=server.serve_forever, daemon=True)
+    t.start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        out = json.loads(urllib.request.urlopen(base + "/api/log?before=1&count=5").read())
+        assert [e["index"] for e in out["log"]["entries"]] == [0]
+        assert out["log"]["entries"][0]["gloss"].startswith("Choose ")
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(base + "/api/log?count=abc")
+        assert e.value.code == 400
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_wild_dex_status_marks_new_seen_and_caught(app, config):
+    """The first battle with a species is "new", later ones "seen", and "caught" once you own one."""
+    from web.tools import wild_dex_status
+
+    act(app, 0)
+    act(app, 0)  # enter
+    assert "dex" not in (app.view()["battle"] or {})
+    met = set()
+    statuses = []
+    for _ in range(3000):
+        state = app.session.state
+        v = app.view()
+        if v["phase"] == "town":
+            act(app, next(a["i"] for a in v["actions"] if a["kind"] == "enter"))
+            continue
+        if v["phase"] == "dive_idle":
+            act(app, next(a["i"] for a in v["actions"] if a["kind"] == "search"))
+            state = app.session.state
+            if state.battle is None:
+                continue
+            species = state.battle.wild.species
+            owned = any(c.species == species for c in state.bank + state.carry)
+            want = "caught" if owned else "seen" if species in met else "new"
+            got = app.view()["battle"]["wild"]["dex"]
+            assert got == want == wild_dex_status(state, app.history)
+            statuses.append(got)
+            met.add(species)
+            continue
+        # In battle: try to catch, otherwise fight or switch.
+        kinds = [a["kind"] for a in v["actions"]]
+        pick = kinds.index("catch") if "catch" in kinds else 0
+        act(app, pick)
+        if len(set(statuses)) == 3:
+            break
+    assert {"new", "seen", "caught"} <= set(statuses)

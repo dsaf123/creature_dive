@@ -14,6 +14,12 @@ from engine.state import (
 
 from .helpers import ctx, tweaked
 
+
+@pytest.fixture
+def config(frozen):
+    """Hand-worked numbers here use the golden vectors' frozen ruleset, so new content doesn't move them."""
+    return frozen
+
 DEFAULTS = {"accuracy": 0, "crit": -1, "spread": -1, "stun": -1, "bleed": -1, "catch": -1, "move": 0}
 
 
@@ -82,7 +88,7 @@ def test_type_chart_and_minimum(config):
     raw = 15 * attack(config, a) // (attack(config, a) + defense(config, d))
     assert battle.damage(config, a, d, basic, FakeRoller(), "x/") == raw  # typeless: 1x
     # Damage is never below 1, even with the smallest spread.
-    weak = tweaked(**{"battle.spread_min_ppm": 0})
+    weak = tweaked(frozen=True, **{"battle.spread_min_ppm": 0})
     assert battle.damage(weak, a, d, basic, FakeRoller({"x/spread": 0}), "x/") == 1
 
 
@@ -379,7 +385,7 @@ def test_loss(config):
 
 
 def test_loss_to_town():
-    config = tweaked(after_loss="town")
+    config = tweaked(frozen=True, after_loss="town")
     s = fight(config, [(1, 5)], (3, 2))
     s = replace(s, bank=(replace(p0(s), hp=1),))
     assert battle.turn(config, s, UseMove(1), FakeRoller()).phase == "town"
@@ -402,7 +408,7 @@ def test_catch_chance(config):
     two = fight(config, [(5, 5), (8, 5)], (2, 2))
     two = replace(two, bank=(two.bank[0], replace(two.bank[1], hp=0)))
     assert battle.catch_chance(config, two) == 400_000  # fainted catchers don't count
-    capped = tweaked(**{"catch.cap_ppm": 400_000})
+    capped = tweaked(frozen=True, **{"catch.cap_ppm": 400_000})
     stacked = fight(capped, [(5, 5)] * 3, (2, 2))
     assert battle.catch_chance(capped, stacked) == 400_000  # the cap
 

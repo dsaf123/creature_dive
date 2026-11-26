@@ -9,8 +9,8 @@ from engine.schema import to_obj
 
 
 def test_loads(config):
-    assert len(config.species) == 14
-    assert len(config.moves) == 18
+    assert len(config.species) == 37
+    assert len(config.moves) == 22
     assert config.types == 6
     assert config.tiers == 5
 
@@ -35,8 +35,9 @@ def test_type_chart_is_the_ring(config):
 
 def test_placeholder_content_covers_roles(config):
     assert {s.type for s in config.species} == set(range(6))
-    assert sum(1 for s in config.species if s.rarity == 4) == 1
-    assert any(s.catcher for s in config.species)
+    for loc in config.locations:  # the biome roster: one legendary and one catcher per location
+        assert len(loc.tiers[4]) == 1
+        assert sum(config.species_by_id[i].catcher for i in loc.species) == 1
     kinds = {m.kind for m in config.moves}
     assert kinds == {"damage", "status", "heal", "revive"}
     assert any(m.stun_chance_ppm for m in config.moves)
@@ -91,13 +92,20 @@ def test_unknown_learnset_move(raw):
     _expect_error(raw, "doesn't exist")
 
 
+def _legendary_of_location_0(raw) -> int:
+    rarity = {s["id"]: s["rarity"] for s in raw["species"]}
+    return next(i for i in raw["locations"][0]["species"] if rarity[i] == 4)
+
+
 def test_tier_with_weight_but_no_species(raw):
-    raw["locations"][0]["species"] = [s for s in raw["locations"][0]["species"] if s != 14]
+    legend = _legendary_of_location_0(raw)
+    raw["locations"][0]["species"] = [s for s in raw["locations"][0]["species"] if s != legend]
     _expect_error(raw, "tier 4 has a weight but no species")
 
 
 def test_tier_without_weight_may_be_empty(raw):
-    raw["locations"][0]["species"] = [s for s in raw["locations"][0]["species"] if s != 14]
+    legend = _legendary_of_location_0(raw)
+    raw["locations"][0]["species"] = [s for s in raw["locations"][0]["species"] if s != legend]
     raw["locations"][0]["weights_shallow"][4] = 0
     raw["locations"][0]["weights_deep"][4] = 0
     load_config(raw)

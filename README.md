@@ -18,6 +18,7 @@ python -m cli               # play a dive (saves to saves/<account>.json)
 python -m web --open        # play in your browser, with tools beside the game (same saves)
 python -m skin.make_assets  # regenerate the sprites and backgrounds
 python -m sim --help        # the simulator; writes CSVs to sim_out/ (--locations all for every place)
+python -m sim.playtest      # replay your saves and report on push/bank, party roles, chains and timestamps
 python -m tests.make_vectors  # check the frozen golden vectors
 ```
 
@@ -38,7 +39,8 @@ game walks there one legal action at a time: steps, and if you're somewhere
 else, climbing out, banking, exiting and entering. Every step can still find
 a wild creature, and B stops the walk. Battle shows each move's damage range,
 who moves first and the catch chance. Dex tracks what you've seen and caught. Types is the type chart.
-Proof replays your save from the first action and checks the hashes. Every
+Proof replays your save from the first action and checks the hashes. Save shows your save file's log entries as stored on disk, each one's
+exact JSON and hash, and whether it links to the entry before it. Every
 number comes from the engine, and none of it predicts a roll. The same game
 on a retro handheld is at /handheld.html. Arrow keys
 move, Z or Enter is A, X or Backspace is B, and Shift turns sound on or off.
@@ -47,7 +49,10 @@ back the index of a legal action, which the server plays through the same
 `Session` as the text client. Saves are interchangeable between the two.
 
 `skin/` is a presentation layer, separate from the engine. Its pixel art is
-generated from each species' id, type, rarity and base stats, so editing
-the config and running `python -m skin.make_assets` restyles everything.
+generated: each creature is a side view drawn from its body plan in
+`skin/bodies.json` (small quadruped, hoofed, serpent, wading bird and so on,
+plus ears, tail, horns and markings from the real animal), coloured by its
+type, with a gold star for epic and legendary species. Edit the config or
+`skin/bodies.json` and run `python -m skin.make_assets` to restyle everything.
 Each location gets its own tint of the cave backgrounds. A
 test fails if the files on disk fall out of step with the generator.

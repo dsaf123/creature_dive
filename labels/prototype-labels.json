@@ -8,9 +8,12 @@
     "5": "Spark"
   },
   "locations": {
-    "0": "Hollow Cave",
-    "1": "Cinder Rift",
-    "2": "Tidal Deep"
+    "0": "Eastern Hardwood Forest",
+    "1": "Great Plains",
+    "2": "Southern Swamp",
+    "3": "High Rockies",
+    "4": "Desert Southwest",
+    "5": "Arctic Tundra"
   },
   "rarity": {
     "0": "common",
@@ -20,20 +23,43 @@
     "4": "legendary"
   },
   "species": {
-    "1": "Cinderpup",
-    "2": "Barkhide",
-    "3": "Zephyrlet",
-    "4": "Tidemender",
-    "5": "Pebblepaw",
-    "6": "Fizzlecoil",
-    "7": "Thornfang",
-    "8": "Lichenlure",
-    "9": "Reefward",
-    "10": "Squallion",
-    "11": "Geodoc",
-    "12": "Arcflit",
-    "13": "Abyssal Warden",
-    "14": "The Old Flame"
+    "1": "Leafdart",
+    "2": "Pouchling",
+    "3": "Loamback",
+    "4": "Fernhart",
+    "5": "Glimmerwick",
+    "6": "Ashrattle",
+    "7": "Hollowmaw",
+    "8": "Yipmound",
+    "9": "Crackleear",
+    "10": "Regalwing",
+    "11": "Dashprong",
+    "12": "Maskflick",
+    "13": "Rumblehide",
+    "14": "Slipwhisker",
+    "15": "Clingreed",
+    "16": "Blushbill",
+    "17": "Mailjaw",
+    "18": "Murkjaw",
+    "19": "Sawgrass Ghost",
+    "20": "Haypip",
+    "21": "Whistlerock",
+    "22": "Rutcrown",
+    "23": "Cragram",
+    "24": "Ridgemaul",
+    "25": "Snowrender",
+    "26": "Duneskip",
+    "27": "Sunsprint",
+    "28": "Scrubtusk",
+    "29": "Glowsting",
+    "30": "Mesashell",
+    "31": "The Beaded Ember",
+    "32": "Tundrabit",
+    "33": "Snowplume",
+    "34": "Farwing",
+    "35": "Wanderhorn",
+    "36": "Tuftshade",
+    "37": "Ironfleece"
   },
   "moves": {
     "0": "Basic Strike",
@@ -54,6 +80,10 @@
     "15": "Mend",
     "16": "Rally",
     "17": "Static Jolt",
-    "18": "Shard Gash"
+    "18": "Shard Gash",
+    "19": "Fang",
+    "20": "Roll",
+    "21": "Headbutt",
+    "22": "Whistle"
   }
 }

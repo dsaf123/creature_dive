@@ -13,7 +13,7 @@
   --hp-lo: #e8513d;
   --charge: #5aa7ff;
   --page: #141320;
-  font-family: "Pixelify Sans", "Courier New", monospace;
+  font-family: "Silkscreen", "Pixelify Sans", "Courier New", monospace;
 }
 
 * { box-sizing: border-box; }
@@ -70,7 +70,7 @@ button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparen
   overflow: hidden;
   background: #000;
   color: var(--ink);
-  font-family: "Pixelify Sans", "Courier New", monospace;
+  font-family: "Silkscreen", "Pixelify Sans", "Courier New", monospace;
   font-size: 16px;
   line-height: 1.15;
   image-rendering: pixelated;
@@ -168,10 +168,11 @@ kbd { background: #2a2766; border-radius: 3px; padding: 0 4px; color: #d6d3ff; f
 @keyframes blink { 50% { opacity: 0; } }
 
 .menu { list-style: none; margin: 0; padding: 0; }
-.menu li { position: relative; padding: 1px 0 1px 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.menu li { position: relative; display: flex; align-items: baseline; padding: 1px 0 1px 16px; white-space: nowrap; cursor: pointer; }
+.menu li .l { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .menu li.sel::before { content: ""; position: absolute; left: 2px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: 7px solid currentColor; }
 .menu li.off { opacity: .4; }
-.menu li .r { float: right; padding-left: 8px; opacity: .75; }
+.menu li .r { flex: 0 0 auto; padding-left: 6px; opacity: .75; }
 .menu.grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
 .scroll-hint { position: absolute; right: 8px; font-size: 12px; opacity: .6; }
 
@@ -210,3 +211,11 @@ kbd { background: #2a2766; border-radius: 3px; padding: 0 4px; color: #d6d3ff; f
 /* Keep page styles from leaking into the screen when it sits inside the website. */
 .screen .muted { color: inherit; opacity: .7; }
 .screen .small { font-size: 13px; }
+
+/* The wild creature's dex mark beside its name */
+.dexmark { display: inline-flex; align-items: center; margin-left: 6px; font-size: 12px; line-height: 1; vertical-align: 1px; }
+.dexmark.dm-caught { color: #fff; background: #3f8f4c; border-radius: 50%; width: 15px; height: 15px; justify-content: center; font-weight: 700; }
+.dexmark.dm-seen { color: #9aa4c8; }
+.dexmark.dm-new { color: #fff; background: #d0457a; border-radius: 3px; padding: 1px 4px; font-size: 10px; letter-spacing: .5px; animation: dexnew 1.2s ease-in-out infinite alternate; }
+@keyframes dexnew { from { filter: brightness(1); } to { filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { .dexmark.dm-new { animation: none; } }
