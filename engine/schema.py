@@ -46,6 +46,10 @@ class Reader:
     def has(self, key: str) -> bool:
         return key in self.raw
 
+    def value(self, key: str) -> object:
+        """The raw value at key, unchecked."""
+        return self._get(key)
+
     def _get(self, key: str) -> object:
         if key not in self.raw:
             raise self.error(f"{self.path}: missing key {key!r}")
