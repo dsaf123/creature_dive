@@ -8,7 +8,7 @@ owner's explicit approval.*
 prototype, because waiting for a block and then a dice round made play
 feel slow (about 5.5 s per random action, measured). The relay signs a
 receipt at once and posts its log head every hour, at start-up and at
-shutdown. k is 1 for receipts from 2026-11-28 01:00 UTC (a receipt's time
+shutdown. k is 1 for receipts from 2026-11-27 23:30 UTC (a receipt's time
 is the second it was signed, so the round a second later can't be out
 yet). Measured with live drand rounds: about 2 s per random action
 (0.2 to 3.2 s). That's the floor while drand makes a round every 3 s.*
