@@ -156,6 +156,10 @@ const sfx = {
 async function api(path, body) {
   const opts = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
   const r = await fetch(path, opts);
+  if (r.status === 401) {  // signed out (hosted server): go to the sign-in page and come back here
+    location.href = "/login?next=" + encodeURIComponent(location.pathname + location.search);
+    return new Promise(() => {});
+  }
   return r.json();
 }
 

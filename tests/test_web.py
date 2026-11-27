@@ -1,12 +1,14 @@
 """The handheld server: its API, its view, and that it plays through the real save path."""
 
 import base64
+import http.client
 import json
 import random
 import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pytest
 
@@ -15,7 +17,7 @@ from cli.savefile import Session
 from engine.actions import Search, UseMove
 from engine.legal import legal_actions
 from engine.state import state_hash
-from web.server import App, serve
+from web.server import COOKIE, App, serve, session_token
 from web.view import action_notes, battle_outcome, depth_band, view
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -467,33 +469,57 @@ def test_wild_dex_status_marks_new_seen_and_caught(app, config):
     assert {"new", "seen", "caught"} <= set(statuses)
 
 
-def test_a_password_gates_every_request_but_the_health_check(app):
+def test_a_password_gates_every_request_but_the_health_check_and_sign_in(app):
     server = serve(app, "127.0.0.1", 0, password="hunter22")
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    base = f"http://127.0.0.1:{server.server_address[1]}"
+    port = server.server_address[1]
 
-    def get(path, password=None, user="me"):
-        req = urllib.request.Request(base + path)
-        if password is not None:
-            token = base64.b64encode(f"{user}:{password}".encode()).decode()
-            req.add_header("Authorization", f"Basic {token}")
-        try:
-            with urllib.request.urlopen(req) as r:
-                return r.status
-        except urllib.error.HTTPError as e:
-            return e.code
+    def req(method, path, headers=None, body=None):
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        c.request(method, path, body=body, headers=headers or {})
+        r = c.getresponse()
+        data = r.read()
+        c.close()
+        return r.status, dict(r.getheaders()), data
+
+    def basic(password, user="me"):
+        return {"Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()}
+
+    def login(password, next_="/handheld.html?a=1&b=2"):
+        form = urlencode({"password": password, "next": next_})
+        return req("POST", "/login", {"Content-Type": "application/x-www-form-urlencoded"}, form)
 
     try:
-        assert get("/healthz") == 200
-        assert get("/") == 401
-        assert get("/api/view") == 401
-        assert get("/api/view", "wrong") == 401
-        assert get("/api/view", "hunter22") == 200
-        assert get("/", "hunter22", user="") == 200
-        post = urllib.request.Request(base + "/api/verify", data=b"{}", method="POST")
-        with pytest.raises(urllib.error.HTTPError) as e:
-            urllib.request.urlopen(post)
-        assert e.value.code == 401
+        assert req("GET", "/healthz")[0] == 200
+        # Signed out: pages go to the sign-in page and remember where they were; the rest is refused.
+        status, headers, _ = req("GET", "/handheld.html?a=1&b=2")
+        assert status == 303 and headers["Location"] == "/login?next=/handheld.html%3Fa%3D1%26b%3D2"
+        status, _, page = req("GET", "/login?next=/handheld.html")
+        assert status == 200 and b'name="password"' in page and b'value="/handheld.html"' in page
+        status, _, data = req("GET", "/api/view")
+        assert status == 401 and json.loads(data)["login"] is True
+        assert req("POST", "/api/verify", body=b"{}")[0] == 401
+        assert req("GET", "/app.js")[0] == 401
+        # A wrong password is refused, and sets no cookie.
+        status, headers, page = login("wrong")
+        assert status == 401 and "Set-Cookie" not in headers and b"not the password" in page
+        # The right one sets the session cookie and goes back.
+        status, headers, _ = login("hunter22")
+        assert status == 303 and headers["Location"] == "/handheld.html?a=1&b=2"
+        cookie = headers["Set-Cookie"]
+        assert cookie.startswith(f"{COOKIE}={session_token('hunter22')};") and "HttpOnly" in cookie
+        assert "Secure" not in cookie  # plain http here; behind https it's Secure
+        jar = {"Cookie": f"{COOKIE}={session_token('hunter22')}"}
+        assert req("GET", "/api/view", jar)[0] == 200
+        assert req("GET", "/handheld.html", jar)[0] == 200
+        assert req("GET", "/api/view", {"Cookie": f"{COOKIE}={session_token('other')}"})[0] == 401
+        # Only same-site paths are returned to.
+        assert login("hunter22", "https://elsewhere.example/")[1]["Location"] == "/"
+        assert login("hunter22", "//elsewhere.example/")[1]["Location"] == "/"
+        # Basic auth still works, for scripts.
+        assert req("GET", "/api/view", basic("hunter22"))[0] == 200
+        assert req("GET", "/", basic("hunter22", user=""))[0] == 200
+        assert req("GET", "/api/view", basic("wrong"))[0] == 401
     finally:
         server.shutdown()
         server.server_close()

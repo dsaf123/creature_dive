@@ -18,19 +18,24 @@ log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
 
 With a password set (python -m web --password-env NAME), every request but
-GET /healthz needs HTTP basic auth with that password; the user name is ignored.
+GET /healthz and the sign-in page needs a session cookie (from POST /login) or
+HTTP basic auth with that password (any user name). Pages without either are
+sent to /login; API calls get 401 and the page goes there itself.
 """
 
 import base64
 import hmac
 import json
 import mimetypes
+import sys
 import threading
+import time
 from dataclasses import replace
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs
+from http.cookies import CookieError, SimpleCookie
+from urllib.parse import parse_qs, quote
 
 from cli.render import Labels, describe_change
 from cli.savefile import Session
@@ -48,6 +53,30 @@ from .view import action_notes, battle_outcome, view
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 ASSETS = HERE.parent / "skin" / "assets"
+COOKIE = "cd_session"
+SESSION_DAYS = 365
+LOGIN_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature Dive · sign in</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #15132a;
+         color: #e8e6ff; font: 16px/1.4 system-ui, sans-serif; }
+  form { width: min(320px, calc(100vw - 32px)); display: grid; gap: 12px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  input, button { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid #4a4680; }
+  input { background: #221f40; color: inherit; }
+  button { background: #e0457b; color: #fff; border: 0; font-weight: 600; }
+  .bad { color: #ff8fa3; margin: 0; }
+</style></head>
+<body><form method="post" action="/login">
+  <h1>Creature Dive</h1>
+  <input type="hidden" name="next" value="{next}">
+  <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required>
+  {error}
+  <button type="submit">Sign in</button>
+</form></body></html>
+"""
 
 
 class ApiError(Exception):
@@ -222,19 +251,78 @@ def _authorized(header: str | None, password: str) -> bool:
     return hmac.compare_digest(given.encode(), password.encode())
 
 
+def session_token(password: str) -> str:
+    """The session cookie's value: it changes whenever the password does."""
+    return hmac.new(password.encode(), b"creature_dive session v1", "sha256").hexdigest()
+
+
+def _local_path(target: str) -> str:
+    """A same-site path to return to after signing in; anything else goes home."""
+    if not target.startswith("/") or target.startswith("//") or "\\" in target:
+        return "/"
+    return target
+
+
+def _html_escape(text: str) -> str:
+    return text.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 def make_handler(app: App, quiet: bool = True, password: str | None = None):
+    token = session_token(password) if password is not None else None
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "creature_dive"
 
-        def _gate(self) -> bool:
-            """True when the request may go on; otherwise it has been answered."""
+        def _signed_in(self) -> bool:
             if password is None or _authorized(self.headers.get("Authorization"), password):
                 return True
-            self.send_response(HTTPStatus.UNAUTHORIZED)
-            self.send_header("WWW-Authenticate", 'Basic realm="creature_dive", charset="UTF-8"')
+            try:
+                jar = SimpleCookie(self.headers.get("Cookie") or "")
+            except CookieError:
+                return False
+            given = jar[COOKIE].value if COOKIE in jar else ""
+            return hmac.compare_digest(given.encode(), token.encode())
+
+        def _gate(self, path: str) -> bool:
+            """True when the request may go on; otherwise it has been answered."""
+            if self._signed_in():
+                return True
+            if path.startswith("/api/"):
+                self._json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Sign in first.", "login": True})
+            elif self.command == "GET" and (path == "/" or path.endswith(".html")):
+                self._redirect("/login?next=" + quote(self.path, safe="/"))
+            else:
+                self._send(HTTPStatus.UNAUTHORIZED, b"sign in first", "text/plain")
+            return False
+
+        def _redirect(self, to: str, cookie: str | None = None) -> None:
+            self.send_response(HTTPStatus.SEE_OTHER)
+            self.send_header("Location", to)
+            if cookie:
+                self.send_header("Set-Cookie", cookie)
             self.send_header("Content-Length", "0")
             self.end_headers()
-            return False
+
+        def _login_page(self, target: str, error: str = "", status: int = 200) -> None:
+            bad = f'<p class="bad">{error}</p>' if error else ""
+            page = LOGIN_PAGE.replace("{next}", _html_escape(_local_path(target))).replace("{error}", bad)
+            self._send(status, page.encode(), "text/html; charset=utf-8")
+
+        def _login(self) -> None:
+            length = int(self.headers.get("Content-Length") or 0)
+            form = {k: v[-1] for k, v in parse_qs(self.rfile.read(min(length, 4096)).decode(errors="replace")).items()}
+            target = _local_path(form.get("next", "/"))
+            if password is None:
+                self._redirect(target)
+                return
+            if not hmac.compare_digest(form.get("password", "").encode(), password.encode()):
+                time.sleep(1)  # slows guessing
+                print(f"sign-in refused from {self.headers.get('Fly-Client-IP') or self.client_address[0]}", file=sys.stderr)
+                self._login_page(target, "That's not the password.", HTTPStatus.UNAUTHORIZED)
+                return
+            secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+            cookie = f"{COOKIE}={token}; Path=/; Max-Age={SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax{secure}"
+            self._redirect(target, cookie)
 
         def log_message(self, fmt, *args):
             if not quiet:
@@ -256,7 +344,10 @@ def make_handler(app: App, quiet: bool = True, password: str | None = None):
             if path == "/healthz":
                 self._send(200, b"ok", "text/plain")
                 return
-            if not self._gate():
+            if path == "/login":
+                self._login_page(parse_qs(qs).get("next", ["/"])[-1])
+                return
+            if not self._gate(path):
                 return
             if path.startswith("/api/"):
                 query = {k: v[-1] for k, v in parse_qs(qs).items()}
@@ -273,9 +364,12 @@ def make_handler(app: App, quiet: bool = True, password: str | None = None):
             self._send(200, f.read_bytes(), kind)
 
         def do_POST(self):
-            if not self._gate():
-                return
             path = self.path.split("?", 1)[0]
+            if path == "/login":
+                self._login()
+                return
+            if not self._gate(path):
+                return
             length = int(self.headers.get("Content-Length") or 0)
             try:
                 body = json.loads(self.rfile.read(length) or b"null")

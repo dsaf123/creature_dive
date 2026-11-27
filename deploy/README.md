@@ -8,9 +8,10 @@ extra flags (see the `Dockerfile`):
 - `--archive-stale` handles a ruleset change. If the save was made with
   another ruleset, it's moved aside as `player-ruleset-<hash>.json`, the same
   way saves are archived locally, and a new save starts.
-- `--password-env CD_PASSWORD` asks for a password on every page (HTTP basic
-  auth over HTTPS; any user name works). `/healthz` stays open for Fly's
-  health check.
+- `--password-env CD_PASSWORD` puts the game behind a sign-in page. Signing
+  in sets a cookie for a year (HttpOnly, Secure over HTTPS), and changing the
+  password signs everyone out. Scripts can use HTTP basic auth instead, with
+  any user name. `/healthz` stays open for Fly's health check.
 
 Every push to `main` runs the tests on GitHub and, if they pass, deploys
 (`.github/workflows/deploy.yml`).
@@ -50,7 +51,8 @@ fly deploy --app creature-dive
 
 The game is then at https://creature-dive.fly.dev/ and the handheld at
 https://creature-dive.fly.dev/handheld.html. On a phone, Share → Add to Home
-Screen gives it an icon.
+Screen gives it an icon. The Home Screen app keeps its own cookies, so you
+sign in once more there.
 
 ## Moving a save
 
