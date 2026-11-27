@@ -8,6 +8,9 @@
     python -m web --dice public        # public dice: every random action is timestamped
                                        # on the test network first (config/ledger.json,
                                        # the relay key in $RELAY_KEY); costs at /costs
+    python -m web --auth github --owner github:1638422
+                                       # many accounts, signed in with GitHub
+                                       # ($GITHUB_CLIENT_ID, $GITHUB_CLIENT_SECRET)
 
 Controls: arrow keys move, Z or Enter is A, X or Backspace is B, and
 Shift is Select (sound on or off). The save is the same action log as the
@@ -51,21 +54,79 @@ def main(argv=None) -> None:
         "--archive-stale", action="store_true",
         help="if the save was made with another ruleset, move it to <account>-ruleset-<hash>.json and start afresh",
     )
+    ap.add_argument("--auth", choices=("none", "password", "github"),
+                    help="who can play: anyone who reaches it (local), one password, or anyone who signs in "
+                         "with GitHub, each with their own account (default: password with --password-env, else none)")
+    ap.add_argument("--accounts-dir", type=Path,
+                    help="with --auth github: where each account's save, and the account list, live (default saves)")
+    ap.add_argument("--public-url", help="the server's public address, for sign-in links (e.g. https://creature-dive.fly.dev)")
+    ap.add_argument("--owner", action="append", default=[], metavar="IDENTITY",
+                    help="with --auth github: this sign-in (e.g. github:1638422) plays --account's existing save, "
+                         "and has no daily limit")
     args = ap.parse_args(argv)
 
     config = parse_config(args.config.read_text())
     labels = Labels.load(args.labels)
+    auth = args.auth or ("password" if args.password_env else "none")
     password = None
-    if args.password_env:
+    if auth == "password":
+        if not args.password_env:
+            raise SystemExit("--auth password needs --password-env NAME.")
         password = os.environ.get(args.password_env)
         if not password:
             raise SystemExit(f"--password-env {args.password_env}: that environment variable is empty or unset.")
-    public, costs = None, None
+    public, costs, settings = None, None, {}
     if args.dice == "public":
-        public, costs = _public_dice(args)
+        public, costs, settings = _public_dice(args)
     suffix = "-public" if public else ""
-    path = args.save or ROOT / "saves" / f"{args.account}{suffix}.json"
-    if path.exists() and args.archive_stale:
+
+    def open_game(account_id: str, path: Path) -> App:
+        return App(open_session(config, path, account_id, public, args.archive_stale), labels, costs)
+
+    oauth = None
+    if auth == "github":
+        from .accounts import AccountStore, load_secret
+        from .oauth import OAuthError, from_env
+        from .server import Games, OAuthSignIn
+
+        try:
+            provider = from_env("github")
+        except OAuthError as e:
+            raise SystemExit(f"--auth github: {e}. Set $GITHUB_CLIENT_ID and $GITHUB_CLIENT_SECRET.") from None
+        folder = args.accounts_dir or ROOT / "saves"
+        store = AccountStore(folder / "accounts.json", claims={who: args.account for who in args.owner})
+        secret = load_secret(folder / "session-secret")
+
+        def opener(account_id: str) -> App:
+            path = args.save if (account_id == args.account and args.save) else folder / f"{account_id}{suffix}.json"
+            return open_game(account_id, path)
+
+        limit = settings.get("daily_timestamps_per_account")
+        games = Games(opener, costs=costs, store=store, daily_limit=limit, exempt=(args.account,))
+        oauth = OAuthSignIn(provider, store, secret, args.public_url)
+        print(f"Sign in with GitHub: {store.count()} accounts; saves in {folder}"
+              + (f"; {limit} timestamps a day each" if limit and public else ""))
+        target = games
+    else:
+        target = open_game(args.account, args.save or ROOT / "saves" / f"{args.account}{suffix}.json")
+
+    server = serve(target, args.host, args.port, quiet=not args.verbose, password=password, oauth=oauth)
+    url = f"http://{args.host}:{server.server_address[1]}/"
+    print(f"Playing at {url}  (Ctrl+C to stop; the game saves after every action)")
+    if args.open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print()
+    finally:
+        server.server_close()
+
+
+def open_session(config, path: Path, account_id: str, public=None, archive_stale: bool = False) -> Session:
+    """Load the save at `path`, or start one. With archive_stale, a save made
+    with another ruleset is moved to <stem>-ruleset-<hash>.json first."""
+    if path.exists() and archive_stale:
         old = json.loads(path.read_text()).get("ruleset_hash")
         if old != config.ruleset_hash:
             moved = path.with_name(f"{path.stem}-ruleset-{str(old)[:8]}.json")
@@ -85,21 +146,10 @@ def main(argv=None) -> None:
                 "has changed since. Play another --account, or move that save aside."
             ) from None
         print(f"Loaded and replayed {len(session.log)} actions from {path}.")
-    else:
-        session = Session.new(config, path, args.account, public)
-        print(f"New save for account {args.account!r} at {path}.")
-
-    server = serve(App(session, labels, costs), args.host, args.port, quiet=not args.verbose, password=password)
-    url = f"http://{args.host}:{server.server_address[1]}/"
-    print(f"Playing at {url}  (Ctrl+C to stop; the game saves after every action)")
-    if args.open:
-        webbrowser.open(url)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        print()
-    finally:
-        server.server_close()
+        return session
+    session = Session.new(config, path, account_id, public)
+    print(f"New save for account {account_id!r} at {path}.")
+    return session
 
 
 def _public_dice(args):
@@ -135,7 +185,7 @@ def _public_dice(args):
         out["relay"]["address_url"] = f"{chain.explorer}/address/{relay.poster.address}"
         return out
 
-    return PublicDice(relay, dice, settings["k_seconds"]), report
+    return PublicDice(relay, dice, settings["k_seconds"]), report, settings
 
 
 if __name__ == "__main__":

@@ -50,6 +50,7 @@
   pre { background: #0f0d20; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 0;
         overflow: auto; max-height: 70vh; font: 12.5px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }
   .empty { color: var(--dim); }
+  .signout { background: none; border: 1px solid var(--line); color: inherit; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
 </style></head>
 <body><main>
   <a class="back" href="handheld.html">← Back to the game</a>
@@ -79,13 +80,25 @@ function mon(c, extra = "") {
     <span>Lv ${c.level}${c.fighter ? ' · <span class="tag">fighter</span>' : ""}${extra}</span></div>`;
 }
 
+function signedIn(a) {
+  const ids = a.identity ? a.identity.identities : [];
+  let h = "";
+  if (ids.length) h += `<p>Signed in with ${ids.map((i) => `${esc(i.provider === "github" ? "GitHub" : i.provider)}
+      as <b>${esc(i.login)}</b>${i.name && i.name !== i.login ? ` (${esc(i.name)})` : ""}`).join(", ")}.
+      Only your user name and display name are kept: no email, no access to your GitHub account.</p>`;
+  if (a.daily_limit != null && a.dice === "public")
+    h += `<p>Today: ${a.used_today} of ${a.daily_limit} timestamps (they reset at midnight UTC).</p>`;
+  if (ids.length) h += `<form method="post" action="/logout" style="margin:6px 0 0"><button type="submit" class="signout">Sign out</button></form>`;
+  return h;
+}
+
 function friendly(a) {
   const t = a.trainer;
   const pub = a.dice === "public";
   let h = `<div class="card"><b style="font-size:18px">${esc(a.account)}</b>
       <span class="badge ${pub ? "public" : ""}">${pub ? "public dice" : "mock dice"}</span>
       <p>${a.actions} actions · ${a.random_actions} random${pub ? ` · ${a.timestamps_total} timestamped in ${a.postings} postings` : ""}
-      ${a.started ? ` · started ${esc(when(a.started))}` : ""}</p></div>`;
+      ${a.started ? ` · started ${esc(when(a.started))}` : ""}</p>${signedIn(a)}</div>`;
 
   h += `<h2>What you own</h2>`;
   h += a.bank.length ? `<div class="mons">${a.bank.map((c) => mon(c)).join("")}</div>` : `<p class="empty">No creatures yet.</p>`;

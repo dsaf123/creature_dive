@@ -30,6 +30,7 @@ import base64
 import hmac
 import json
 import mimetypes
+import secrets
 import sys
 import threading
 import time
@@ -38,18 +39,20 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from http.cookies import CookieError, SimpleCookie
-from urllib.parse import parse_qs, quote
+from urllib.parse import parse_qs, quote, unquote
 
 from cli.render import Labels, describe_change
 from cli.savefile import Session
 from engine.actions import PrepareMoves, SetParty
 from engine.errors import EngineError
 from engine.legal import legal_actions
+from engine.rules import is_random
 
 from engine.state import state_hash
 from sim.turnaround import home_chance, trip_start, turnaround
 
 from . import account, tools
+from .accounts import sign, unsign
 from .estimates import Estimates
 from .view import action_notes, battle_outcome, view
 
@@ -104,6 +107,9 @@ class App:
         self.lock = threading.Lock()
         self.history = tools.History.from_log(session.config, session.seed, session.log, session.dice, session.rounds())
         self.estimates = Estimates()
+        self.daily_limit: int | None = None  # timestamps a day, for open sign-up
+        self.identity: dict | None = None  # who signed in, on a multi-account server
+        self.clock = time.time
 
     def view(self) -> dict:
         s, c, lb = self.session, self.session.config, self.labels
@@ -174,7 +180,16 @@ class App:
         relay = status() if status else None
         if relay:
             relay["address_url"] = f"{account.EXPLORERS.get(relay['network'], '')}/address/{relay['address']}"
-        return account.account(self.labels, self.session, self.history, relay)
+        out = account.account(self.labels, self.session, self.history, relay)
+        out["identity"] = self.identity
+        out["daily_limit"] = self.daily_limit
+        out["used_today"] = self.used_today()
+        return out
+
+    def used_today(self) -> int:
+        """Timestamps since midnight UTC."""
+        day = int(self.clock()) // 86400 * 86400
+        return sum(1 for st in self.session.stamps.get("stamps", []) if st["time"] >= day)
 
     def cost_report(self) -> dict:
         if self.costs is None:
@@ -190,6 +205,10 @@ class App:
             raise ApiError(409, "the game moved on; refresh")
         before = s.state
         action = action_for(body)
+        if self.daily_limit is not None and s.public and is_random(s.state, action):
+            if self.used_today() >= self.daily_limit:
+                raise ApiError(429, f"That's today's {self.daily_limit} timestamps for this account. "
+                                    "They reset at midnight UTC.")
         try:
             s.play(action)
         except EngineError as e:
@@ -286,46 +305,132 @@ def _html_escape(text: str) -> str:
     return text.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def make_handler(app: App, quiet: bool = True, password: str | None = None):
+class Games:
+    """Every account's game, opened on first use. A single-player server is
+    a Games with one account and no sign-in."""
+
+    def __init__(self, opener, default: str | None = None, costs=None, store=None,
+                 daily_limit: int | None = None, exempt: tuple = ()):
+        self.opener = opener  # account id -> App
+        self.default = default
+        self.costs = costs
+        self.store = store
+        self.daily_limit = daily_limit
+        self.exempt = set(exempt)
+        self.apps: dict[str, App] = {}
+        self.lock = threading.Lock()
+
+    @classmethod
+    def single(cls, app: App, account_id: str = "player") -> "Games":
+        return cls(lambda _id: app, default=account_id, costs=app.costs)
+
+    def get(self, account_id: str) -> App:
+        with self.lock:
+            app = self.apps.get(account_id)
+            if app is None:
+                app = self.opener(account_id)
+                if account_id not in self.exempt and self.store is not None:
+                    app.daily_limit = self.daily_limit
+                self.apps[account_id] = app
+        if self.store is not None:
+            acct = self.store.get(account_id) or {}
+            app.identity = {"identities": list(acct.get("identities", {}).values()), "created": acct.get("created")}
+        return app
+
+    def cost_report(self) -> dict:
+        if self.costs is None:
+            return {"ok": True, "enabled": False}
+        out = {"ok": True, "enabled": True, **self.costs()}
+        if self.store is not None:
+            out["accounts"] = self.store.count()
+        return out
+
+
+class OAuthSignIn:
+    """Sign-in through a provider (web.oauth), for a multi-account server."""
+
+    def __init__(self, provider, store, secret: bytes, public_url: str | None = None):
+        self.provider = provider
+        self.store = store
+        self.secret = secret
+        self.public_url = public_url.rstrip("/") if public_url else None
+
+    def redirect_uri(self, headers) -> str:
+        base = self.public_url
+        if base is None:  # local: trust the browser's own address
+            proto = headers.get("X-Forwarded-Proto") or "http"
+            base = f"{proto}://{headers.get('Host')}"
+        return f"{base}/auth/{self.provider.name}/callback"
+
+
+OAUTH_COOKIE = "cd_oauth"
+OAUTH_PAGE = LOGIN_PAGE.split("<body>")[0] + """<body><form method="get" action="/auth/{provider}">
+  <h1>Creature Dive</h1>
+  <input type="hidden" name="next" value="{next}">
+  <p style="margin:0;color:#a29fcc">Sign in to play. A new account is made the first time you sign in.</p>
+  {error}
+  <button type="submit">Sign in with {label}</button>
+</form></body></html>
+"""
+
+
+def make_handler(games: Games, quiet: bool = True, password: str | None = None, oauth: OAuthSignIn | None = None):
     token = session_token(password) if password is not None else None
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "creature_dive"
 
-        def _signed_in(self) -> bool:
-            if password is None or _authorized(self.headers.get("Authorization"), password):
-                return True
+        def _cookie(self, name: str) -> str:
             try:
                 jar = SimpleCookie(self.headers.get("Cookie") or "")
             except CookieError:
-                return False
-            given = jar[COOKIE].value if COOKIE in jar else ""
-            return hmac.compare_digest(given.encode(), token.encode())
+                return ""
+            return jar[name].value if name in jar else ""
 
-        def _gate(self, path: str) -> bool:
-            """True when the request may go on; otherwise it has been answered."""
-            if self._signed_in():
-                return True
+        def _account(self) -> str | None:
+            """The signed-in account's id, or None."""
+            if oauth is not None:
+                account_id = unsign(oauth.secret, self._cookie(COOKIE))
+                return account_id if account_id and oauth.store.get(account_id) else None
+            if password is None or _authorized(self.headers.get("Authorization"), password):
+                return games.default
+            return games.default if hmac.compare_digest(self._cookie(COOKIE).encode(), token.encode()) else None
+
+        def _gate(self, path: str) -> App | None:
+            """The signed-in account's game; otherwise None, and the request has been answered."""
+            account_id = self._account()
+            if account_id is not None:
+                return games.get(account_id)
             if path.startswith("/api/"):
                 self._json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Sign in first.", "login": True})
             elif self.command == "GET" and (path == "/" or path.endswith(".html")):
                 self._redirect("/login?next=" + quote(self.path, safe="/"))
             else:
                 self._send(HTTPStatus.UNAUTHORIZED, b"sign in first", "text/plain")
-            return False
+            return None
 
-        def _redirect(self, to: str, cookie: str | None = None) -> None:
+        def _secure(self) -> str:
+            return "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
+
+        def _redirect(self, to: str, *cookies: str) -> None:
             self.send_response(HTTPStatus.SEE_OTHER)
             self.send_header("Location", to)
-            if cookie:
+            for cookie in cookies:
                 self.send_header("Set-Cookie", cookie)
             self.send_header("Content-Length", "0")
             self.end_headers()
 
         def _login_page(self, target: str, error: str = "", status: int = 200) -> None:
-            bad = f'<p class="bad">{error}</p>' if error else ""
-            page = LOGIN_PAGE.replace("{next}", _html_escape(_local_path(target))).replace("{error}", bad)
+            bad = f'<p class="bad">{_html_escape(error)}</p>' if error else ""
+            if oauth is not None:
+                page = (OAUTH_PAGE.replace("{provider}", oauth.provider.name).replace("{label}", oauth.provider.label)
+                        .replace("{next}", _html_escape(_local_path(target))).replace("{error}", bad))
+            else:
+                page = LOGIN_PAGE.replace("{next}", _html_escape(_local_path(target))).replace("{error}", bad)
             self._send(status, page.encode(), "text/html; charset=utf-8")
+
+        def _session_cookie(self, value: str) -> str:
+            return f"{COOKIE}={value}; Path=/; Max-Age={SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax{self._secure()}"
 
         def _login(self) -> None:
             length = int(self.headers.get("Content-Length") or 0)
@@ -339,9 +444,36 @@ def make_handler(app: App, quiet: bool = True, password: str | None = None):
                 print(f"sign-in refused from {self.headers.get('Fly-Client-IP') or self.client_address[0]}", file=sys.stderr)
                 self._login_page(target, "That's not the password.", HTTPStatus.UNAUTHORIZED)
                 return
-            secure = "; Secure" if self.headers.get("X-Forwarded-Proto") == "https" else ""
-            cookie = f"{COOKIE}={token}; Path=/; Max-Age={SESSION_DAYS * 86400}; HttpOnly; SameSite=Lax{secure}"
-            self._redirect(target, cookie)
+            self._redirect(target, self._session_cookie(token))
+
+        def _oauth_start(self, qs: str) -> None:
+            target = _local_path(parse_qs(qs).get("next", ["/"])[-1])
+            state = secrets.token_urlsafe(24)
+            signed = sign(oauth.secret, f"{state}|{quote(target, safe='')}", "oauth")
+            cookie = f"{OAUTH_COOKIE}={signed}; Path=/auth; Max-Age=600; HttpOnly; SameSite=Lax{self._secure()}"
+            self._redirect(oauth.provider.authorize_url(oauth.redirect_uri(self.headers), state), cookie)
+
+        def _oauth_finish(self, qs: str) -> None:
+            q = {k: v[-1] for k, v in parse_qs(qs).items()}
+            kept = unsign(oauth.secret, self._cookie(OAUTH_COOKIE), "oauth") or ""
+            state, _, target = kept.partition("|")
+            target = _local_path(unquote(target)) if target else "/"
+            if not state or not hmac.compare_digest(q.get("state", "").encode(), state.encode()):
+                self._login_page(target, "That sign-in link expired. Try again.", HTTPStatus.BAD_REQUEST)
+                return
+            if "code" not in q:
+                self._login_page(target, "Sign-in was cancelled.", HTTPStatus.BAD_REQUEST)
+                return
+            try:
+                access = oauth.provider.exchange(q["code"], oauth.redirect_uri(self.headers))
+                who = oauth.provider.profile(access)
+            except Exception as e:  # the provider said no, or couldn't be reached
+                print(f"sign-in with {oauth.provider.name} failed: {e}", file=sys.stderr)
+                self._login_page(target, f"{oauth.provider.label} sign-in didn't work. Try again.", HTTPStatus.BAD_GATEWAY)
+                return
+            acct = oauth.store.sign_in(oauth.provider.name, who["id"], who["login"], who["name"])
+            clear = f"{OAUTH_COOKIE}=; Path=/auth; Max-Age=0; HttpOnly; SameSite=Lax{self._secure()}"
+            self._redirect(target, self._session_cookie(sign(oauth.secret, acct["id"])), clear)
 
         def log_message(self, fmt, *args):
             if not quiet:
@@ -366,16 +498,23 @@ def make_handler(app: App, quiet: bool = True, password: str | None = None):
             if path == "/login":
                 self._login_page(parse_qs(qs).get("next", ["/"])[-1])
                 return
+            if oauth is not None and path == f"/auth/{oauth.provider.name}":
+                self._oauth_start(qs)
+                return
+            if oauth is not None and path == f"/auth/{oauth.provider.name}/callback":
+                self._oauth_finish(qs)
+                return
             if path == "/costs":  # the cost record is public, like a hosting bill
                 self._send(200, (STATIC / "costs.html").read_bytes(), "text/html; charset=utf-8")
                 return
             if path == "/api/costs":
                 try:
-                    self._json(200, app.cost_report())
+                    self._json(200, games.cost_report())
                 except Exception as e:  # a bad record line mustn't take the page down
                     self._json(500, {"ok": False, "error": str(e)})
                 return
-            if not self._gate(path):
+            app = self._gate(path)
+            if app is None:
                 return
             if path == "/api/account/file":
                 query = {k: v[-1] for k, v in parse_qs(qs).items()}
@@ -413,7 +552,11 @@ def make_handler(app: App, quiet: bool = True, password: str | None = None):
             if path == "/login":
                 self._login()
                 return
-            if not self._gate(path):
+            if path == "/logout":
+                self._redirect("/login", f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{self._secure()}")
+                return
+            app = self._gate(path)
+            if app is None:
                 return
             length = int(self.headers.get("Content-Length") or 0)
             try:
@@ -426,7 +569,9 @@ def make_handler(app: App, quiet: bool = True, password: str | None = None):
     return Handler
 
 
-def serve(app: App, host: str, port: int, quiet: bool = True, password: str | None = None) -> ThreadingHTTPServer:
+def serve(app: "App | Games", host: str, port: int, quiet: bool = True, password: str | None = None,
+          oauth: OAuthSignIn | None = None) -> ThreadingHTTPServer:
     if password is not None and not password:
         raise ValueError("the password is empty")
-    return ThreadingHTTPServer((host, port), make_handler(app, quiet, password))
+    games = app if isinstance(app, Games) else Games.single(app)
+    return ThreadingHTTPServer((host, port), make_handler(games, quiet, password, oauth))

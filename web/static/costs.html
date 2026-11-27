@@ -52,7 +52,7 @@ function render(r) {
   }
   const relay = r.relay;
   let html = `<p>Relay <a class="mono" href="${esc(relay.address_url)}">${esc(relay.address.slice(0, 10))}…</a>
-    on ${esc(relay.network)}, posting mode <b>${esc(relay.mode)}</b>${relay.error ? ` · <span style="color:var(--accent)">last error: ${esc(relay.error)}</span>` : ""}</p>`;
+    on ${esc(relay.network)}, posting mode <b>${esc(relay.mode)}</b>${r.accounts != null ? ` · ${r.accounts} account${r.accounts === 1 ? "" : "s"}` : ""}${relay.error ? ` · <span style="color:var(--accent)">last error: ${esc(relay.error)}</span>` : ""}</p>`;
   if (!r.postings) {
     $("out").innerHTML = html + `<div class="empty">No postings yet. Play a random action and the first one appears here.</div>`;
     return;
