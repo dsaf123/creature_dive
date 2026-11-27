@@ -1,10 +1,19 @@
 {
-  "note": "Test-network timestamps (ledger/). Not part of the ruleset hash: these settings decide how random actions are timestamped, not the game's rules. Every value here is a placeholder. mode is block (the decided rule), interval, or receipts (option C, an experiment). k_seconds is the margin between a timestamp and its dice round. hosting_usd_micro_per_month is the Fly.io bill estimate shown on /costs. daily_timestamps_per_account caps how many random actions one signed-in account can take a day (UTC) when anyone can sign up; the owner's account has no cap.",
+  "note": "Test-network timestamps (ledger/). Not part of the ruleset hash: these settings decide how random actions are timestamped, not the game's rules. Every value here is a placeholder. mode is block (the decided rule), interval, or receipts (option C, an experiment). k_schedule sets k, the margin in seconds between a timestamp and its dice round: each stamp uses the k for its own time. To change k, add an entry from a future time and never edit past entries, or older saves stop checking. hosting_usd_micro_per_month is the Fly.io bill estimate shown on /costs. daily_timestamps_per_account caps how many random actions one signed-in account can take a day (UTC) when anyone can sign up; the owner's account has no cap.",
   "network": "base-sepolia",
   "mode": "block",
   "interval_seconds": 12,
   "receipt_window_seconds": 3600,
-  "k_seconds": 3,
+  "k_schedule": [
+    {
+      "from": 0,
+      "k": 3
+    },
+    {
+      "from": 1795824000,
+      "k": 2
+    }
+  ],
   "hosting_usd_micro_per_month": 3600000,
   "daily_timestamps_per_account": 300
 }

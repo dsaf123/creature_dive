@@ -592,7 +592,10 @@
   renderLog();
   try { $("soundBtn").classList.toggle("off", localStorage.getItem("cd-sound") === "0"); } catch (e) {}
 
+  $("waitBtn")?.addEventListener("click", () => window.game?.setHideWait(!window.game.hideWait));
+
   window.gameHooks = {
+    hideWait(on) { $("waitBtn")?.classList.toggle("off", !on); },
     turnaround() { if (P.view) drawRail(P.view); },
     view(v) {
       // A shorter log than the last line we wrote means another save (a new game): start a fresh log.

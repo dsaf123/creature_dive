@@ -209,6 +209,8 @@ class App:
             if self.used_today() >= self.daily_limit:
                 raise ApiError(429, f"That's today's {self.daily_limit} timestamps for this account. "
                                     "They reset at midnight UTC.")
+        timed = s.public is not None and is_random(s.state, action)
+        started = time.time()
         try:
             s.play(action)
         except EngineError as e:
@@ -219,7 +221,25 @@ class App:
         notes = action_notes(s.config, self.labels, before, s.state, action)
         notes += describe_change(s.config, self.labels, before, s.state)
         outcome = battle_outcome(before, s.state)
-        return {"ok": True, "notes": notes, "outcome": outcome, "view": self.view()}
+        out = {"ok": True, "notes": notes, "outcome": outcome, "view": self.view()}
+        if timed:
+            out["timing"] = self._timing(started, time.time())
+        return out
+
+    def _timing(self, started: float, finished: float) -> dict:
+        """Where a random action's wait went: getting the timestamp, then the
+        dice round it was given (k seconds after the posting, rounded up to
+        drand's next round)."""
+        stamp = self.session.stamps["stamps"][-1]
+        last = getattr(self.session.public.timing, "last", None) or {"posted": finished}
+        return {
+            "total_ms": int((finished - started) * 1000),
+            "posting_ms": int((last["posted"] - started) * 1000),
+            "dice_ms": int((finished - last["posted"]) * 1000),
+            "k": stamp["k"],
+            "dice_round": stamp["dice_round"],
+            "mode": stamp["mode"],
+        }
 
     def act(self, body: dict) -> dict:
         def pick(b):

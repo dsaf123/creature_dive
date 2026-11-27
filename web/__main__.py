@@ -185,7 +185,7 @@ def _public_dice(args):
         out["relay"]["address_url"] = f"{chain.explorer}/address/{relay.poster.address}"
         return out
 
-    return PublicDice(relay, dice, settings["k_seconds"]), report, settings
+    return PublicDice(relay, dice, settings["k_schedule"]), report, settings
 
 
 if __name__ == "__main__":

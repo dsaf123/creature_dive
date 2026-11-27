@@ -138,6 +138,13 @@ kbd { background: #2a2766; border-radius: 3px; padding: 0 4px; color: #d6d3ff; f
 @keyframes lunge-r { 40% { translate: 24px -8px; } }
 .lunge-l { animation: lunge-l .3s ease-out 1; }
 @keyframes lunge-l { 40% { translate: -20px 6px; } }
+/* While a random action's timestamp and dice arrive (when the wait is hidden). */
+.charge { animation: charge .5s ease-in-out infinite alternate; }
+@keyframes charge { from { translate: 0 0; } to { translate: 10px -4px; filter: brightness(1.25); } }
+.wobble { animation: wobble .6s steps(4) infinite; }
+@keyframes wobble { 25% { rotate: -6deg; } 75% { rotate: 6deg; } }
+.searching { animation: searching .8s steps(2) infinite; }
+@keyframes searching { 50% { translate: 0 2px; } }
 .faint { animation: faint .6s ease-in forwards; }
 @keyframes faint { to { translate: 0 40px; opacity: 0; } }
 .caught { animation: caught 1.1s ease-in forwards; }

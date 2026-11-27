@@ -46,8 +46,18 @@
     <button class="pill" data-key="start"><span></span>START</button>
   </section>
   <p class="hint">Arrows move · <kbd>Z</kbd>/<kbd>Enter</kbd> A · <kbd>X</kbd>/<kbd>Backspace</kbd> B · <kbd>Shift</kbd> sound · you can click menu items too</p>
-  <p class="hint links"><a href="account.html">Account</a> · <a href="costs">Running costs</a></p>
+  <p class="hint links"><a href="account.html">Account</a> · <a href="costs">Running costs</a> · <a href="#" id="waitLink"></a></p>
 </main>
+<script>
+  // The handheld has no side panels, so its one setting lives in this link.
+  window.gameHooks = {
+    hideWait(on) { document.getElementById("waitLink").textContent = on ? "Show the wait" : "Hide the wait"; },
+  };
+  document.getElementById("waitLink").addEventListener("click", (e) => {
+    e.preventDefault();
+    window.game.setHideWait(!window.game.hideWait);
+  });
+</script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -12,6 +12,8 @@ beside the save in <save>.stamps.json.
 """
 
 import os
+import threading
+import time
 from pathlib import Path
 
 from engine import canonical
@@ -34,6 +36,33 @@ def dice_round(time: int, k: int) -> int:
     return drand.first_round_at_or_after(time + k)
 
 
+def schedule_of(k) -> tuple[tuple[int, int], ...]:
+    """The k schedule: ((from_time, k), ...), sorted by time, starting at 0.
+
+    k is the margin between a timestamp and its dice round. It's fixed by the
+    timestamp's own time, never chosen per stamp: a free choice would let
+    whoever writes the stamp wait for two rounds and keep the better dice.
+    Lowering k adds an entry from a future time, so stamps made before it
+    keep their old k and still check. A plain integer is one k for all time.
+    """
+    if type(k) is int:
+        k = [{"from": 0, "k": k}]
+    out = tuple((e["from"], e["k"]) for e in k)
+    if not out or out[0][0] != 0 or any(a[0] >= b[0] for a, b in zip(out, out[1:])):
+        raise ValueError("the k schedule starts at time 0 and its times rise")
+    if any(type(t) is not int or type(v) is not int or v < 1 for t, v in out):
+        raise ValueError("k schedule entries are integers, with k at least 1")
+    return out
+
+
+def k_at(schedule: tuple[tuple[int, int], ...], time: int) -> int:
+    k = schedule[0][1]
+    for start, v in schedule:
+        if time >= start:
+            k = v
+    return k
+
+
 class FixedRounds:
     """A RoundAssigner from stamps: index -> the round its stamp assigned."""
 
@@ -49,15 +78,19 @@ class FixedRounds:
 class PublicDice:
     """What a Session needs to play with public dice: drand, the relay, and k."""
 
-    def __init__(self, relay, dice: drand.Drand, k: int):
+    def __init__(self, relay, dice: drand.Drand, k):
         self.relay = relay
         self.dice = dice
-        self.k = k
+        self.schedule = schedule_of(k)
+        self.timing = threading.local()  # how long this thread's last stamp took (not saved)
 
     def stamp(self, index: int, prev_hash: str, action) -> dict:
         c = commitment(index, prev_hash, action)
+        start = time.time()
         s = self.relay.timestamp(bytes.fromhex(c))
-        return {"index": index, "dice_round": dice_round(s["time"], self.k), "k": self.k, **s}
+        k = k_at(self.schedule, s["time"])
+        self.timing.last = {"asked": start, "posted": time.time()}
+        return {"index": index, "dice_round": dice_round(s["time"], k), "k": k, **s}
 
     def stamp_genesis(self, genesis: str) -> dict:
         return self.relay.timestamp(bytes.fromhex(genesis))
@@ -76,7 +109,7 @@ class PublicDice:
         return rounds_of(data)
 
     def check(self, data: dict, log, genesis: str) -> list[str]:
-        return check(data, log, genesis, self.k)
+        return check(data, log, genesis, self.schedule)
 
 
 def load(path: Path) -> dict:
@@ -97,15 +130,17 @@ def rounds_of(data: dict) -> FixedRounds:
     return FixedRounds({s["index"]: s["dice_round"] for s in data.get("stamps", [])})
 
 
-def check(data: dict, log, genesis: str, k: int, chain=None) -> list[str]:
+def check(data: dict, log, genesis: str, k, chain=None) -> list[str]:
     """Problems with a save's stamps (empty when all is well).
 
     Offline it checks that every random entry has a stamp whose commitment
-    matches the entry, whose dice round is the one assigned from its time, and
+    matches the entry, whose dice round is the one assigned from its time
+    (with the k the schedule sets for that time), and
     whose proof holds: a Merkle path to the posted root, or a relay
     signature. With `chain` (a ledger.chain.Chain) it also reads each posting
     back from the test network and checks its bytes and block time.
     """
+    schedule = schedule_of(k) if type(k) is not tuple else k
     problems = []
     by_index = {s["index"]: s for s in data.get("stamps", [])}
     g = data.get("genesis")
@@ -123,9 +158,10 @@ def check(data: dict, log, genesis: str, k: int, chain=None) -> list[str]:
             continue
         if s["commitment"] != commitment(entry.index, entry.prev_hash, entry.action):
             problems.append(f"entry {entry.index}: the stamp is for another commitment")
-        if s.get("k") != k:
-            problems.append(f"entry {entry.index}: stamped with k = {s.get('k')}, not {k}")
-        if s["dice_round"] != dice_round(s["time"], k) or entry.dice_round != s["dice_round"]:
+        want = k_at(schedule, s["time"])
+        if s.get("k") != want:
+            problems.append(f"entry {entry.index}: stamped with k = {s.get('k')}, not {want}")
+        if s["dice_round"] != dice_round(s["time"], want) or entry.dice_round != s["dice_round"]:
             problems.append(f"entry {entry.index}: the dice round isn't the one assigned by its timestamp")
         if first_time is not None and s["time"] < first_time:
             problems.append(f"entry {entry.index} is timestamped before the save began")

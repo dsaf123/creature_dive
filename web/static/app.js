@@ -20,6 +20,7 @@ const S = {
   typing: null,
   busy: false,
   sound: true,
+  hideWait: true,  // play the action out while its timestamp and dice arrive, instead of a bare wait
   bars: {},        // last drawn bar widths, so changes animate
 };
 
@@ -163,11 +164,68 @@ async function api(path, body) {
   return r.json();
 }
 
+// ------------------------------------------------------------------ the wait
+
+// A random action waits for its timestamp and then its dice round, a few
+// seconds. With hideWait the action starts playing at once (a lunge, a search)
+// and the result lands when it arrives; without it you see the bare wait with
+// a timer. Either way the side log gets the measured times.
+const W = { timer: null, started: 0, kind: "", shown: false };
+
+function startWait(kind, travelling = false) {
+  W.started = performance.now(); W.kind = kind; W.shown = false;
+  clearTimeout(W.timer); clearInterval(W.tick);
+  W.timer = setTimeout(() => {  // mock dice and non-random actions come back before this
+    W.shown = true;
+    if (!travelling) { S.mode = "pending"; render(); }
+    if (S.hideWait) {
+      const me = $("me"), wild = $("wild");
+      if (kind === "use_move" && me) me.classList.add("charge");
+      else if (kind === "catch" && wild) wild.classList.add("wobble");
+      else $("scene")?.classList.add("searching");
+    }
+    W.tick = setInterval(drawWait, 100);
+    drawWait();
+  }, 150);
+}
+
+function drawWait() {
+  const el = $("waitText");
+  if (!el) return;
+  const secs = ((performance.now() - W.started) / 1000).toFixed(1);
+  if (!S.hideWait) { el.textContent = `${S.mode === "travel" ? "This step: " : "Waiting for the timestamp and the dice… "}${secs} s`; return; }
+  const k = W.kind;
+  el.textContent = k === "use_move" ? "Rolling the dice…" : k === "catch" ? "Will it hold?…"
+    : k === "step_down" ? "Heading down…" : k === "step_up" ? "Climbing up…" : "Searching…";
+}
+
+function stopWait() {
+  clearTimeout(W.timer); clearInterval(W.tick);
+  ["me", "wild"].forEach((id) => $(id)?.classList.remove("charge", "wobble"));
+  $("scene")?.classList.remove("searching");
+  const was = W.shown; W.shown = false;
+  return was;
+}
+
+// One line on where a random action's time went.
+function timingLine(t) {
+  const s = (ms) => (ms / 1000).toFixed(1);
+  return `⏱ ${s(t.total_ms)} s: timestamp ${s(t.posting_ms)} s, then dice round ${t.dice_round} (k = ${t.k}) ${s(t.dice_ms)} s.`;
+}
+
+function setHideWait(on) {
+  S.hideWait = !!on;
+  try { localStorage.setItem("cd-hide-wait", S.hideWait ? "1" : "0"); } catch (e) {}
+  hooks.hideWait?.(S.hideWait);
+}
+
 async function send(path, body, kind = "") {
   if (S.busy) return;
   S.busy = true;
   $("led")?.classList.add("on");
   const before = S.view;
+  const random = path === "/api/act" && before.actions[body.i]?.random;
+  if (random) startWait(kind);
   let res;
   try {
     res = await api(path, { ...body, log_len: before.log_len });
@@ -175,6 +233,12 @@ async function send(path, body, kind = "") {
     res = { ok: false, error: "Can't reach the game server. Is python -m web running?" };
   }
   $("led")?.classList.remove("on");
+  const waited = random && stopWait();
+  if (res.ok && res.timing) {
+    if (S.hideWait) hooks.note?.(timingLine(res.timing));
+    else res.notes = [timingLine(res.timing), ...res.notes];  // say() logs it too
+  }
+  S.charged = waited && S.hideWait && kind === "use_move";  // the lunge has started already
   if (!res.ok) {
     S.busy = false;
     if (res.view) { S.view = res.view; S.scene = res.view; }
@@ -250,6 +314,7 @@ async function travel(location, depth) {
       }
       if (T.stop) { end = [`You stop at depth ${before.depth}.`]; break; }
       $("led")?.classList.add("on");
+      if (a.random) startWait(a.kind, true);
       let res;
       try {
         res = await api("/api/act", { i: a.i, log_len: before.log_len });
@@ -257,6 +322,8 @@ async function travel(location, depth) {
         res = { ok: false, error: "Can't reach the game server. Is python -m web running?" };
       }
       $("led")?.classList.remove("on");
+      if (a.random) stopWait();
+      if (res.ok && res.timing) hooks.note?.(timingLine(res.timing));
       if (!res.ok) {
         if (res.view) { S.view = res.view; S.scene = res.view; }
         sfx.bump();
@@ -308,7 +375,7 @@ async function transition(before, after, notes, kind, outcome) {
   // A battle turn that keeps the battle going.
   if (inBattle(before) && inBattle(after)) {
     const me = $("me"), wild = $("wild");
-    if (kind === "use_move" && me) { me.classList.add("lunge-r"); await sleep(260); }
+    if (kind === "use_move" && me && !S.charged) { me.classList.add("lunge-r"); await sleep(260); }
     S.scene = after;
     say(notes, toMain);
     hitEffects(before, after);
@@ -317,7 +384,7 @@ async function transition(before, after, notes, kind, outcome) {
   // The battle ended: play the outcome on the old scene, then move on.
   if (inBattle(before) && !inBattle(after)) {
     const me = $("me");
-    if (kind === "use_move" && me) { me.classList.add("lunge-r"); await sleep(260); }
+    if (kind === "use_move" && me && !S.charged) { me.classList.add("lunge-r"); await sleep(260); }
     const scene = structuredClone(before);
     if (outcome === "caught") {
       scene.phase = "battle";
@@ -763,7 +830,7 @@ function drawOverlay() {
     overlayEl.innerHTML = html;
     return;
   }
-  const m = S.mode === "message" || S.mode === "wait" || S.mode === "travel" ? null : menu();
+  const m = S.mode === "message" || S.mode === "wait" || S.mode === "travel" || S.mode === "pending" ? null : menu();
   if (m && m.layout === "full") {
     const it = m.items[S.cursor] || {};
     overlayEl.innerHTML = `<div class="panel" style="left:6px;top:6px;right:6px;bottom:6px;padding:0">
@@ -780,6 +847,11 @@ function drawBox() {
   const v = S.view;
   if (S.mode === "title") { boxEl.innerHTML = ""; return; }
   boxEl.style.height = "96px";
+  if (S.mode === "pending") {
+    boxEl.innerHTML = `<div class="panel text"><span id="waitText"></span></div>`;
+    drawWait();
+    return;
+  }
   if (S.mode === "message" || S.mode === "wait") {
     boxEl.innerHTML = `<div class="panel text"><span></span><span class="more" style="visibility:hidden">▼</span></div>`;
     return;
@@ -793,7 +865,8 @@ function drawBox() {
     else line = `${v.depth > t.depth ? "Climbing up" : "Heading down"} to depth ${t.depth}… <b>depth ${v.depth}</b>`;
     boxEl.innerHTML = `<div class="panel text" style="font-size:16px;white-space:normal">
       <div>${line}</div>
-      <div class="small muted" style="margin-top:6px">Every step can find a wild creature. ${T.stop ? "Stopping…" : "B to stop."}</div></div>`;
+      <div class="small muted" style="margin-top:6px">Every step can find a wild creature. ${T.stop ? "Stopping…" : "B to stop."}</div>
+      ${S.hideWait ? "" : `<div class="small muted" id="waitText"></div>`}</div>`;
     return;
   }
   const m = menu();
@@ -921,6 +994,8 @@ window.addEventListener("resize", fit);
 async function boot() {
   fit();
   try { S.sound = localStorage.getItem("cd-sound") !== "0"; } catch (e) {}
+  try { S.hideWait = localStorage.getItem("cd-hide-wait") !== "0"; } catch (e) {}
+  hooks.hideWait?.(S.hideWait);
   try {
     S.view = await api("/api/view");
   } catch (e) {
@@ -933,7 +1008,8 @@ async function boot() {
 }
 
 window.game = {
-  press, api, travel, dexMark, setRisk,
+  press, api, travel, dexMark, setRisk, setHideWait,
+  get hideWait() { return S.hideWait; },
   get turnaround() { return TA; },
   get view() { return S.view; },
   get travelReady() { return travelReady(); },

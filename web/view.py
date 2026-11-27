@@ -10,6 +10,7 @@ from engine.actions import Bank, Catch, ChooseStarter, Enter, Exit, Search, Step
 from engine.battle import catch_chance
 from engine.config import Config
 from engine.legal import legal_actions
+from engine.rules import is_random
 from engine.state import Creature, State, attack, defense, fighters, max_hp, pool_max, speed, xp_for_level
 
 DEPTH_BANDS = (0, 1, 4, 8, 16, 32)
@@ -83,7 +84,7 @@ def item_view(config: Config, labels: Labels, item_id: int, count: int | None = 
 
 def action_view(config: Config, labels: Labels, state: State, i: int, a) -> dict:
     t = type(a)
-    v = {"i": i, "kind": a.NAME, "text": describe_action(config, labels, state, a)}
+    v = {"i": i, "kind": a.NAME, "text": describe_action(config, labels, state, a), "random": is_random(state, a)}
     if t is ChooseStarter:
         v["label"] = labels.species(a.species_id)
         v["species"] = species_view(config, labels, a.species_id)

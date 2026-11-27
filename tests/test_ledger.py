@@ -376,3 +376,62 @@ def test_the_account_shows_a_public_save_and_its_timestamps(config, tmp_path):
     kinds = {f["name"]: f["kind"] for f in a["files"]}
     assert kinds == {"alice-public.json": "save", "alice-public.stamps.json": "timestamps", "state.json": "computed"}
     assert account.raw_file(s, "alice-public.stamps.json")[0] == stamps_path(path).read_bytes()
+
+
+def test_k_follows_the_schedule_by_each_stamps_own_time(config, tmp_path):
+    from ledger.stamps import k_at, schedule_of
+
+    sched = schedule_of([{"from": 0, "k": 3}, {"from": T0 + 100, "k": 2}])
+    assert k_at(sched, T0) == 3 and k_at(sched, T0 + 99) == 3 and k_at(sched, T0 + 100) == 2
+    assert schedule_of(3) == ((0, 3),)
+    for bad in ([], [{"from": 5, "k": 3}], [{"from": 0, "k": 3}, {"from": 0, "k": 2}], [{"from": 0, "k": 0}]):
+        with pytest.raises(ValueError):
+            schedule_of(bad)
+
+    # A save stamped before the change, then after it: each stamp checks with its own time's k.
+    path = tmp_path / "s-public.json"
+    old = public_dice(tmp_path, FakeRelay(T0))
+    old.schedule = sched
+    s = Session.new(config, path, "alice", old)
+    _play(s, 15)
+    new = public_dice(tmp_path, FakeRelay(T0 + 200))
+    new.schedule = sched
+    s = Session.load(config, path, new)
+    _play(s, 15)
+    data = load(path)
+    ks = {st["k"] for st in data["stamps"]}
+    assert ks == {3, 2}
+    for st in data["stamps"]:
+        assert st["dice_round"] == dice_round(st["time"], 3 if st["time"] < T0 + 100 else 2)
+    assert check(data, s.log, s.genesis, sched) == []
+    assert Session.load(config, path, new).head == s.head
+    # A stamp can't pick its own k: k = 2 before the change is refused, and so is k = 3 after it.
+    flipped = json.loads(json.dumps(data))
+    st = flipped["stamps"][0]
+    st["k"], st["dice_round"] = 2, dice_round(st["time"], 2)
+    assert any("not 3" in p for p in check(flipped, s.log, s.genesis, sched))
+    # A single k for all time still refuses the later stamps.
+    assert any("not 3" in p for p in check(data, s.log, s.genesis, 3))
+
+
+def test_a_random_action_reports_where_its_wait_went(config, tmp_path):
+    from cli.render import Labels
+    from web.server import App
+
+    labels = Labels.load(Path(__file__).resolve().parent.parent / "labels" / "prototype-labels.json")
+    app = App(Session.new(config, tmp_path / "t-public.json", "alice", public_dice(tmp_path)), labels)
+    seen_random = seen_plain = False
+    for _ in range(30):
+        v = app.view()
+        a = v["actions"][0]
+        status, out = app.handle("POST", "/api/act", {"log_len": v["log_len"], "i": 0})
+        assert status == 200
+        if a["random"]:
+            t = out["timing"]
+            assert t["k"] == 3 and t["mode"] == "block" and t["dice_round"] == dice_round(T0, 3)
+            assert t["total_ms"] >= t["posting_ms"] >= 0 and t["dice_ms"] >= 0
+            seen_random = True
+        else:
+            assert "timing" not in out
+            seen_plain = True
+    assert seen_random and seen_plain
