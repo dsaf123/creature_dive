@@ -355,3 +355,24 @@ def test_the_cost_page_is_public_even_behind_a_password(config, tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_the_account_shows_a_public_save_and_its_timestamps(config, tmp_path):
+    from cli.render import Labels
+    from web import account
+    from web.server import App
+
+    labels = Labels.load(Path(__file__).resolve().parent.parent / "labels" / "prototype-labels.json")
+    path = tmp_path / "alice-public.json"
+    s = Session.new(config, path, "alice", public_dice(tmp_path))
+    _play(s, 20)
+    a = App(s, labels).account()
+    assert a["account"] == "alice" and a["dice"] == "public" and a["started"] == T0
+    assert a["timestamps_total"] == s.random_actions and a["postings"] == 1  # the fake relay reuses one posting
+    newest = a["timestamps"][0]
+    assert newest["index"] == max(e.index for e in s.log if e.dice_round is not None)
+    assert newest["did"] and newest["dice_url"].endswith(f"/public/{newest['dice_round']}")
+    assert newest["tx_url"] == "https://sepolia.basescan.org/tx/0x" + "ab" * 32
+    kinds = {f["name"]: f["kind"] for f in a["files"]}
+    assert kinds == {"alice-public.json": "save", "alice-public.stamps.json": "timestamps", "state.json": "computed"}
+    assert account.raw_file(s, "alice-public.stamps.json")[0] == stamps_path(path).read_bytes()

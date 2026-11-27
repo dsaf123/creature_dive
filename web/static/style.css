@@ -104,6 +104,7 @@ button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparen
 .pill span { width: 46px; height: 12px; border-radius: 8px; background: #23222e; transform: rotate(-22deg); box-shadow: 0 2px 0 #111; }
 .pill.pressed span, .pill:active span { box-shadow: none; transform: rotate(-22deg) translateY(2px); }
 .hint { text-align: center; color: #8784b5; font-size: 12px; margin: 12px 0 0; }
+.hint.links a { color: #c9c6f5; }
 kbd { background: #2a2766; border-radius: 3px; padding: 0 4px; color: #d6d3ff; font-family: inherit; }
 
 @media (max-width: 760px) {
@@ -114,6 +115,7 @@ kbd { background: #2a2766; border-radius: 3px; padding: 0 4px; color: #d6d3ff; f
   .dpad { grid-row: 2; justify-self: center; }
   .ab { grid-row: 2; justify-self: center; }
   .hint { display: none; }
+  .hint.links { display: block; font-size: 14px; }
 }
 
 /* ------------------------------------------------------------------ screen layers */

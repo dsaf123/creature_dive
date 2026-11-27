@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature Dive · account</title>
+<style>
+  :root { --bg: #15132a; --panel: #1f1c3a; --line: #34305e; --text: #e8e6ff; --dim: #a29fcc; --accent: #ff6f9f; --good: #8ff0a4; --gold: #ffd479; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+  a { color: var(--accent); }
+  .back { font-size: 14px; }
+  h1 { font-size: 24px; margin: 10px 0 2px; }
+  h2 { font-size: 17px; margin: 26px 0 10px; }
+  p { margin: 6px 0; color: var(--dim); }
+  .tabs { display: flex; gap: 6px; margin: 16px 0 4px; }
+  .tabs button { font: inherit; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line);
+                 background: var(--panel); color: var(--dim); cursor: pointer; }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+  .badge.public { color: var(--good); border-color: var(--good); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .stats div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .stats b { display: block; font-size: 19px; }
+  .stats span { color: var(--dim); font-size: 12px; }
+  .mons { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .mon { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
+  .mon img { width: 64px; height: 64px; image-rendering: pixelated; }
+  .mon b { display: block; font-size: 14px; }
+  .mon span { color: var(--dim); font-size: 12px; }
+  .mon .tag { color: var(--good); }
+  .mon .shiny { color: var(--gold); }
+  .items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .items div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; display: flex; gap: 6px; align-items: center; }
+  .items img { width: 20px; height: 20px; image-rendering: pixelated; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { color: var(--dim); font-weight: 500; }
+  .mono { font-family: ui-monospace, monospace; font-size: 12.5px; }
+  .where { display: grid; gap: 8px; }
+  .where .card b { display: block; margin-bottom: 2px; }
+  .where .card p { margin: 0; }
+  .files { display: flex; flex-wrap: wrap; gap: 6px; }
+  .files button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
+                  background: var(--panel); color: var(--text); cursor: pointer; }
+  .files button.on { border-color: var(--accent); color: var(--accent); }
+  .meta { font-size: 13px; color: var(--dim); margin: 10px 0 6px; word-break: break-all; }
+  .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-size: 14px; }
+  pre { background: #0f0d20; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 0;
+        overflow: auto; max-height: 70vh; font: 12.5px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }
+  .empty { color: var(--dim); }
+</style></head>
+<body><main>
+  <a class="back" href="handheld.html">← Back to the game</a>
+  <h1>Your account</h1>
+  <p>Everything stored for this account: what it owns, how each random action was timestamped, and where every piece of data lives.</p>
+  <div class="tabs"><button id="tabFriendly" class="on">Friendly</button><button id="tabRaw">Raw</button></div>
+  <div id="friendly"><p>Loading…</p></div>
+  <div id="raw" hidden></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const when = (t) => (t ? new Date(t * 1000).toLocaleString() : "—");
+const whenShort = (t) => new Date(t * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+const size = (n) => (n === null ? "computed" : n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
+const short = (h) => (h ? `${h.slice(0, 10)}…` : "");
+let A = null;
+
+async function get(path) {
+  const r = await fetch(path);
+  if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent("/account.html"); return new Promise(() => {}); }
+  return r;
+}
+
+function mon(c, extra = "") {
+  return `<div class="mon"><img src="${esc(c.sprite)}" alt=""><b>${esc(c.name)}${c.shiny ? ' <span class="shiny">★</span>' : ""}</b>
+    <span>Lv ${c.level}${c.fighter ? ' · <span class="tag">fighter</span>' : ""}${extra}</span></div>`;
+}
+
+function friendly(a) {
+  const t = a.trainer;
+  const pub = a.dice === "public";
+  let h = `<div class="card"><b style="font-size:18px">${esc(a.account)}</b>
+      <span class="badge ${pub ? "public" : ""}">${pub ? "public dice" : "mock dice"}</span>
+      <p>${a.actions} actions · ${a.random_actions} random${pub ? ` · ${a.timestamps_total} timestamped in ${a.postings} postings` : ""}
+      ${a.started ? ` · started ${esc(when(a.started))}` : ""}</p></div>`;
+
+  h += `<h2>What you own</h2>`;
+  h += a.bank.length ? `<div class="mons">${a.bank.map((c) => mon(c)).join("")}</div>` : `<p class="empty">No creatures yet.</p>`;
+  if (a.carry.length) h += `<h2>Carried, not banked yet</h2><p>Lost if you lose at depth; banked when you're back at depth 0.</p>
+    <div class="mons">${a.carry.map((c) => mon(c)).join("")}</div>`;
+  if (a.items.length) h += `<h2>Items</h2><div class="items">${a.items.map((i) => `<div><img src="${esc(i.icon)}" alt="">${esc(i.name)} × ${i.count}</div>`).join("")}</div>`;
+
+  h += `<h2>Your record</h2><div class="stats">
+    <div><b>${t.battles}</b><span>battles</span></div><div><b>${t.wins}</b><span>wins</span></div>
+    <div><b>${t.catches}</b><span>catches</span></div><div><b>${t.losses}</b><span>losses</span></div>
+    <div><b>${t.deepest}</b><span>deepest</span></div><div><b>${t.best_chain}</b><span>best chain</span></div>
+    <div><b>${t.species_owned}</b><span>species</span></div><div><b>${t.shinies_owned}</b><span>shinies</span></div></div>`;
+
+  if (pub) {
+    h += `<h2>Your timestamps</h2><p>Each random action was posted to the ledger before its dice were read. The dice round is
+      assigned from the posting's time, and anyone can look both up.</p>`;
+    if (a.timestamps.length) {
+      h += `<div class="scroll"><table><tr><th>When</th><th>#</th><th>What</th><th>Dice round</th><th>Posting</th></tr>
+        ${a.timestamps.map((s) => `<tr><td>${esc(whenShort(s.time))}</td><td>${s.index}</td><td>${esc(s.did)}</td>
+          <td><a class="mono" href="${esc(s.dice_url)}">${s.dice_round}</a></td>
+          <td>${s.tx_url ? `<a class="mono" href="${esc(s.tx_url)}">${esc(short(s.tx))}</a>` : esc(s.mode)}</td></tr>`).join("")}
+      </table></div>`;
+      if (a.timestamps_total > a.timestamps.length) h += `<p>The latest ${a.timestamps.length} of ${a.timestamps_total}. The Raw tab has them all.</p>`;
+    } else h += `<p class="empty">No random actions yet.</p>`;
+  }
+
+  const save = a.files.find((f) => f.kind === "save");
+  const stamps = a.files.find((f) => f.kind === "timestamps");
+  const archived = a.files.filter((f) => f.kind.startsWith("archived"));
+  h += `<h2>Where your data lives</h2><div class="where">
+    <div class="card"><b>On this server: your save (${esc(size(save ? save.bytes : 0))})</b>
+      <p>The ordered list of every choice you've made, each one linked to the one before by its hash. Nothing else is
+      kept: your creatures, items and record above are worked out by replaying it.</p></div>`;
+  if (stamps) h += `<div class="card"><b>On this server: your timestamps (${esc(size(stamps.bytes))})</b>
+      <p>For each random action, the proof it was posted before its dice: the posting, its time and the dice round it was given.</p></div>`;
+  if (archived.length) h += `<div class="card"><b>On this server: ${archived.length} archived file${archived.length > 1 ? "s" : ""}</b>
+      <p>Saves from earlier rulesets, kept as they were.</p></div>`;
+  if (pub && a.relay) h += `<div class="card"><b>On the public ledger (${esc(a.relay.network)})</b>
+      <p>Only 32-byte fingerprints, ${a.postings} postings so far, sent by the game's relay
+      <a class="mono" href="${esc(a.relay.address_url || "#")}">${esc(short(a.relay.address))}</a>. They prove when you committed
+      to each action; they don't name you or reveal the action.</p></div>`;
+  if (pub) h += `<div class="card"><b>Public dice (drand)</b><p>Your dice are public random rounds anyone can fetch. Nothing of yours is stored there.</p></div>`;
+  h += `<div class="card"><b>Your account id and seed</b>
+      <p>Account <span class="mono">${esc(a.account)}</span>, seed <span class="mono">${esc(short(a.seed))}</span>. The seed is
+      public by design: it only keeps your rolls different from other accounts'.</p></div></div>`;
+  $("friendly").innerHTML = h;
+}
+
+async function showFile(name) {
+  const f = A.files.find((x) => x.name === name);
+  document.querySelectorAll(".files button").forEach((b) => b.classList.toggle("on", b.dataset.name === name));
+  $("rawMeta").innerHTML = `<b>${esc(name)}</b> · ${esc(f.kind)} · ${esc(size(f.bytes))}${f.sha256 ? `<br>SHA-256 <span class="mono">${esc(f.sha256)}</span>` : ""}`;
+  $("rawText").textContent = "Loading…";
+  const text = await (await get(`/api/account/file?name=${encodeURIComponent(name)}`)).text();
+  $("rawText").dataset.text = text;
+  renderRaw();
+  $("rawDownload").href = `/api/account/file?name=${encodeURIComponent(name)}&download=1`;
+}
+
+function renderRaw() {
+  const text = $("rawText").dataset.text || "";
+  let out = text;
+  if ($("rawPretty").checked) { try { out = JSON.stringify(JSON.parse(text), null, 2); } catch (e) { /* not JSON */ } }
+  $("rawText").textContent = out;
+}
+
+function raw(a) {
+  $("raw").innerHTML = `<p>The exact bytes stored for this account. Saves are canonical JSON: the same bytes, and so the
+    same hashes, in any language. <b>state.json</b> isn't stored; it's what the save replays to, for checking.</p>
+    <p class="mono" style="word-break:break-all">ruleset ${esc(a.ruleset)}<br>genesis ${esc(a.genesis)}<br>head ${esc(a.head)}<br>state ${esc(a.state_hash)}</p>
+    <div class="files">${a.files.map((f) => `<button data-name="${esc(f.name)}">${esc(f.name)}</button>`).join("")}</div>
+    <div class="meta" id="rawMeta"></div>
+    <div class="bar"><label><input type="checkbox" id="rawPretty"> Indent (display only)</label>
+      <a id="rawDownload" href="#">Download</a><a href="#" id="rawCopy">Copy</a></div>
+    <pre id="rawText"></pre>`;
+  document.querySelectorAll(".files button").forEach((b) => b.addEventListener("click", () => showFile(b.dataset.name)));
+  $("rawPretty").addEventListener("change", renderRaw);
+  $("rawCopy").addEventListener("click", (e) => { e.preventDefault(); navigator.clipboard?.writeText($("rawText").dataset.text || ""); e.target.textContent = "Copied"; });
+  showFile(a.files[0].name);
+}
+
+function tab(name) {
+  $("tabFriendly").classList.toggle("on", name === "friendly");
+  $("tabRaw").classList.toggle("on", name === "raw");
+  $("friendly").hidden = name !== "friendly";
+  $("raw").hidden = name !== "raw";
+  try { localStorage.setItem("cd-account-tab", name); } catch (e) { /* private mode */ }
+}
+$("tabFriendly").addEventListener("click", () => tab("friendly"));
+$("tabRaw").addEventListener("click", () => tab("raw"));
+
+get("/api/account").then((r) => r.json()).then((a) => {
+  A = a;
+  friendly(a);
+  raw(a);
+  let saved = null;
+  try { saved = localStorage.getItem("cd-account-tab"); } catch (e) { /* private mode */ }
+  tab(saved === "raw" ? "raw" : "friendly");
+}).catch((e) => { $("friendly").innerHTML = `<p>Couldn't load the account: ${esc(e)}</p>`; });
+</script>
+</body></html>

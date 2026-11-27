@@ -1,6 +1,7 @@
 """The handheld server: its API, its view, and that it plays through the real save path."""
 
 import base64
+import hashlib
 import http.client
 import json
 import random
@@ -525,3 +526,49 @@ def test_a_password_gates_every_request_but_the_health_check_and_sign_in(app):
         server.server_close()
     with pytest.raises(ValueError):
         serve(app, "127.0.0.1", 0, password="")
+
+
+def test_the_account_lists_what_is_stored_and_serves_only_its_own_files(app, config, tmp_path):
+    from web import account
+
+    for _ in range(25):
+        act(app)
+    a = app.account()
+    s = app.session
+    assert a["account"] == "save" and a["dice"] == "mock" and a["actions"] == len(s.log)
+    assert a["head"] == s.head and a["genesis"] == s.genesis
+    assert len(a["bank"]) == len(s.state.bank) and a["bank"][0]["sprite"].startswith("assets/species/")
+    names = [f["name"] for f in a["files"]]
+    assert names == [s.path.name, account.STATE_FILE]
+    # Raw: the save byte for byte, the computed state, and nothing else.
+    data, _ = account.raw_file(s, s.path.name)
+    assert data == s.path.read_bytes()
+    assert hashlib.sha256(data).hexdigest() == a["files"][0]["sha256"]
+    state_bytes, _ = account.raw_file(s, account.STATE_FILE)
+    assert hashlib.sha256(state_bytes.rstrip(b"\n")).hexdigest() == a["state_hash"]
+    (tmp_path / "secret.json").write_text("{}")
+    for name in ("secret.json", "../secret.json", "/etc/passwd", ""):
+        assert account.raw_file(s, name) is None
+    # An archived save beside it is listed too.
+    s.path.with_name(f"{s.path.stem}-ruleset-0123abcd.json").write_text("{}")
+    assert any(f["kind"] == "archived save" for f in app.account()["files"])
+
+
+def test_the_account_page_and_files_over_http(app):
+    server = serve(app, "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        with urllib.request.urlopen(base + "/account.html") as r:
+            assert b"Your account" in r.read()
+        with urllib.request.urlopen(base + "/api/account") as r:
+            name = json.load(r)["files"][0]["name"]
+        with urllib.request.urlopen(base + f"/api/account/file?name={name}&download=1") as r:
+            assert r.headers["Content-Disposition"] == f'attachment; filename="{name}"'
+            assert r.read() == app.session.path.read_bytes()
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(base + "/api/account/file?name=../config/prototype.json")
+        assert e.value.code == 404
+    finally:
+        server.shutdown()
+        server.server_close()

@@ -13,6 +13,8 @@ is the same replayable action log.
     GET  /api/log?before=N&count=M          a page of the save file's raw log entries
     GET  /api/turnaround?risk=5             the turnaround depth at that loss risk, and
                                             the chance to get home from here
+    GET  /api/account                       everything stored for the account (see /account.html)
+    GET  /api/account/file?name=F           one of its files, byte for byte (&download=1 to save it)
     GET  /api/costs                         the cost record's report (public; see /costs)
 
 log_len must match the save's log length, so a double press or a stale tab
@@ -47,7 +49,7 @@ from engine.legal import legal_actions
 from engine.state import state_hash
 from sim.turnaround import home_chance, trip_start, turnaround
 
-from . import tools
+from . import account, tools
 from .estimates import Estimates
 from .view import action_notes, battle_outcome, view
 
@@ -167,6 +169,13 @@ class App:
                 out["status"] = "working"
         return out
 
+    def account(self) -> dict:
+        status = getattr(getattr(self.session.public, "relay", None), "status", None)
+        relay = status() if status else None
+        if relay:
+            relay["address_url"] = f"{account.EXPLORERS.get(relay['network'], '')}/address/{relay['address']}"
+        return account.account(self.labels, self.session, self.history, relay)
+
     def cost_report(self) -> dict:
         if self.costs is None:
             return {"ok": True, "enabled": False}
@@ -223,6 +232,7 @@ class App:
         routes = {
             ("GET", "/api/view"): lambda: self.view(),
             ("GET", "/api/log"): lambda: self.save_log(query or {}),
+            ("GET", "/api/account"): lambda: self.account(),
             ("GET", "/api/turnaround"): lambda: self.turnaround(query or {}),
             ("POST", "/api/act"): lambda: self.act(body),
             ("POST", "/api/party"): lambda: self.set_party(body),
@@ -366,6 +376,23 @@ def make_handler(app: App, quiet: bool = True, password: str | None = None):
                     self._json(500, {"ok": False, "error": str(e)})
                 return
             if not self._gate(path):
+                return
+            if path == "/api/account/file":
+                query = {k: v[-1] for k, v in parse_qs(qs).items()}
+                with app.lock:
+                    found = account.raw_file(app.session, query.get("name", ""))
+                if found is None:
+                    self._json(404, {"ok": False, "error": "not one of this account's files"})
+                    return
+                data, kind = found
+                self.send_response(200)
+                self.send_header("Content-Type", kind + "; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                if query.get("download"):
+                    self.send_header("Content-Disposition", f'attachment; filename="{query["name"]}"')
+                self.end_headers()
+                self.wfile.write(data)
                 return
             if path.startswith("/api/"):
                 query = {k: v[-1] for k, v in parse_qs(qs).items()}

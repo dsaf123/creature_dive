@@ -47,6 +47,13 @@ signed receipts and post hourly (an experiment); see `config/ledger.json`
 and [`docs/proposals/anchoring-cost.md`](docs/proposals/anchoring-cost.md).
 Saves with mock dice still need only the standard library.
 
+**Account** (`/account.html`, linked from both game pages) shows everything
+stored for your account. *Friendly* lists what you own, your record, every
+timestamp with links to its posting and dice round, and where each piece of
+data lives. *Raw* shows the exact bytes of each stored file (the save, its
+timestamps and any archived saves) with their SHA-256, plus the state the
+save replays to, and lets you copy or download them.
+
 ## The web client and the skin
 
 `python -m web` serves the game at http://127.0.0.1:8765/: the game screen in
