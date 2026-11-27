@@ -12,7 +12,7 @@ from engine.dice import MockDice, account_seed
 from engine.log import append, genesis_hash
 from engine.state import BATTLE_PHASES, State, fighters, species_of
 
-from .policy import battle_action
+from .policy import battle_action, idle_item
 from .strategies import DiveInfo, FarmDepth0, Strategy
 from .teams import start_state
 
@@ -34,6 +34,10 @@ class DiveRecord:
     banked: int = 0
     lost_carry: int = 0
     banked_shiny: int = 0
+    trainer_battles: int = 0
+    trainer_wins: int = 0
+    items_gained: int = 0
+    items_used: int = 0
     turns: int = 0  # battle turns (each one random)
     random_actions: int = 0  # timestamps
     actions: int = 0
@@ -103,11 +107,25 @@ def run_dive(r: Runner, strategy: Strategy, rec: DiveRecord, max_actions: int) -
             action = battle_action(config, s)
             was_turn = r.play(action)
             rec.turns += was_turn
+            rec.items_used += type(action).__name__ == "UseItem"
             after = r.state
             rec.max_chain = max(rec.max_chain, after.chain)
             if after.battle is None:
                 info.battles += 1
                 rec.battles += 1
+                held = lambda st: sum(i.count for i in st.items or ())
+                rec.items_gained += max(0, held(after) - held(s))
+                if s.battle.trainer:
+                    # A trainer win leaves the chain and depth as they were.
+                    rec.trainer_battles += 1
+                    if (after.chain, after.depth) == (s.chain, s.depth):
+                        rec.trainer_wins += 1
+                        rec.wins += 1
+                        continue
+                    rec.outcome = "loss"
+                    rec.loss_depth = s.depth
+                    rec.lost_carry = len(s.carry)
+                    break
                 if len(after.carry) > len(s.carry):
                     info.catches += 1
                     rec.caught += 1
@@ -123,6 +141,12 @@ def run_dive(r: Runner, strategy: Strategy, rec: DiveRecord, max_actions: int) -
         if isinstance(strategy, FarmDepth0) and info.battles > banked_battles:
             banked_battles = info.battles
             bank()
+            continue
+
+        item = idle_item(config, s)
+        if item is not None:
+            r.play(item)
+            rec.items_used += 1
             continue
 
         decision = "return" if returning else strategy.decide(config, s, info)

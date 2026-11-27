@@ -73,6 +73,29 @@ class History:
 # The map: what a search finds at each depth
 
 
+def owned_species(state: State) -> set:
+    """Species you own: banked or carried, the dex's "owned"."""
+    return {c.species for c in state.bank} | {c.species for c in state.carry}
+
+
+def new_find_ppm(loc, depth: int, shares: list[int], owned: set) -> int:
+    """The chance an encounter at this depth is a wild species you don't own, in ppm.
+
+    Within a tier every species is equally likely, so a tier with k of its n
+    species missing gives shares[t] * k // n. From the trainers' min_depth
+    down, a trainer takes share_ppm of encounters, and those can't be caught.
+    """
+    total = 0
+    for t, pool in enumerate(loc.tiers):
+        missing = sum(1 for sp in pool if sp not in owned)
+        if pool and missing:
+            total += shares[t] * missing // len(pool)
+    tr = loc.trainers
+    if tr is not None and depth >= tr.min_depth:
+        total = total * (PPM - tr.share_ppm) // PPM
+    return total
+
+
 def location_map(config: Config, labels: Labels, state: State, history: History, loc) -> dict:
     """One location's cross-section: wild level and rarity mix at every depth, at the current chain.
 
@@ -86,17 +109,26 @@ def location_map(config: Config, labels: Labels, state: State, history: History,
     depths = list(range(loc.useful_depth + 1))
     if loc.max_depth > loc.useful_depth:
         depths.append(loc.max_depth)
+    owned = owned_species(state)
     rows = []
     for d in depths:
         weights = rarity_weights(config, loc, d, chain)
         total = sum(weights)
         shares = [w * PPM // total if total else 0 for w in weights]
+        new = new_find_ppm(loc, d, shares, owned)
         rows.append({
             "depth": d,
             "level": encounter_level(config, loc, d, chain),
             "band": depth_band(d),
             "tiers": [{"ppm": x, "pct": pct(x)} for x in shares],
+            "new_ppm": new,
+            "new": pct(new),
         })
+    species = list(dict.fromkeys(loc.species))
+    missing = [
+        {"tier": t, "name": labels.rarity(t), "count": sum(1 for sp in pool if sp not in owned)}
+        for t, pool in enumerate(loc.tiers)
+    ]
     return {
         "id": loc.id,
         "name": labels.location(loc.id),
@@ -107,8 +139,28 @@ def location_map(config: Config, labels: Labels, state: State, history: History,
         "chain": chain,
         "encounter": pct(loc.encounter_chance_ppm),
         "deepest": history.deepest_at.get(loc.id, 0),
+        "fit_depth": fit_depth(rows, state),
+        "found": sum(1 for sp in species if sp in owned),
+        "total": len(species),
+        "missing": [m for m in missing if m["count"]],
+        "new_from": next((r["depth"] for r in rows if r["new_ppm"]), None),
         "tiers": [{"tier": t, "name": labels.rarity(t), "species": list(pool)} for t, pool in enumerate(loc.tiers)],
     }
+
+
+def fit_depth(rows: list[dict], state: State) -> int | None:
+    """The deepest depth whose wild level is at or below your best fighter's level.
+
+    A reading aid built from public numbers, not a rule. None when even
+    depth 0 is above your best fighter, or when you have no party yet. When
+    the useful depth fits, everything below it fits too (the level stops
+    rising there), so the answer is the bottom.
+    """
+    if not state.party:
+        return None
+    best = max(c.level for c in fighters(state))
+    fits = [r["depth"] for r in rows if r["level"] <= best]
+    return max(fits) if fits else None
 
 
 def depth_map(config: Config, labels: Labels, state: State, history: History) -> dict:
@@ -119,6 +171,7 @@ def depth_map(config: Config, labels: Labels, state: State, history: History) ->
         "locations": [location_map(config, labels, state, history, loc) for loc in config.locations],
         "current": state.location,
         "here": state.depth if state.location is not None else None,
+        "best_level": max((c.level for c in fighters(state)), default=None),
         "chain": state.chain,
         "next_level_at_chain": (state.chain // step + 1) * step,
         "shiny": pct(shiny),
@@ -203,7 +256,7 @@ def battle_calc(config: Config, labels: Labels, state: State) -> dict | None:
         "yours": yours,
         "theirs": [move_calc(config, labels, wild, me, m) for m in wild_moves(config, wild)]
         or [move_calc(config, labels, wild, me, config.battle.basic_strike.id)],
-        "catch": pct(catch_chance(config, state)) if len(state.carry) < config.party.carry_slots else None,
+        "catch": pct(catch_chance(config, state)) if not b.trainer and len(state.carry) < config.party.carry_slots else None,
         "wild_hp": [wild.hp, max_hp(config, wild)],
         "your_hp": [me.hp, max_hp(config, me)],
     }
@@ -229,7 +282,7 @@ def wild_dex_status(state: State, history: History) -> str | None:
 
 
 def dex(config: Config, labels: Labels, state: State, history: History) -> list[dict]:
-    owned = {c.species for c in state.bank} | {c.species for c in state.carry}
+    owned = owned_species(state)
     out = []
     for sp in config.species:
         status = "owned" if sp.id in owned else "seen" if sp.id in history.seen else "unknown"

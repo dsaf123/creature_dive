@@ -11,6 +11,8 @@ is the same replayable action log.
     POST /api/prepare  {"log_len", "creature", "moves"}   prepare_moves
     POST /api/verify   {}                   replay the save file and compare
     GET  /api/log?before=N&count=M          a page of the save file's raw log entries
+    GET  /api/turnaround?risk=5             the turnaround depth at that loss risk, and
+                                            the chance to get home from here
 
 log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
@@ -19,6 +21,7 @@ can't play an action twice.
 import json
 import mimetypes
 import threading
+from dataclasses import replace
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,7 +33,11 @@ from engine.actions import PrepareMoves, SetParty
 from engine.errors import EngineError
 from engine.legal import legal_actions
 
+from engine.state import state_hash
+from sim.turnaround import home_chance, trip_start, turnaround
+
 from . import tools
+from .estimates import Estimates
 from .view import action_notes, battle_outcome, view
 
 HERE = Path(__file__).resolve().parent
@@ -58,6 +65,7 @@ class App:
         self.labels = labels
         self.lock = threading.Lock()
         self.history = tools.History.from_log(session.config, session.seed, session.log)
+        self.estimates = Estimates()
 
     def view(self) -> dict:
         s, c, lb = self.session, self.session.config, self.labels
@@ -90,6 +98,38 @@ class App:
         except (EngineError, OSError) as e:
             raise ApiError(400, f"can't read the save: {e}") from None
         return {"ok": True, "log": page}
+
+    def turnaround(self, query: dict) -> dict:
+        """The turnaround depth for the place you're in, at a loss risk (1-50%).
+
+        Slow to compute, so it runs in the background: "working" means ask
+        again shortly. The trip it simulates starts restored at depth 0 with
+        your chain and items, so it only changes when those or your party do.
+        """
+        raw = query.get("risk", "5")
+        if not (raw.isascii() and raw.isdigit()) or not 1 <= int(raw) <= 50:
+            raise ApiError(400, "risk must be a whole percent from 1 to 50")
+        risk = int(raw)
+        c, state = self.session.config, self.session.state
+        if state.location is None or not state.party:
+            return {"ok": True, "status": "none", "risk": risk}
+        start = replace(trip_start(c, state), carry=())
+        out = {"ok": True, "risk": risk, "location": state.location}
+        t = self.estimates.get(("turn", state_hash(start), risk), lambda: turnaround(c, start, risk))
+        if t is None:
+            out["status"] = "working"
+        elif isinstance(t, dict):
+            out["status"] = "error"
+            out["error"] = t["error"]
+        else:
+            out.update(status="ready", depth=t.depth, loss_pct=t.loss_pct, trials=t.trials, capped=t.capped,
+                       useful_depth=c.locations_by_id[state.location].useful_depth)
+        if state.phase == "dive_idle" and state.depth > 0:
+            h = self.estimates.get(("home", state_hash(state)), lambda: home_chance(c, state))
+            out["home_pct"] = h if isinstance(h, int) else None
+            if h is None:
+                out["status"] = "working"
+        return out
 
     def verify(self) -> dict:
         return {"ok": True, "verify": tools.verify(self.session.config, self.session)}
@@ -140,6 +180,7 @@ class App:
         routes = {
             ("GET", "/api/view"): lambda: self.view(),
             ("GET", "/api/log"): lambda: self.save_log(query or {}),
+            ("GET", "/api/turnaround"): lambda: self.turnaround(query or {}),
             ("POST", "/api/act"): lambda: self.act(body),
             ("POST", "/api/party"): lambda: self.set_party(body),
             ("POST", "/api/prepare"): lambda: self.prepare(body),

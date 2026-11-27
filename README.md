@@ -32,14 +32,31 @@ then activate `.venv` (or prefix commands with `.venv/bin/`).
 
 `python -m web` serves the game at http://127.0.0.1:8765/: the game screen in
 the middle, your trainer stats, party and carried creatures on the left, and
-tools on the right. Map shows every location as a cross-section: the wild
+tools on the right. Beside the screen, a depth rail shows every depth of the
+place you're in, with its rarity mix and wild level, and marks your
+**turnaround depth**: the deepest depth your party gets back from on a round
+trip (bank, walk straight down, walk straight back up) at least 95% of the
+time. You can pick another risk on the rail; the choice is saved in your
+browser. The server works it out in the background by playing 200 practice
+trips per depth through the engine, with your party restored and your
+chain and items, using practice dice that say nothing about your real rolls
+(`sim/turnaround.py`). Below depth 0 it also shows your odds of getting home
+if you head straight up now. The depth box on the screen shows the same as
+"↓3 to turn" or "2 past your turn". It's a reading aid, not a rule. The
+rail also shows what's left: how many of the place's species you own, which
+rarities you're still missing, and the chance an encounter is something new
+to you, here and at your turnaround. If another place you're strong enough
+for has much better odds of something new, it names it. The map's place
+buttons show the same count. Click a row to walk there. Map shows every location as a cross-section: the wild
 level and rarity mix at every depth, at your current chain (other places
 show the fresh chain you'd start them with). Pick a place and a depth and the
 game walks there one legal action at a time: steps, and if you're somewhere
 else, climbing out, banking, exiting and entering. Every step can still find
 a wild creature, and B stops the walk. Battle shows each move's damage range,
 who moves first and the catch chance. Dex tracks what you've seen and caught. Types is the type chart.
-Proof replays your save from the first action and checks the hashes. Save shows your save file's log entries as stored on disk, each one's
+Below a set depth in each place, some encounters are trainers instead of wild creatures. You
+can't catch their creatures, a win keeps your chain and may give an item, and items (heals, a revive, charge refills, a cure)
+are kept through a loss (spec Appendix B). Proof replays your save from the first action and checks the hashes. Save shows your save file's log entries as stored on disk, each one's
 exact JSON and hash, and whether it links to the entry before it. Every
 number comes from the engine, and none of it predicts a roll. The same game
 on a retro handheld is at /handheld.html. Arrow keys
@@ -51,8 +68,14 @@ back the index of a legal action, which the server plays through the same
 `skin/` is a presentation layer, separate from the engine. Its pixel art is
 generated: each creature is a side view drawn from its body plan in
 `skin/bodies.json` (small quadruped, hoofed, serpent, wading bird and so on,
-plus ears, tail, horns and markings from the real animal), coloured by its
-type, with a gold star for epic and legendary species. Edit the config or
+plus ears, tail, horns and markings from the real animal), coloured like
+that animal (a gray squirrel, a tan deer, a black bear), with its type
+colour as the accent. Each shiny turns the hue by its own amount. A species
+without colours in `skin/bodies.json` takes its type's colour. Epic and
+legendary species get a gold star. Edit the config or
 `skin/bodies.json` and run `python -m skin.make_assets` to restyle everything.
-Each location gets its own tint of the cave backgrounds. A
+Each location is painted as its real landscape (`skin/landscapes.py`): hardwood
+forest, grass horizon, cypress swamp, peaks and scree, red rock, and snowfield.
+The depth bands are the time of day, from morning at depth 0 to night past
+depth 32, so going deeper always reads as going further out. A
 test fails if the files on disk fall out of step with the generator.

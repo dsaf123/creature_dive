@@ -4,7 +4,9 @@
     python -m tests.make_vectors --write  # (re)write them: only when a rule changed on purpose
 
 Each scenario plays a scripted policy against the frozen ruleset in
-tests/vectors/ruleset.json and records the actions it took. The recorded
+tests/vectors/ruleset.json (the trainer scenarios use
+tests/vectors/ruleset-trainers.json, a frozen copy of the config from when
+trainers and items were added) and records the actions it took. The recorded
 actions are the vector; the policy only exists to find interesting ones.
 """
 
@@ -17,17 +19,18 @@ from pathlib import Path
 from engine import canonical
 from engine.actions import (
     Bank, Catch, ChooseStarter, Enter, Exit, PrepareMoves, Search, SetParty, StepDown, StepUp,
-    Switch, UseMove, action_obj,
+    Switch, UseItem, UseMove, action_obj,
 )
 from engine.config import parse_config
 from engine.dice import MockDice, account_seed, roll, RollContext
 from engine.legal import legal_actions
 from engine.log import append, genesis_hash
-from engine.state import fighters, initial_state, state_hash
+from engine.state import fighters, initial_state, max_hp, state_hash
 
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "tests" / "vectors"
 RULESET = VECTORS / "ruleset.json"
+TRAINER_RULESET = VECTORS / "ruleset-trainers.json"
 
 
 class Recorder:
@@ -190,6 +193,44 @@ def scenario_long(config):
     return r, "A long random session: several dives, parties and move swaps."
 
 
+def scenario_trainers(config):
+    """Forest dives below the trainer depth: trainer battles, item drops and item uses."""
+    r = Recorder(config, "vector-trainers")
+    rng = random.Random(7)
+    r.play(ChooseStarter(1))
+    r.play(Enter(0))
+    floor = config.locations[0].trainers.min_depth
+    seen = set()  # play until every case has happened at least once
+    while seen != {"trainer", "team of 2", "item in battle", "item outside"} and len(r.actions) < 3000:
+        s = r.state
+        if s.phase in ("battle", "battle_forced_switch"):
+            if s.battle.trainer:
+                seen.add("trainer")
+                if s.battle.bench:
+                    seen.add("team of 2")
+            legal = legal_actions(config, s)
+            items = [a for a in legal if type(a) is UseItem]
+            if items and rng.random() < 0.5:
+                seen.add("item in battle")
+                r.play(items[0])
+            else:
+                r.play(rng.choice([a for a in legal if type(a) in (UseMove, Switch)]))
+            continue
+        items = [a for a in legal_actions(config, s) if type(a) is UseItem]
+        low = 3 * sum(c.hp for c in fighters(s)) < sum(max_hp(config, c) for c in fighters(s))
+        if items and low:
+            seen.add("item outside")
+            r.play(items[0])
+        elif low:
+            r.play(StepUp() if s.depth > 0 else Bank())
+        elif s.depth < floor + 1:
+            r.play(StepDown())
+        else:
+            r.play(Search())
+    assert len(seen) == 4, seen
+    return r, "Forest dives past the trainer depth: trainer battles, item drops, and items used in and out of battle."
+
+
 SCENARIOS = {
     "town": scenario_town,
     "dive": scenario_dive,
@@ -198,7 +239,9 @@ SCENARIOS = {
     "forced_switch": scenario_forced_switch,
     "travel": scenario_travel,
     "long_session": scenario_long,
+    "trainers": scenario_trainers,
 }
+USES_TRAINER_RULESET = {"trainers"}
 
 
 def primitives() -> dict:
@@ -229,9 +272,11 @@ def primitives() -> dict:
 
 
 def build() -> dict[str, dict]:
-    config = parse_config(RULESET.read_text())
+    base = parse_config(RULESET.read_text())
+    trainer = parse_config(TRAINER_RULESET.read_text())
     out = {"primitives": primitives()}
     for name, fn in SCENARIOS.items():
+        config = trainer if name in USES_TRAINER_RULESET else base
         r, description = fn(config)
         out[name] = {
             "description": description,

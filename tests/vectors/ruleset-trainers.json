@@ -1,0 +1,1764 @@
+{
+  "party": {
+    "fighter_slots": 8,
+    "carry_slots": 8,
+    "prepared_moves": 4
+  },
+  "progression": {
+    "level_cap": 50,
+    "stat_level_divisor": 10,
+    "pool_level_divisor": 5,
+    "xp_per_enemy_level": 10,
+    "xp_level_factor": 10,
+    "starter_level": 5,
+    "starter_species": [
+      1,
+      14,
+      9
+    ]
+  },
+  "locations": [
+    {
+      "id": 0,
+      "max_depth": 256,
+      "useful_depth": 32,
+      "encounter_chance_ppm": 500000,
+      "base_level": 2,
+      "depth_level_divisor": 2,
+      "weights_shallow": [
+        800000,
+        170000,
+        30000,
+        0,
+        0
+      ],
+      "weights_deep": [
+        400000,
+        300000,
+        200000,
+        90000,
+        10000
+      ],
+      "max_depth_bonus_tier": 4,
+      "max_depth_bonus_ppm": 2000000,
+      "species": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "trainers": {
+        "min_depth": 4,
+        "share_ppm": 200000,
+        "team_size_weights": [
+          900000,
+          100000,
+          0
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 2,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 500000,
+        "item_weights": [
+          600000,
+          0,
+          0,
+          250000,
+          150000
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "max_depth": 256,
+      "useful_depth": 32,
+      "encounter_chance_ppm": 570000,
+      "base_level": 6,
+      "depth_level_divisor": 2,
+      "weights_shallow": [
+        800000,
+        170000,
+        30000,
+        0,
+        0
+      ],
+      "weights_deep": [
+        400000,
+        300000,
+        200000,
+        90000,
+        10000
+      ],
+      "max_depth_bonus_tier": 4,
+      "max_depth_bonus_ppm": 2000000,
+      "species": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "trainers": {
+        "min_depth": 2,
+        "share_ppm": 200000,
+        "team_size_weights": [
+          700000,
+          300000,
+          0
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 1,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 550000,
+        "item_weights": [
+          550000,
+          50000,
+          0,
+          250000,
+          150000
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "max_depth": 256,
+      "useful_depth": 40,
+      "encounter_chance_ppm": 535000,
+      "base_level": 10,
+      "depth_level_divisor": 2,
+      "weights_shallow": [
+        800000,
+        170000,
+        30000,
+        0,
+        0
+      ],
+      "weights_deep": [
+        400000,
+        300000,
+        200000,
+        90000,
+        10000
+      ],
+      "max_depth_bonus_tier": 4,
+      "max_depth_bonus_ppm": 2000000,
+      "species": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "trainers": {
+        "min_depth": 2,
+        "share_ppm": 220000,
+        "team_size_weights": [
+          500000,
+          500000,
+          0
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 1,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 600000,
+        "item_weights": [
+          450000,
+          150000,
+          50000,
+          200000,
+          150000
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "max_depth": 256,
+      "useful_depth": 48,
+      "encounter_chance_ppm": 390000,
+      "base_level": 14,
+      "depth_level_divisor": 2,
+      "weights_shallow": [
+        800000,
+        170000,
+        30000,
+        0,
+        0
+      ],
+      "weights_deep": [
+        400000,
+        300000,
+        200000,
+        90000,
+        10000
+      ],
+      "max_depth_bonus_tier": 4,
+      "max_depth_bonus_ppm": 2000000,
+      "species": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "trainers": {
+        "min_depth": 1,
+        "share_ppm": 240000,
+        "team_size_weights": [
+          300000,
+          600000,
+          100000
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 0,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 650000,
+        "item_weights": [
+          350000,
+          250000,
+          100000,
+          200000,
+          100000
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "max_depth": 256,
+      "useful_depth": 56,
+      "encounter_chance_ppm": 355000,
+      "base_level": 18,
+      "depth_level_divisor": 2,
+      "weights_shallow": [
+        800000,
+        170000,
+        30000,
+        0,
+        0
+      ],
+      "weights_deep": [
+        400000,
+        300000,
+        200000,
+        90000,
+        10000
+      ],
+      "max_depth_bonus_tier": 4,
+      "max_depth_bonus_ppm": 2000000,
+      "species": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "trainers": {
+        "min_depth": 1,
+        "share_ppm": 240000,
+        "team_size_weights": [
+          200000,
+          600000,
+          200000
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 0,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 650000,
+        "item_weights": [
+          300000,
+          300000,
+          150000,
+          150000,
+          100000
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "max_depth": 256,
+      "useful_depth": 64,
+      "encounter_chance_ppm": 320000,
+      "base_level": 22,
+      "depth_level_divisor": 2,
+      "weights_shallow": [
+        800000,
+        170000,
+        30000,
+        0,
+        0
+      ],
+      "weights_deep": [
+        400000,
+        300000,
+        200000,
+        90000,
+        10000
+      ],
+      "max_depth_bonus_tier": 4,
+      "max_depth_bonus_ppm": 2000000,
+      "species": [
+        32,
+        33,
+        34,
+        35,
+        36,
+        37
+      ],
+      "trainers": {
+        "min_depth": 1,
+        "share_ppm": 250000,
+        "team_size_weights": [
+          100000,
+          600000,
+          300000
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 0,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 700000,
+        "item_weights": [
+          250000,
+          300000,
+          200000,
+          150000,
+          100000
+        ]
+      }
+    }
+  ],
+  "chain": {
+    "rarity_boost_per_step_ppm": 5000,
+    "rarity_boost_max_ppm": 1000000,
+    "boosted_tiers": [
+      2,
+      3,
+      4
+    ],
+    "shiny_base_ppm": 244,
+    "shiny_per_step_ppm": 20,
+    "shiny_max_ppm": 2441,
+    "level_divisor": 5
+  },
+  "catch": {
+    "base_ppm": [
+      300000,
+      200000,
+      100000,
+      40000,
+      10000
+    ],
+    "hp_bonus_ppm": 400000,
+    "catcher_first_bonus_ppm": 100000,
+    "catcher_max": 3,
+    "catcher_decay_divisor": 2,
+    "cap_ppm": 900000
+  },
+  "battle": {
+    "type_chart_ppm": [
+      [
+        1000000,
+        2000000,
+        2000000,
+        500000,
+        1000000,
+        1000000
+      ],
+      [
+        1000000,
+        1000000,
+        2000000,
+        2000000,
+        500000,
+        1000000
+      ],
+      [
+        1000000,
+        1000000,
+        1000000,
+        2000000,
+        2000000,
+        500000
+      ],
+      [
+        500000,
+        1000000,
+        1000000,
+        1000000,
+        2000000,
+        2000000
+      ],
+      [
+        2000000,
+        500000,
+        1000000,
+        1000000,
+        1000000,
+        2000000
+      ],
+      [
+        2000000,
+        2000000,
+        500000,
+        1000000,
+        1000000,
+        1000000
+      ]
+    ],
+    "same_type_bonus_ppm": 1000000,
+    "crit_chance_ppm": 62500,
+    "crit_multiplier_ppm": 1500000,
+    "spread_min_ppm": 850000,
+    "spread_max_ppm": 1000000,
+    "stun_immune_turns": 1,
+    "bleed_tick_ppm": 62500,
+    "bleed_turns": 3,
+    "basic_strike": {
+      "id": 0,
+      "power": 15,
+      "cost": 0,
+      "accuracy_ppm": 1000000
+    }
+  },
+  "after_loss": "depth0_restored",
+  "species": [
+    {
+      "id": 1,
+      "type": 1,
+      "rarity": 0,
+      "base": {
+        "hp": 55,
+        "atk": 50,
+        "def": 45,
+        "spd": 75
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 3
+        },
+        {
+          "level": 5,
+          "move": 5
+        },
+        {
+          "level": 16,
+          "move": 4
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": 1,
+      "rarity": 0,
+      "base": {
+        "hp": 50,
+        "atk": 40,
+        "def": 40,
+        "spd": 55
+      },
+      "base_pool": 30,
+      "catcher": true,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 3
+        },
+        {
+          "level": 5,
+          "move": 9
+        },
+        {
+          "level": 16,
+          "move": 4
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": 1,
+      "rarity": 0,
+      "base": {
+        "hp": 80,
+        "atk": 35,
+        "def": 70,
+        "spd": 25
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 3
+        },
+        {
+          "level": 5,
+          "move": 9
+        },
+        {
+          "level": 12,
+          "move": 4
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": 1,
+      "rarity": 1,
+      "base": {
+        "hp": 60,
+        "atk": 35,
+        "def": 45,
+        "spd": 60
+      },
+      "base_pool": 34,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 3
+        },
+        {
+          "level": 5,
+          "move": 15
+        },
+        {
+          "level": 16,
+          "move": 4
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": 5,
+      "rarity": 2,
+      "base": {
+        "hp": 50,
+        "atk": 50,
+        "def": 45,
+        "spd": 90
+      },
+      "base_pool": 32,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 11
+        },
+        {
+          "level": 5,
+          "move": 13
+        },
+        {
+          "level": 12,
+          "move": 17
+        },
+        {
+          "level": 16,
+          "move": 12
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": 0,
+      "rarity": 3,
+      "base": {
+        "hp": 70,
+        "atk": 80,
+        "def": 60,
+        "spd": 70
+      },
+      "base_pool": 32,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 1
+        },
+        {
+          "level": 5,
+          "move": 19
+        },
+        {
+          "level": 12,
+          "move": 14
+        },
+        {
+          "level": 14,
+          "move": 2
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": 1,
+      "rarity": 4,
+      "base": {
+        "hp": 90,
+        "atk": 90,
+        "def": 80,
+        "spd": 70
+      },
+      "base_pool": 40,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 3
+        },
+        {
+          "level": 5,
+          "move": 18
+        },
+        {
+          "level": 12,
+          "move": 4
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": 5,
+      "rarity": 0,
+      "base": {
+        "hp": 50,
+        "atk": 40,
+        "def": 40,
+        "spd": 60
+      },
+      "base_pool": 30,
+      "catcher": true,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 11
+        },
+        {
+          "level": 5,
+          "move": 9
+        },
+        {
+          "level": 16,
+          "move": 12
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": 5,
+      "rarity": 0,
+      "base": {
+        "hp": 52,
+        "atk": 55,
+        "def": 38,
+        "spd": 85
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 11
+        },
+        {
+          "level": 5,
+          "move": 5
+        },
+        {
+          "level": 16,
+          "move": 12
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": 2,
+      "rarity": 1,
+      "base": {
+        "hp": 50,
+        "atk": 30,
+        "def": 40,
+        "spd": 75
+      },
+      "base_pool": 34,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 5
+        },
+        {
+          "level": 5,
+          "move": 15
+        },
+        {
+          "level": 16,
+          "move": 6
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": 2,
+      "rarity": 2,
+      "base": {
+        "hp": 50,
+        "atk": 75,
+        "def": 35,
+        "spd": 90
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 5
+        },
+        {
+          "level": 5,
+          "move": 6
+        },
+        {
+          "level": 12,
+          "move": 11
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": 5,
+      "rarity": 3,
+      "base": {
+        "hp": 60,
+        "atk": 80,
+        "def": 50,
+        "spd": 90
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 11
+        },
+        {
+          "level": 5,
+          "move": 18
+        },
+        {
+          "level": 14,
+          "move": 12
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": 4,
+      "rarity": 4,
+      "base": {
+        "hp": 90,
+        "atk": 85,
+        "def": 90,
+        "spd": 55
+      },
+      "base_pool": 40,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 9
+        },
+        {
+          "level": 5,
+          "move": 17
+        },
+        {
+          "level": 12,
+          "move": 10
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": 3,
+      "rarity": 0,
+      "base": {
+        "hp": 60,
+        "atk": 60,
+        "def": 45,
+        "spd": 60
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 7
+        },
+        {
+          "level": 5,
+          "move": 9
+        },
+        {
+          "level": 16,
+          "move": 8
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": 3,
+      "rarity": 0,
+      "base": {
+        "hp": 45,
+        "atk": 40,
+        "def": 40,
+        "spd": 65
+      },
+      "base_pool": 30,
+      "catcher": true,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 7
+        },
+        {
+          "level": 5,
+          "move": 3
+        },
+        {
+          "level": 16,
+          "move": 8
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": 3,
+      "rarity": 1,
+      "base": {
+        "hp": 55,
+        "atk": 35,
+        "def": 45,
+        "spd": 55
+      },
+      "base_pool": 36,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 7
+        },
+        {
+          "level": 5,
+          "move": 15
+        },
+        {
+          "level": 12,
+          "move": 16
+        },
+        {
+          "level": 16,
+          "move": 8
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "type": 3,
+      "rarity": 2,
+      "base": {
+        "hp": 85,
+        "atk": 50,
+        "def": 80,
+        "spd": 30
+      },
+      "base_pool": 28,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 7
+        },
+        {
+          "level": 5,
+          "move": 8
+        },
+        {
+          "level": 12,
+          "move": 10
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": 3,
+      "rarity": 3,
+      "base": {
+        "hp": 85,
+        "atk": 85,
+        "def": 75,
+        "spd": 35
+      },
+      "base_pool": 32,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 7
+        },
+        {
+          "level": 5,
+          "move": 20
+        },
+        {
+          "level": 12,
+          "move": 8
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "type": 0,
+      "rarity": 4,
+      "base": {
+        "hp": 80,
+        "atk": 90,
+        "def": 70,
+        "spd": 90
+      },
+      "base_pool": 38,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 1
+        },
+        {
+          "level": 5,
+          "move": 2
+        },
+        {
+          "level": 12,
+          "move": 4
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "type": 4,
+      "rarity": 0,
+      "base": {
+        "hp": 50,
+        "atk": 40,
+        "def": 45,
+        "spd": 55
+      },
+      "base_pool": 30,
+      "catcher": true,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 9
+        },
+        {
+          "level": 5,
+          "move": 3
+        },
+        {
+          "level": 16,
+          "move": 10
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": 4,
+      "rarity": 0,
+      "base": {
+        "hp": 65,
+        "atk": 45,
+        "def": 55,
+        "spd": 40
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 9
+        },
+        {
+          "level": 5,
+          "move": 22
+        },
+        {
+          "level": 16,
+          "move": 10
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": 1,
+      "rarity": 1,
+      "base": {
+        "hp": 85,
+        "atk": 45,
+        "def": 65,
+        "spd": 35
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 3
+        },
+        {
+          "level": 5,
+          "move": 9
+        },
+        {
+          "level": 12,
+          "move": 4
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": 4,
+      "rarity": 2,
+      "base": {
+        "hp": 60,
+        "atk": 80,
+        "def": 55,
+        "spd": 50
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 9
+        },
+        {
+          "level": 5,
+          "move": 21
+        },
+        {
+          "level": 12,
+          "move": 10
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": 4,
+      "rarity": 3,
+      "base": {
+        "hp": 85,
+        "atk": 85,
+        "def": 70,
+        "spd": 40
+      },
+      "base_pool": 32,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 9
+        },
+        {
+          "level": 5,
+          "move": 18
+        },
+        {
+          "level": 12,
+          "move": 10
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": 0,
+      "rarity": 4,
+      "base": {
+        "hp": 85,
+        "atk": 90,
+        "def": 70,
+        "spd": 85
+      },
+      "base_pool": 38,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 1
+        },
+        {
+          "level": 5,
+          "move": 18
+        },
+        {
+          "level": 12,
+          "move": 14
+        },
+        {
+          "level": 14,
+          "move": 2
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": 2,
+      "rarity": 0,
+      "base": {
+        "hp": 45,
+        "atk": 40,
+        "def": 40,
+        "spd": 70
+      },
+      "base_pool": 30,
+      "catcher": true,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 5
+        },
+        {
+          "level": 5,
+          "move": 3
+        },
+        {
+          "level": 16,
+          "move": 6
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "type": 0,
+      "rarity": 0,
+      "base": {
+        "hp": 50,
+        "atk": 60,
+        "def": 35,
+        "spd": 85
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 1
+        },
+        {
+          "level": 5,
+          "move": 5
+        },
+        {
+          "level": 16,
+          "move": 2
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": 0,
+      "rarity": 1,
+      "base": {
+        "hp": 60,
+        "atk": 60,
+        "def": 50,
+        "spd": 45
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 1
+        },
+        {
+          "level": 5,
+          "move": 18
+        },
+        {
+          "level": 16,
+          "move": 2
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": 5,
+      "rarity": 2,
+      "base": {
+        "hp": 50,
+        "atk": 60,
+        "def": 60,
+        "spd": 65
+      },
+      "base_pool": 32,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 11
+        },
+        {
+          "level": 5,
+          "move": 17
+        },
+        {
+          "level": 12,
+          "move": 13
+        },
+        {
+          "level": 16,
+          "move": 12
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": 4,
+      "rarity": 3,
+      "base": {
+        "hp": 90,
+        "atk": 55,
+        "def": 90,
+        "spd": 40
+      },
+      "base_pool": 36,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 9
+        },
+        {
+          "level": 5,
+          "move": 15
+        },
+        {
+          "level": 12,
+          "move": 16
+        },
+        {
+          "level": 14,
+          "move": 10
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "type": 0,
+      "rarity": 4,
+      "base": {
+        "hp": 90,
+        "atk": 90,
+        "def": 75,
+        "spd": 65
+      },
+      "base_pool": 40,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 1
+        },
+        {
+          "level": 5,
+          "move": 19
+        },
+        {
+          "level": 12,
+          "move": 2
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "type": 1,
+      "rarity": 0,
+      "base": {
+        "hp": 50,
+        "atk": 40,
+        "def": 45,
+        "spd": 50
+      },
+      "base_pool": 30,
+      "catcher": true,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 3
+        },
+        {
+          "level": 5,
+          "move": 5
+        },
+        {
+          "level": 16,
+          "move": 4
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "type": 2,
+      "rarity": 0,
+      "base": {
+        "hp": 75,
+        "atk": 35,
+        "def": 65,
+        "spd": 40
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 5
+        },
+        {
+          "level": 5,
+          "move": 9
+        },
+        {
+          "level": 16,
+          "move": 6
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "type": 2,
+      "rarity": 1,
+      "base": {
+        "hp": 45,
+        "atk": 55,
+        "def": 35,
+        "spd": 90
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 5
+        },
+        {
+          "level": 5,
+          "move": 7
+        },
+        {
+          "level": 16,
+          "move": 6
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "type": 2,
+      "rarity": 2,
+      "base": {
+        "hp": 75,
+        "atk": 55,
+        "def": 55,
+        "spd": 60
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 5
+        },
+        {
+          "level": 5,
+          "move": 21
+        },
+        {
+          "level": 12,
+          "move": 6
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": 5,
+      "rarity": 3,
+      "base": {
+        "hp": 60,
+        "atk": 85,
+        "def": 45,
+        "spd": 90
+      },
+      "base_pool": 30,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 11
+        },
+        {
+          "level": 5,
+          "move": 18
+        },
+        {
+          "level": 12,
+          "move": 12
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "type": 4,
+      "rarity": 4,
+      "base": {
+        "hp": 90,
+        "atk": 80,
+        "def": 90,
+        "spd": 60
+      },
+      "base_pool": 40,
+      "catcher": false,
+      "learnset": [
+        {
+          "level": 1,
+          "move": 9
+        },
+        {
+          "level": 5,
+          "move": 6
+        },
+        {
+          "level": 12,
+          "move": 10
+        }
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "id": 1,
+      "kind": "damage",
+      "type": 0,
+      "power": 35,
+      "accuracy_ppm": 950000,
+      "cost": 1,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 2,
+      "kind": "damage",
+      "type": 0,
+      "power": 60,
+      "accuracy_ppm": 800000,
+      "cost": 3,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 3,
+      "kind": "damage",
+      "type": 1,
+      "power": 35,
+      "accuracy_ppm": 950000,
+      "cost": 1,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 4,
+      "kind": "damage",
+      "type": 1,
+      "power": 60,
+      "accuracy_ppm": 800000,
+      "cost": 3,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 5,
+      "kind": "damage",
+      "type": 2,
+      "power": 35,
+      "accuracy_ppm": 950000,
+      "cost": 1,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 6,
+      "kind": "damage",
+      "type": 2,
+      "power": 60,
+      "accuracy_ppm": 800000,
+      "cost": 3,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 7,
+      "kind": "damage",
+      "type": 3,
+      "power": 35,
+      "accuracy_ppm": 950000,
+      "cost": 1,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 8,
+      "kind": "damage",
+      "type": 3,
+      "power": 60,
+      "accuracy_ppm": 800000,
+      "cost": 3,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 9,
+      "kind": "damage",
+      "type": 4,
+      "power": 35,
+      "accuracy_ppm": 950000,
+      "cost": 1,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 10,
+      "kind": "damage",
+      "type": 4,
+      "power": 60,
+      "accuracy_ppm": 800000,
+      "cost": 3,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 11,
+      "kind": "damage",
+      "type": 5,
+      "power": 35,
+      "accuracy_ppm": 950000,
+      "cost": 1,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 12,
+      "kind": "damage",
+      "type": 5,
+      "power": 60,
+      "accuracy_ppm": 800000,
+      "cost": 3,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 13,
+      "kind": "status",
+      "type": 5,
+      "power": 0,
+      "accuracy_ppm": 900000,
+      "cost": 2,
+      "stun_chance_ppm": 600000,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 14,
+      "kind": "status",
+      "type": 0,
+      "power": 0,
+      "accuracy_ppm": 900000,
+      "cost": 2,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 800000,
+      "heal_ppm": 0
+    },
+    {
+      "id": 15,
+      "kind": "heal",
+      "type": 3,
+      "power": 0,
+      "accuracy_ppm": 1000000,
+      "cost": 4,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 250000
+    },
+    {
+      "id": 16,
+      "kind": "revive",
+      "type": 3,
+      "power": 0,
+      "accuracy_ppm": 1000000,
+      "cost": 10,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 250000
+    },
+    {
+      "id": 17,
+      "kind": "damage",
+      "type": 5,
+      "power": 25,
+      "accuracy_ppm": 900000,
+      "cost": 2,
+      "stun_chance_ppm": 300000,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 18,
+      "kind": "damage",
+      "type": 4,
+      "power": 25,
+      "accuracy_ppm": 900000,
+      "cost": 2,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 400000,
+      "heal_ppm": 0
+    },
+    {
+      "id": 19,
+      "kind": "damage",
+      "type": 0,
+      "power": 25,
+      "accuracy_ppm": 900000,
+      "cost": 2,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 400000,
+      "heal_ppm": 0
+    },
+    {
+      "id": 20,
+      "kind": "damage",
+      "type": 3,
+      "power": 25,
+      "accuracy_ppm": 900000,
+      "cost": 2,
+      "stun_chance_ppm": 0,
+      "bleed_chance_ppm": 400000,
+      "heal_ppm": 0
+    },
+    {
+      "id": 21,
+      "kind": "damage",
+      "type": 4,
+      "power": 25,
+      "accuracy_ppm": 900000,
+      "cost": 2,
+      "stun_chance_ppm": 300000,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    },
+    {
+      "id": 22,
+      "kind": "damage",
+      "type": 2,
+      "power": 25,
+      "accuracy_ppm": 900000,
+      "cost": 2,
+      "stun_chance_ppm": 300000,
+      "bleed_chance_ppm": 0,
+      "heal_ppm": 0
+    }
+  ],
+  "items": {
+    "max_stack": 9,
+    "kinds": [
+      {
+        "id": 1,
+        "effect": "heal",
+        "amount_ppm": 300000
+      },
+      {
+        "id": 2,
+        "effect": "heal",
+        "amount_ppm": 700000
+      },
+      {
+        "id": 3,
+        "effect": "revive",
+        "amount_ppm": 250000
+      },
+      {
+        "id": 4,
+        "effect": "charges",
+        "amount_ppm": 500000
+      },
+      {
+        "id": 5,
+        "effect": "cure",
+        "amount_ppm": 0
+      }
+    ]
+  }
+}

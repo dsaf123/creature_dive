@@ -19,29 +19,31 @@ from engine.state import initial_state, state_hash
 
 VECTORS = Path(__file__).resolve().parent / "vectors"
 RULESET = parse_config((VECTORS / "ruleset.json").read_text())
-NAMES = sorted(p.stem for p in VECTORS.glob("*.json") if p.stem not in ("ruleset", "primitives"))
+# Vectors for trainers and items use a later frozen ruleset; each vector names its ruleset by hash.
+RULESETS = {c.ruleset_hash: c for c in (RULESET, parse_config((VECTORS / "ruleset-trainers.json").read_text()))}
+NAMES = sorted(p.stem for p in VECTORS.glob("*.json") if not p.stem.startswith("ruleset") and p.stem != "primitives")
 
 
 def test_vector_set_is_complete():
-    assert {"town", "dive", "catch_and_bank", "loss", "forced_switch", "travel", "long_session"} <= set(NAMES)
+    assert {"town", "dive", "catch_and_bank", "loss", "forced_switch", "travel", "long_session", "trainers"} <= set(NAMES)
 
 
 @pytest.mark.parametrize("name", NAMES)
 def test_vector(name):
     v = json.loads((VECTORS / f"{name}.json").read_text())
     assert set(v) == {"description", "ruleset_hash", "seed", "actions", "expected_log_head", "expected_state_hash"}
-    assert v["ruleset_hash"] == RULESET.ruleset_hash
+    config = RULESETS[v["ruleset_hash"]]
     seed = bytes.fromhex(v["seed"])
-    state, head, log = initial_state(), genesis_hash(RULESET.ruleset_hash, seed), []
+    state, head, log = initial_state(), genesis_hash(config.ruleset_hash, seed), []
     for i, raw in enumerate(v["actions"]):
         action = action_from_obj(raw)
         assert action_obj(action) == raw
-        played = append(RULESET, seed, state, head, i, action, MockDice())
+        played = append(config, seed, state, head, i, action, MockDice())
         state, head = played.state, played.head
         log.append(played.entry)
     assert head == v["expected_log_head"]
     assert state_hash(state) == v["expected_state_hash"]
-    replayed, replay_head = replay(RULESET, seed, log, MockDice())
+    replayed, replay_head = replay(config, seed, log, MockDice())
     assert replay_head == head and state_hash(replayed) == v["expected_state_hash"]
 
 

@@ -131,9 +131,11 @@ Because the inputs to future outcomes aren't known yet, no one can simulate a wa
 - **No fleeing (decided):** once an encounter starts, it ends in a catch, a win, or a loss. Fleeing would add randomness that isn't fun and would undercut chaining.
 - **Move charges (decided):** each creature has one shared pool of charges per dive (similar to PP under its own name). Every move costs some charges, and the pool refills when you bank. Heals and revives are separate moves: a heal only works on a fighter that hasn't fainted, and a revive brings back a fainted one.
 
-**No items, no money (decided)**
+**No money (decided); items reversed in (decided 2026-11-26)**
 
-- The game has no items, no currency, and no store. Creatures are the only resource.
+- The game has no currency and no store. Nothing can be bought or sold.
+- **Items are in (owner decision, 2026-11-26).** This reverses the earlier "no items" rule. Beating a trainer can give an item. Items are soulbound like everything else earned. The item list and its rules are drafted in `docs/proposals/trainers-and-items.md`.
+- **Trainer battles (owner decision, 2026-11-26):** past a set depth in each location, a share of encounters is a trainer instead of a wild creature. Losing to one is the same as any loss. A trainer battle never grows or breaks the chain, apart from a loss breaking it as usual. Stages, fixed trainers that give badges, come later.
 - Strategy comes from team composition: which 8 fighters you bring, and their prepared moves. For example, a tanky creature that can absorb hits lets you go deeper and keep a chain going longer.
 - Catching uses no tools and nothing is thrown, which keeps clear of Nintendo's capture patents.
 
@@ -407,7 +409,7 @@ The attack: a player creates a wallet today but claims the save started at round
 - **Gift eggs:** not wanted.
 - **Different home regions per wallet:** dropped. Everyone shares one world. This also removes the incentive to grind keys for a better region.
 - **Rule upgrades or patches:** rejected. Rulesets are immutable, and changes ship as new rulesets.
-- **Store, currency, and items:** dropped. Creatures are the only resource, and team composition is the strategy.
+- **Store and currency:** dropped. Team composition is the strategy. (Items were dropped here too, then brought back by the owner on 2026-11-26; see "No money" above.)
 
 ## Open questions
 

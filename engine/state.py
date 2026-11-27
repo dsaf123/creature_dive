@@ -60,15 +60,38 @@ class Creature:
 
 @dataclass(frozen=True, slots=True)
 class Battle:
-    wild: Creature
+    wild: Creature  # the opposing creature now in battle (a trainer's, in a trainer battle)
     active: int  # party slot of the player's active fighter
     turn: int  # battle turns resolved so far
+    # A trainer battle's creatures still to come out, in order. None in a wild
+    # battle; an empty tuple once a trainer's last creature is out.
+    bench: tuple[Creature, ...] | None = None
 
     def __post_init__(self) -> None:
         if type(self.wild) is not Creature:
             raise EngineError("battle.wild must be a Creature")
         u32(self.active)
         u32(self.turn)
+        if self.bench is not None and (
+            type(self.bench) is not tuple or any(type(c) is not Creature for c in self.bench)
+        ):
+            raise EngineError("battle.bench must be a tuple of Creature")
+
+    @property
+    def trainer(self) -> bool:
+        return self.bench is not None
+
+
+@dataclass(frozen=True, slots=True)
+class ItemCount:
+    item: int  # an item kind id
+    count: int  # at least 1
+
+    def __post_init__(self) -> None:
+        u32(self.item)
+        u32(self.count)
+        if self.count == 0:
+            raise EngineError("an item count must be at least 1")
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +105,9 @@ class State:
     chain: int
     location: int | None = None  # the location id; present exactly in the dive phases
     battle: Battle | None = None
+    # The items you hold, sorted by item id. None when you hold none, so a
+    # state without items has the same canonical form as before items existed.
+    items: tuple[ItemCount, ...] | None = None
 
     def __post_init__(self) -> None:
         if self.phase not in PHASES:
@@ -98,6 +124,12 @@ class State:
             raise EngineError("a location must be set exactly while diving")
         if self.location is not None:
             u32(self.location)
+        if self.items is not None:
+            if type(self.items) is not tuple or not self.items or any(type(i) is not ItemCount for i in self.items):
+                raise EngineError("items must be None or a non-empty tuple of ItemCount")
+            ids = [i.item for i in self.items]
+            if ids != sorted(set(ids)):
+                raise EngineError("items must be sorted by id with no repeats")
 
 
 def initial_state() -> State:
@@ -230,6 +262,22 @@ def with_creature(state: State, c: Creature) -> State:
     """Replace the banked creature with the same id."""
     i = bank_index(state, c.id)
     return replace(state, bank=state.bank[:i] + (c,) + state.bank[i + 1 :])
+
+
+def item_count(state: State, item_id: int) -> int:
+    for i in state.items or ():
+        if i.item == item_id:
+            return i.count
+    return 0
+
+
+def with_item_count(state: State, item_id: int, count: int) -> State:
+    """Set how many of one item you hold. A count of 0 removes the entry."""
+    rest = [i for i in state.items or () if i.item != item_id]
+    if count:
+        rest.append(ItemCount(item_id, count))
+    rest.sort(key=lambda i: i.item)
+    return replace(state, items=tuple(rest) or None)
 
 
 def with_party(state: State, fn) -> State:

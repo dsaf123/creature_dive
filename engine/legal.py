@@ -8,6 +8,7 @@ build those two themselves; step() still validates them.
 from .actions import Bank, ChooseStarter, Enter, Exit, Search, StepDown, StepUp
 from .battle import battle_actions
 from .config import Config
+from .items import item_options
 from .state import State, location_of
 
 
@@ -26,5 +27,5 @@ def legal_actions(config: Config, state: State) -> list:
             out.append(Bank())
             if not state.carry:
                 out.append(Exit())
-        return out
+        return out + item_options(config, state)
     return battle_actions(config, state)

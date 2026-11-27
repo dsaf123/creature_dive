@@ -1,5 +1,7 @@
 from collections import Counter
 
+import pytest
+
 from engine.dice import Roller
 from engine.encounter import encounter_level, rarity_weights, search, shiny_ppm
 from engine.rules import step
@@ -7,6 +9,12 @@ from engine.actions import ChooseStarter, Enter
 from engine.state import initial_state
 
 from .helpers import ctx, tweaked
+
+
+@pytest.fixture
+def config(frozen):
+    """Hand-worked numbers here use the golden vectors' frozen ruleset, so tuning doesn't move them."""
+    return frozen
 
 
 def test_weights_at_the_ends(config):
@@ -57,13 +65,13 @@ def _dive_state(config):
 
 
 def test_no_encounter_leaves_state():
-    config = tweaked(**{"locations.0.encounter_chance_ppm": 0})
+    config = tweaked(frozen=True, **{"locations.0.encounter_chance_ppm": 0})
     s = _dive_state(config)
     assert search(config, s, Roller(ctx())) == s
 
 
 def test_encounter_starts_battle():
-    config = tweaked(**{"locations.0.encounter_chance_ppm": 1_000_000})
+    config = tweaked(frozen=True, **{"locations.0.encounter_chance_ppm": 1_000_000})
     s = _dive_state(config)
     t = search(config, s, Roller(ctx()))
     assert t.phase == "battle"
@@ -74,7 +82,7 @@ def test_encounter_starts_battle():
 
 
 def test_depth0_species_follow_weights():
-    config = tweaked(**{"locations.0.encounter_chance_ppm": 1_000_000})
+    config = tweaked(frozen=True, **{"locations.0.encounter_chance_ppm": 1_000_000})
     s = _dive_state(config)
     tiers = Counter()
     for i in range(3000):

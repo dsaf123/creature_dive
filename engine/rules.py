@@ -10,23 +10,27 @@ from dataclasses import replace
 from . import battle
 from .actions import (
     Action, Bank, Catch, ChooseStarter, Enter, Exit, PrepareMoves, Search,
-    SetParty, StepDown, StepUp, Switch, UseMove,
+    SetParty, StepDown, StepUp, Switch, UseItem, UseMove,
 )
 from .config import Config
 from .dice import RollContext, Roller
 from .encounter import search
 from .errors import InvalidAction
+from .items import apply_item
 from .state import (
     State, banked, location_of, new_creature, restored, with_creature, with_party,
 )
 
 
 def is_random(state: State, action: Action) -> bool:
-    """Whether an action uses dice. A switch is free in battle_forced_switch."""
+    """Whether an action uses dice. A switch is free in battle_forced_switch.
+    An item is random only in battle, where the foe still acts."""
     if type(action) in (Search, StepDown, StepUp, UseMove, Catch):
         return True
     if type(action) is Switch:
         return state.phase != "battle_forced_switch"
+    if type(action) is UseItem:
+        return state.phase == "battle"
     return False
 
 
@@ -133,6 +137,13 @@ def _switch(config: Config, state: State, a: Switch, roller) -> State:
     return battle.turn(config, state, a, roller)
 
 
+def _use_item(config: Config, state: State, a: UseItem, roller) -> State:
+    _phase(state, "dive_idle", "battle")
+    if state.phase == "battle":
+        return battle.turn(config, state, a, roller)
+    return apply_item(config, state, a)
+
+
 HANDLERS = {
     ChooseStarter: _choose_starter,
     SetParty: _set_party,
@@ -146,6 +157,7 @@ HANDLERS = {
     UseMove: _use_move,
     Catch: _catch,
     Switch: _switch,
+    UseItem: _use_item,
 }
 
 

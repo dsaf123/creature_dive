@@ -11,7 +11,6 @@ different skin can replace all of them without changing how anything plays.
 
 import argparse
 import colorsys
-import functools
 import json
 import math
 import random
@@ -20,7 +19,8 @@ from pathlib import Path
 
 from engine.config import Config, Species, parse_config
 
-from . import bodies, png
+from . import bodies, landscapes, png
+from .paint import Pixel, blank, dithered, gradient, mix
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = Path(__file__).resolve().parent / "assets"
@@ -33,17 +33,11 @@ TYPE_HUE = [0.035, 0.29, 0.48, 0.6, 0.78, 0.135]
 TYPE_SAT = [0.85, 0.6, 0.45, 0.7, 0.45, 0.9]
 TYPE_LIGHT = [0.55, 0.45, 0.62, 0.5, 0.6, 0.58]
 
-Pixel = tuple[int, int, int, int]
-CLEAR: Pixel = (0, 0, 0, 0)
 
 
 def rgb(h: float, l: float, s: float, a: int = 255) -> Pixel:
     r, g, b = colorsys.hls_to_rgb(h % 1.0, max(0.0, min(1.0, l)), max(0.0, min(1.0, s)))
     return (round(r * 255), round(g * 255), round(b * 255), a)
-
-
-def blank(w: int, h: int, fill: Pixel = CLEAR) -> list[list[Pixel]]:
-    return [[fill] * w for _ in range(h)]
 
 
 # ---------------------------------------------------------------------------
@@ -54,23 +48,46 @@ BODIES = bodies.load()
 SHADED = ("body", "head", "neck", "tail", "leg", "ear", "wing", "shell", "skin")
 
 
+def hls(hex_colour: str) -> tuple[float, float, float]:
+    """'#rrggbb' as (hue, lightness, saturation), each 0..1."""
+    h = hex_colour.lstrip("#")
+    return colorsys.rgb_to_hls(*(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+
+
+# Roles a species' "colors" in bodies.json may set, beyond its coat.
+COLOUR_ROLES = ("mark", "light", "belly", "accent", "skin", "shell", "shellmark")
+
+
 def palette(sp: Species, rng: random.Random, shiny: bool) -> dict:
+    """Colours by role. A species with "colors" in bodies.json wears its real
+    animal's coat (a brown chipmunk, a grey squirrel) and keeps its type
+    colour as the accent; one without falls back to its type's colour."""
     t = sp.type
-    hue = TYPE_HUE[t] + (rng.random() - 0.5) * 0.06
-    sat, light = TYPE_SAT[t], TYPE_LIGHT[t]
-    if shiny:
-        hue, sat, light = hue + 0.42, min(1.0, sat + 0.1), light + 0.05
+    look = body_of(sp).get("colors", {})
+    jitter = (rng.random() - 0.5) * 0.06
+    # Each species' shiny turns its hue by its own fixed amount, so shinies
+    # don't all land on the same colour (most coats are browns).
+    turn = 0.2 + rng.random() * 0.6 if "coat" in look else 0.42
+    if "coat" in look:
+        hue, light, sat = hls(look["coat"])
+        accent_hue = TYPE_HUE[t]
+    else:
+        hue, sat, light = TYPE_HUE[t] + jitter, TYPE_SAT[t], TYPE_LIGHT[t]
+        accent_hue = hue + 0.5
+    if shiny:  # a new hue, and dark or dull coats brighten so the change shows
+        hue, sat, light = hue + turn, max(0.55, min(1.0, sat + 0.1)), max(0.4, min(0.75, light + 0.05))
     base = rgb(hue, light, sat)
-    return {
+    pal = {
         "base": base,
         "hi": rgb(hue - 0.01, light + 0.16, sat),
         "lo": rgb(hue + 0.02, light - 0.15, sat),
         "far": rgb(hue + 0.02, light - 0.24, sat * 0.9),
-        "outline": rgb(hue + 0.03, 0.13, 0.5),
+        "outline": rgb(hue + 0.03, min(0.13, light * 0.45), 0.5),
         "belly": rgb(hue + 0.02, min(0.9, light + 0.26), sat * 0.55),
         "light": rgb(hue, 0.88, sat * 0.3),
-        "mark": rgb(hue + 0.03, 0.2, sat * 0.55),
-        "accent": rgb(hue + 0.5, 0.6, min(1.0, sat + 0.1)),
+        # Marks are dark on a light coat and light on a dark one.
+        "mark": rgb(hue + 0.03, 0.2 if light >= 0.35 else light + 0.3, sat * 0.55),
+        "accent": rgb(accent_hue, 0.6, min(1.0, TYPE_SAT[t] + 0.1)),
         "skin": rgb(hue + 0.04, light - 0.08, sat * 0.4),
         "shell": base,
         "shellmark": rgb(hue + 0.03, light - 0.25, sat),
@@ -84,6 +101,13 @@ def palette(sp: Species, rng: random.Random, shiny: bool) -> dict:
         "white": (250, 250, 245, 255),
         "gold": (255, 210, 70, 255),
     }
+    for role in COLOUR_ROLES:
+        if role in look:
+            h, l, s = hls(look[role])
+            if shiny and s > 0.08:  # greys, blacks and whites stay as they are
+                h, s = h + turn, max(0.35, s)
+            pal[role] = rgb(h, l, s)
+    return pal
 
 
 def body_of(sp: Species) -> dict:
@@ -183,42 +207,79 @@ def type_icon(t: int) -> list[list[Pixel]]:
 
 
 # ---------------------------------------------------------------------------
-# Backgrounds, 240x160, with 4x4 ordered dithering between colour bands.
+# Trainers: one figure per location (trainers have no id of their own), drawn
+# at 16x16 and doubled. The coat takes the location's home colour.
 
-BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
-
-
-@functools.cache
-def _lattice(ix: int, iy: int, salt: int) -> float:
-    return random.Random(f"creature_dive/noise/{salt}/{ix}/{iy}").random()
-
-
-def value_noise(x: int, y: int, cell: int, salt: int) -> float:
-    """Smooth noise in [0, 1): bilinear interpolation over a random lattice."""
-    gx, gy = x / cell, y / cell
-    ix, iy = int(gx), int(gy)
-    fx, fy = gx - ix, gy - iy
-    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
-    top = _lattice(ix, iy, salt) * (1 - fx) + _lattice(ix + 1, iy, salt) * fx
-    bottom = _lattice(ix, iy + 1, salt) * (1 - fx) + _lattice(ix + 1, iy + 1, salt) * fx
-    return top * (1 - fy) + bottom * fy
-
-
-def mix(a: Pixel, b: Pixel, t: float) -> Pixel:
-    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3)) + (255,)
-
-
-def dithered(a: Pixel, b: Pixel, t: float, x: int, y: int) -> Pixel:
-    return b if t * 16 > BAYER[y % 4][x % 4] + 0.5 else a
+TRAINER = [
+    "................",
+    ".....HHHHHH.....",
+    "...hhhhhhhhhh...",
+    "......SSSS......",
+    "......SESS......",
+    "......SSSS......",
+    ".......SS.......",
+    ".....CCCCCC.....",
+    "....CCCCCCCC....",
+    "....CCKCCKCC....",
+    "....SCCCCCCS....",
+    ".....BBBBBB.....",
+    ".....PP..PP.....",
+    ".....PP..PP.....",
+    ".....PP..PP.....",
+    "....KKK..KKK....",
+]
+# Per location: coat hue (its home type's), and how wide the hat brim is.
+TRAINER_STYLE = [(0.29, 10), (0.135, 14), (0.6, 12), (0.78, 8), (0.035, 14), (0.48, 10)]
 
 
-def gradient(img, y0: int, y1: int, top: Pixel, bottom: Pixel, steps: int = 4) -> None:
-    colours = [mix(top, bottom, k / steps) for k in range(steps + 1)]
-    for y in range(y0, y1):
-        f = (y - y0) / max(1, y1 - y0 - 1) * steps
-        k = min(steps - 1, int(f))
-        for x in range(len(img[0])):
-            img[y][x] = dithered(colours[k], colours[k + 1], f - k, x, y)
+def trainer_sprite(location: int) -> list[list[Pixel]]:
+    hue, brim = TRAINER_STYLE[location % len(TRAINER_STYLE)]
+    colours = {
+        "H": rgb(hue, 0.28, 0.35), "h": rgb(hue, 0.22, 0.35), "S": (236, 196, 160, 255), "E": (30, 24, 30, 255),
+        "C": rgb(hue, 0.42, 0.55), "K": rgb(hue, 0.2, 0.3), "B": (90, 64, 40, 255), "P": (70, 70, 96, 255),
+    }
+    rows = [list(r) for r in TRAINER]
+    lo = 8 - brim // 2
+    rows[2] = ["h" if lo <= x < lo + brim else "." for x in range(16)]
+    small = [[colours.get(ch, (0, 0, 0, 0)) for ch in row] for row in rows]
+    figure = [[px[3] for px in row] for row in small]  # read before the outline is added
+    on = lambda x, y: 0 <= x < 16 and 0 <= y < 16 and figure[y][x]
+    outline = (24, 20, 28, 255)
+    for y in range(16):
+        for x in range(16):
+            if not on(x, y) and any(on(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                small[y][x] = outline
+    return [[small[y // 2][x // 2] for x in range(32)] for y in range(32)]
+
+
+# Items: an icon per effect, tinted by how strong the item is.
+ITEM_ICONS = {
+    "heal": ["...##...", "..####..", ".######.", ".######.", "..####..", "...##...", "...#....", "..#....."],
+    "revive": ["..####..", "...##...", "..####..", ".######.", ".##..##.", ".######.", ".######.", "..####.."],
+    "charges": ["...#....", "...##...", "..####..", "..####..", ".######.", ".######.", "..####..", "...##..."],
+    "cure": ["......##", ".....##.", "....##..", "...##...", "..##.#..", ".##.....", "##......", "#......."],
+}
+ITEM_HUE = {"heal": 0.33, "revive": 0.12, "charges": 0.57, "cure": 0.08}
+
+
+def item_icon(kind) -> list[list[Pixel]]:
+    light = 0.62 - 0.3 * kind.amount_ppm / 1_000_000 if kind.effect in ("heal", "charges") else 0.5
+    fill = rgb(ITEM_HUE[kind.effect], light, 0.7)
+    edge = rgb(ITEM_HUE[kind.effect], 0.14, 0.5)
+    img = blank(10, 10)
+    bits = ITEM_ICONS[kind.effect]
+    on = lambda x, y: 0 <= y < 8 and 0 <= x < 8 and bits[y][x] == "#"
+    for y in range(10):
+        for x in range(10):
+            if on(x - 1, y - 1):
+                img[y][x] = fill
+            elif any(on(x - 1 + ox, y - 1 + oy) for ox in (-1, 0, 1) for oy in (-1, 0, 1)):
+                img[y][x] = edge
+    return img
+
+
+# ---------------------------------------------------------------------------
+# Backgrounds, 240x160: the town here, the locations in skin/landscapes.py.
 
 
 def town() -> list[list[Pixel]]:
@@ -276,94 +337,6 @@ def town() -> list[list[Pixel]]:
     return img
 
 
-# Depth bands: 0, 1-3, 4-7, 8-15, 16-31, 32+ (the front end picks the band).
-BANDS = [
-    ((92, 74, 60, 255), (150, 210, 120, 255)),  # mossy entrance
-    ((78, 70, 72, 255), (120, 200, 230, 255)),  # grey stone, blue crystals
-    ((52, 60, 86, 255), (110, 240, 210, 255)),  # blue rock, teal glow
-    ((60, 42, 78, 255), (230, 120, 240, 255)),  # violet depths
-    ((70, 30, 34, 255), (255, 150, 70, 255)),  # ember-lit deep
-    ((18, 22, 30, 255), (240, 230, 140, 255)),  # the abyss
-]
-
-
-def hue_shift(p: Pixel, amount: float) -> Pixel:
-    h, l, s = colorsys.rgb_to_hls(p[0] / 255, p[1] / 255, p[2] / 255)
-    r, g, b = colorsys.hls_to_rgb((h + amount) % 1.0, l, s)
-    return (round(r * 255), round(g * 255), round(b * 255), p[3])
-
-
-# Each location after the first gets its own hue: rock tinted toward it and
-# crystals in a neighbouring colour. Ids without an entry get a hue spread by
-# the golden ratio, so any number of modded locations still look distinct.
-# Each location is tinted with its home type's hue (docs/proposals/biome-roster.md, section 3).
-LOCATION_HUES = {0: TYPE_HUE[1], 1: TYPE_HUE[5], 2: TYPE_HUE[3], 3: TYPE_HUE[4], 4: TYPE_HUE[0], 5: TYPE_HUE[2]}
-
-
-def location_bands(location: int) -> list[tuple[Pixel, Pixel]]:
-    """The rock and crystal colours of each depth band, tinted with the location's hue."""
-    hue = LOCATION_HUES.get(location, (0.13 + location * 0.618034) % 1.0)
-    out = []
-    for wall, glow in BANDS:
-        _, l, _ = colorsys.rgb_to_hls(wall[0] / 255, wall[1] / 255, wall[2] / 255)
-        r, g, b = colorsys.hls_to_rgb(hue, l, 0.42)
-        tinted = (round(r * 255), round(g * 255), round(b * 255), 255)
-        out.append((tinted, hue_shift(glow, hue - colorsys.rgb_to_hls(*(c / 255 for c in glow[:3]))[0] + 0.08)))
-    return out
-
-
-def cave(band: int, battle: bool, location: int = 0) -> list[list[Pixel]]:
-    rng = random.Random(f"creature_dive/bg/cave/{band}" if location == 0 else f"creature_dive/bg/cave/{location}/{band}")
-    wall, glow = location_bands(location)[band]
-    dark = mix(wall, (0, 0, 0, 255), 0.55)
-    light = mix(wall, (255, 255, 255, 255), 0.12)
-    img = blank(SCREEN_W, SCREEN_H)
-    mid = mix(wall, dark, 0.5)
-    tones = [light, wall, mid, dark]
-    for y in range(SCREEN_H):
-        for x in range(SCREEN_W):
-            rock = value_noise(x, y, 18, band) * 0.6 + value_noise(x, y, 7, band + 50) * 0.4
-            shade = 0.35 * abs(x - 120) / 120 + (0.3 if y < 26 else 0) + (rock - 0.5) * 1.4 + 0.3
-            shade = max(0.0, min(0.999, shade)) * 3
-            k = int(shade)
-            img[y][x] = dithered(tones[k], tones[min(3, k + 1)], (shade - k) * 0.6 if shade - k > 0.7 else 0, x, y)
-    floor_y = 82 if battle else 104
-    for y in range(floor_y, SCREEN_H):
-        for x in range(SCREEN_W):
-            t = (y - floor_y) / 56
-            base = mix(wall, light, 0.3) if y == floor_y else mix(wall, dark, 0.15 + 0.5 * t)
-            img[y][x] = base if value_noise(x, y, 5, band + 99) < 0.78 else mid
-    # Stalactites.
-    x = 0
-    while x < SCREEN_W:
-        w, h = 4 + int(rng.random() * 8), 8 + int(rng.random() * 26)
-        for k in range(h):
-            half = w * (1 - k / h) / 2
-            for xx in range(int(x + w / 2 - half), int(x + w / 2 + half) + 1):
-                if 0 <= xx < SCREEN_W:
-                    img[k][xx] = dark if xx < x + w / 2 else mix(dark, wall, 0.5)
-        x += w + int(rng.random() * 10)
-    # Glowing crystals in the walls.
-    for _ in range(9 + band * 2):
-        cx, cy = int(rng.random() * 236) + 2, 30 + int(rng.random() * 100)
-        h = 3 + int(rng.random() * 5)
-        for k in range(h):
-            for xx in (cx, cx + 1) if k < h - 1 else (cx,):
-                if cy - k >= 0:
-                    img[cy - k][xx] = glow if xx == cx else mix(glow, (255, 255, 255, 255), 0.4)
-        for ox, oy in ((-1, 0), (2, 0), (0, 1), (1, 1)):
-            if 0 <= cx + ox < SCREEN_W and cy + oy < SCREEN_H:
-                img[cy + oy][cx + ox] = mix(img[cy + oy][cx + ox], glow, 0.45)
-    if battle:  # two platforms: the wild one up right, yours down left
-        for pcx, pcy, rx, ry in ((176, 64, 40, 9), (64, 104, 50, 10)):
-            for y in range(pcy - ry, pcy + ry + 1):
-                for x in range(pcx - rx, pcx + rx + 1):
-                    d = ((x - pcx) / rx) ** 2 + ((y - pcy) / ry) ** 2
-                    if d <= 1:
-                        img[y][x] = mix(glow, wall, 0.55) if d > 0.72 else mix(glow, wall, 0.72)
-    return img
-
-
 # ---------------------------------------------------------------------------
 
 
@@ -376,9 +349,14 @@ def build(config: Config) -> dict[str, list[list[Pixel]]]:
         images[f"types/{t}.png"] = type_icon(t % len(TYPE_ICONS))
     images["bg/town.png"] = town()
     for loc in config.locations:
-        for band in range(len(BANDS)):
-            images[f"bg/{loc.id}/cave_{band}.png"] = cave(band, battle=False, location=loc.id)
-            images[f"bg/{loc.id}/battle_{band}.png"] = cave(band, battle=True, location=loc.id)
+        if loc.trainers is not None:
+            images[f"trainers/{loc.id}.png"] = trainer_sprite(loc.id)
+    for kind in config.items.kinds if config.items is not None else ():
+        images[f"items/{kind.id}.png"] = item_icon(kind)
+    for loc in config.locations:
+        for band in range(landscapes.BANDS):
+            images[f"bg/{loc.id}/explore_{band}.png"] = landscapes.paint(loc.id, band, battle=False)
+            images[f"bg/{loc.id}/battle_{band}.png"] = landscapes.paint(loc.id, band, battle=True)
     return images
 
 
@@ -391,9 +369,11 @@ def manifest(config: Config) -> dict:
         "depth_bands": [0, 1, 4, 8, 16, 32],
         "species": {str(sp.id): {"front": f"species/{sp.id}.png", "shiny": f"species/{sp.id}_shiny.png"} for sp in config.species},
         "types": {str(t): f"types/{t}.png" for t in range(len(config.battle.type_chart_ppm))},
+        "trainers": {str(loc.id): f"trainers/{loc.id}.png" for loc in config.locations if loc.trainers is not None},
+        "items": {str(k.id): f"items/{k.id}.png" for k in (config.items.kinds if config.items is not None else ())},
         "locations": {
-            str(loc.id): {"cave": [f"bg/{loc.id}/cave_{b}.png" for b in range(len(BANDS))],
-                          "battle": [f"bg/{loc.id}/battle_{b}.png" for b in range(len(BANDS))]}
+            str(loc.id): {"explore": [f"bg/{loc.id}/explore_{b}.png" for b in range(landscapes.BANDS)],
+                          "battle": [f"bg/{loc.id}/battle_{b}.png" for b in range(landscapes.BANDS)]}
             for loc in config.locations
         },
     }

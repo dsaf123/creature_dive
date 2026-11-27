@@ -131,3 +131,107 @@ swamp and the Rockies, 40–47% in the desert and 33–57% in the arctic.
 Farming depth 0 stays safe almost everywhere, except `all_damage` in the
 arctic (37% losses).
 
+
+## 2026-11-26: make depth pay
+
+**Why.** The first playtest of the biome roster found the player never went
+deeper. In about 490 of the player's own actions across two saves there was
+one step down, and it went straight back up. This held even after the depth
+rail and the "↓N to fit" guide were on screen. The simulator agreed that
+staying at depth 0 was the best strategy: farming depth 0 banked the most
+rare-or-better creatures per 100 random actions, with no losses. Two
+placeholders did it. The chain, which grows for free at depth 0 because
+banking keeps it (decided), raised rare odds by 2% a step, far more than a
+few steps of depth. And each step down and back up is a search (decided), so
+a round trip to depth 8 meant about 11 battles without healing, losing
+73–86% of dives.
+
+**What changed** (placeholders only; every location):
+
+| value | before | after |
+| --- | --- | --- |
+| `chain.rarity_boost_per_step_ppm` | 20,000 | 5,000 |
+| `weights_shallow` | 700k / 220k / 70k / 10k / 0 | 800k / 170k / 30k / 0 / 0 |
+| `encounter_chance_ppm` | 700k, 800k, 750k, 550k, 500k, 450k | 500k, 570k, 535k, 390k, 355k, 320k (about 5/7) |
+
+`weights_deep`, useful depths, depth level divisors and base levels are
+unchanged, so wild levels by depth and the deep rarity mix are the same as
+before.
+
+**Evidence.** A sweep of 17 variants, starting from both playtest parties
+taken home to town, in the forest, 600 dives per cell. Rare-or-better
+banked per 100 random actions (loss rate):
+
+| strategy | player party, before | after | playtest party, before | after |
+| --- | --- | --- | --- | --- |
+| farm depth 0 | 1.52 (0%) | 0.46 (0%) | 2.21 (0%) | 0.66 (0%) |
+| push to depth 4 | 1.19 (8%) | 0.61 (1%) | 1.73 (4%) | 1.00 (1%) |
+| push to depth 6 | 0.49 (46%) | 0.56 (9%) | 1.09 (27%) | 0.98 (4%) |
+| push to depth 8 | 0.10 (86%) | 0.30 (36%) | 0.29 (73%) | 0.64 (16%) |
+
+Pushing to depth 4–6 now beats farming by about 1.3–1.5×, and depth 8 is a
+gamble rather than a near-certain loss. Variants rejected: lowering the
+chain boost or depth-0 rarity alone made farming worse without making depth
+better; halving `useful_depth` would also have lowered every location's
+wild level cap (the forest would top out at Lv 7 instead of 18); cutting
+encounters to 4/7 made depth 8 almost safe.
+
+**Costs.** Rare-or-better creatures are scarcer overall: the best strategy
+now finds about half of what farming found before. The sweep covered only
+the forest and two parties, each leaning on one strong fighter, played by
+scripted strategies; the next playtest is the real check.
+
+The ruleset hash changed (2563d92c to 7aac5882), so the saves made before it
+are archived as `saves/*-ruleset-2563d92c.json`.
+
+## 2026-11-26: trainers and items, first values
+
+**Why.** The owner added trainer battles and items (spec Appendix B,
+`docs/proposals/trainers-and-items.md`). Every number below is a new
+placeholder. Ruleset 7aac5882 → **28e8c0ad**.
+
+**Values.** The items are the same everywhere: `max_stack` 9. Mint Poultice
+(id 1) heals 30% of max HP, Comfrey Salve (2) heals 70%, Smelling Salts (3)
+revive at 25%, Spring Water (4) refills 50% of charges, and Willow Bark (5)
+clears stun and bleed. Trainers use common and uncommon species only
+(`tier_weights` 70/30/0/0/0) with `xp_ppm` 1.5×. Per location:
+
+| location | min depth | share | team of 1 / 2 / 3 | levels below wild | item chance | item weights (ids 1–5) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 Forest | 4 | 20% | 90 / 10 / 0 | 2 | 50% | 60 / 0 / 0 / 25 / 15 |
+| 1 Plains | 3 | 20% | 80 / 20 / 0 | 2 | 55% | 55 / 5 / 0 / 25 / 15 |
+| 2 Swamp | 3 | 22% | 70 / 30 / 0 | 2 | 60% | 45 / 15 / 5 / 20 / 15 |
+| 3 Rockies | 2 | 24% | 60 / 38 / 2 | 2 | 65% | 35 / 25 / 10 / 20 / 10 |
+| 4 Desert | 2 | 24% | 55 / 40 / 5 | 2 | 65% | 30 / 30 / 15 / 15 / 10 |
+| 5 Arctic | 2 | 25% | 50 / 42 / 8 | 2 | 70% | 25 / 30 / 20 / 15 / 10 |
+
+**Evidence.** The simulator ran with and without trainers on the same
+seeds (100 sessions × 3 dives, teams catchers_1 and all_damage). The
+"without" config is this one with `trainers` and `items` removed, and it
+hashes to 7aac5882, the previous ruleset. The table shows loss rate when
+pushing to depth 4, for catchers_1 and all_damage, without → with
+trainers:
+
+| location | without | first values | tuned (above) | trainer win rate |
+| --- | --- | --- | --- | --- |
+| 0 Forest | 0 / 0% | 0 / 0% | 0 / 0% | 100% |
+| 1 Plains | 0 / 2% | 0 / 4% | 0 / 3% | 100% |
+| 2 Swamp | 0 / 12% | 0 / 17% | 1 / 11% | 98–100% |
+| 3 Rockies | 2 / 18% | 16 / 36% | 6 / 24% | 77–94% |
+| 4 Desert | 12 / 15% | 34 / 32% | 20 / 25% | 75% |
+| 5 Arctic | 6 / 42% | 32 / 57% | 19 / 51% | 34–72% |
+
+Pushing to depth 8 in the forest got slightly safer with items: losses
+fell from 11% to 9% for all_damage. The first values had teams of up to 3
+at the full wild level, trainers from depth 1, and later places much
+harder. The tuned values start trainers deeper, use smaller teams, and
+keep every team 2 levels below the wild level.
+
+**Costs and open points.** The last three places are still harder than
+without trainers, partly because the simulator's fixed-level teams are
+under-levelled there. Items given and used per dive are 0.06 / 0.03 at
+forest depth 4 and about 0.5 / 0.3 at depth 8. Real play should decide the
+next step.
+
+**Saves.** `playtest.json` and `player.json` (ruleset 7aac5882) were
+archived as `saves/<account>-ruleset-7aac5882.json`.

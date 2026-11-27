@@ -16,6 +16,7 @@ from .schema import Reader, to_obj
 SPEC_VERSION = "0.1.0"
 
 MOVE_KINDS = ("damage", "status", "heal", "revive")
+ITEM_EFFECTS = ("heal", "revive", "charges", "cure")
 AFTER_LOSS = ("depth0_restored", "town")
 
 MAX_U32 = U32 - 1
@@ -93,6 +94,20 @@ class Progression:
 
 
 @dataclass(frozen=True, slots=True)
+class Trainers:
+    """Trainer encounters in one location (optional; absent means none)."""
+
+    min_depth: int  # trainers appear at this depth and below
+    share_ppm: int  # the share of encounters there that are trainers
+    team_size_weights: tuple[int, ...]  # entry i is the weight of a team of i + 1
+    tier_weights: tuple[int, ...]  # one entry per rarity tier, for each team creature
+    level_below_wild: int  # team level = the wild level there minus this
+    xp_ppm: int  # XP multiplier for each team creature that faints
+    item_chance_ppm: int  # the chance a win gives an item
+    item_weights: tuple[int, ...]  # one entry per item kind, in config order
+
+
+@dataclass(frozen=True, slots=True)
 class Location:
     id: int
     max_depth: int
@@ -105,6 +120,7 @@ class Location:
     max_depth_bonus_tier: int
     max_depth_bonus_ppm: int
     species: tuple[int, ...]
+    trainers: Trainers | None = None
     tiers: tuple = _cache()  # tier -> tuple of species ids, in location order. Set by Config.
 
 
@@ -144,6 +160,21 @@ class BattleRules:
 
 
 @dataclass(frozen=True, slots=True)
+class ItemKind:
+    id: int
+    effect: str  # one of ITEM_EFFECTS
+    amount_ppm: int  # of max HP (heal, revive) or of the charge pool (charges); 0 for cure
+
+
+@dataclass(frozen=True, slots=True)
+class ItemRules:
+    """Items (optional; absent means the ruleset has none)."""
+
+    max_stack: int  # the most of one item you can hold
+    kinds: tuple[ItemKind, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Config:
     party: PartyRules
     progression: Progression
@@ -154,16 +185,20 @@ class Config:
     after_loss: str
     species: tuple[Species, ...]
     moves: tuple[Move, ...]
+    items: ItemRules | None = None
     # Lookup caches, built once at load time. Not part of the canonical form.
     species_by_id: MappingProxyType = _cache()
     moves_by_id: MappingProxyType = _cache()
     locations_by_id: MappingProxyType = _cache()
+    items_by_id: MappingProxyType = _cache()
     ruleset_hash: str = _cache()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "species_by_id", MappingProxyType({s.id: s for s in self.species}))
         object.__setattr__(self, "moves_by_id", MappingProxyType({m.id: m for m in self.moves}))
         object.__setattr__(self, "locations_by_id", MappingProxyType({loc.id: loc for loc in self.locations}))
+        kinds = self.items.kinds if self.items is not None else ()
+        object.__setattr__(self, "items_by_id", MappingProxyType({k.id: k for k in kinds}))
         for loc in self.locations:
             by_tier = tuple(
                 tuple(sid for sid in loc.species if self.species_by_id[sid].rarity == t)
@@ -248,9 +283,39 @@ def _location(r: Reader) -> Location:
         max_depth_bonus_tier=r.int("max_depth_bonus_tier", 0, 15),
         max_depth_bonus_ppm=r.int("max_depth_bonus_ppm", 0, MAX_MULT),
         species=r.ints("species", 0, MAX_ID, 1, MAX_LIST),
+        trainers=_trainers(r.obj("trainers")) if r.has("trainers") else None,
     )
     r.done()
     return loc
+
+
+def _trainers(r: Reader) -> Trainers:
+    t = Trainers(
+        min_depth=r.int("min_depth", 0, 1 << 16),
+        share_ppm=r.int("share_ppm", 0, PPM),
+        team_size_weights=r.ints("team_size_weights", 0, PPM, 1, 16),
+        tier_weights=r.ints("tier_weights", 0, PPM, 1, 16),
+        level_below_wild=r.int("level_below_wild", 0, 1000),
+        xp_ppm=r.int("xp_ppm", 0, MAX_MULT),
+        item_chance_ppm=r.int("item_chance_ppm", 0, PPM),
+        item_weights=r.ints("item_weights", 0, PPM, 0, MAX_LIST),
+    )
+    r.done()
+    return t
+
+
+def _items(r: Reader) -> ItemRules:
+    kinds = []
+    for k in r.objs("kinds", 1, MAX_LIST):
+        kinds.append(ItemKind(
+            id=k.int("id", 0, MAX_ID),
+            effect=k.enum("effect", ITEM_EFFECTS),
+            amount_ppm=k.int("amount_ppm", 0, PPM),
+        ))
+        k.done()
+    rules = ItemRules(max_stack=r.int("max_stack", 1, 1000), kinds=tuple(kinds))
+    r.done()
+    return rules
 
 
 def _read(raw: object) -> Config:
@@ -332,9 +397,10 @@ def _read(raw: object) -> Config:
     after_loss = top.enum("after_loss", AFTER_LOSS)
     species = tuple(_species(r) for r in top.objs("species", 1, MAX_LIST))
     moves = tuple(_move(r) for r in top.objs("moves", 0, MAX_LIST))
+    items = _items(top.obj("items")) if top.has("items") else None
     top.done()
 
-    _validate(party, progression, locations, chain, catch, battle, species, moves)
+    _validate(party, progression, locations, chain, catch, battle, species, moves, items)
     return Config(
         party=party,
         progression=progression,
@@ -345,6 +411,7 @@ def _read(raw: object) -> Config:
         after_loss=after_loss,
         species=species,
         moves=moves,
+        items=items,
     )
 
 
@@ -356,7 +423,7 @@ def _unique(ids, what: str) -> None:
         seen.add(i)
 
 
-def _validate(party, progression, locations, chain, catch, battle, species, moves) -> None:
+def _validate(party, progression, locations, chain, catch, battle, species, moves, items) -> None:
     ntypes = len(battle.type_chart_ppm)
     for i, row in enumerate(battle.type_chart_ppm):
         if len(row) != ntypes:
@@ -425,9 +492,54 @@ def _validate(party, progression, locations, chain, catch, battle, species, move
             raise ConfigError(f"starter species {sid} doesn't exist")
     _unique(progression.starter_species, "starter species")
 
+    if items is not None:
+        _validate_items(items, species)
     _unique([loc.id for loc in locations], "location id")
     for loc in locations:
         _validate_location(loc, tiers, progression, species_by_id)
+        if loc.trainers is not None:
+            _validate_trainers(loc, tiers, progression, species_by_id, items)
+
+
+def _validate_items(items: ItemRules, species) -> None:
+    _unique([k.id for k in items.kinds], "item id")
+    for k in items.kinds:
+        where = f"item {k.id}"
+        if k.effect == "cure":
+            if k.amount_ppm != 0:
+                raise ConfigError(f"{where}: a cure needs amount_ppm 0")
+        elif k.amount_ppm == 0:
+            raise ConfigError(f"{where}: a {k.effect} item needs amount_ppm >= 1")
+        if k.effect == "revive":
+            # As for revive moves: any creature must come back with at least 1 HP.
+            for s in species:
+                if s.base.hp * k.amount_ppm // PPM < 1:
+                    raise ConfigError(f"{where}: it would revive species {s.id} at 0 HP")
+
+
+def _validate_trainers(loc: Location, tiers: int, progression: Progression, species_by_id: dict, items) -> None:
+    where = f"location {loc.id} trainers"
+    t = loc.trainers
+    if t.min_depth > loc.max_depth:
+        raise ConfigError(f"{where}: min_depth is deeper than max_depth")
+    if sum(t.team_size_weights) == 0:
+        raise ConfigError(f"{where}: every team size weight is 0")
+    if len(t.tier_weights) != tiers:
+        raise ConfigError(f"{where}: tier_weights needs one entry per rarity tier ({tiers})")
+    if sum(t.tier_weights) == 0:
+        raise ConfigError(f"{where}: every tier weight is 0")
+    for tier, w in enumerate(t.tier_weights):
+        if w and not any(species_by_id[sid].rarity == tier for sid in loc.species):
+            raise ConfigError(f"{where}: rarity tier {tier} has a weight but no species")
+    # The shallowest trainer has the lowest level: depth min_depth, chain 0.
+    lowest = min(loc.base_level + min(t.min_depth, loc.useful_depth) // loc.depth_level_divisor, progression.level_cap)
+    if lowest - t.level_below_wild < 1:
+        raise ConfigError(f"{where}: level_below_wild would make a team creature level 0 or lower")
+    nkinds = len(items.kinds) if items is not None else 0
+    if len(t.item_weights) != nkinds:
+        raise ConfigError(f"{where}: item_weights needs one entry per item kind ({nkinds})")
+    if t.item_chance_ppm and sum(t.item_weights) == 0:
+        raise ConfigError(f"{where}: item_chance_ppm is above 0 but every item weight is 0")
 
 
 def _validate_location(loc: Location, tiers: int, progression: Progression, species_by_id: dict) -> None:

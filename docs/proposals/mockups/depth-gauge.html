@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Depth gauge mockups</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap&text=0123456789">
+<link rel="stylesheet" href="../../../web/static/style.css">
+<style>
+  /* Mockup page only. The game screen inside each frame uses the real game styles and assets. */
+  :root { --page: #1b1a24; --card: #262433; --text: #e8e6f0; --dim: #a9a6bd; --warn: #ffcf5a; }
+  html, body { height: auto; }
+  body { display: block; min-height: 0; user-select: text; background: var(--page); color: var(--text); font-family: "Pixelify Sans", system-ui, sans-serif; margin: 0; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lede { color: var(--dim); max-width: 880px; margin: 0 0 24px; line-height: 1.4; }
+  .frame { background: var(--card); border-radius: 10px; padding: 16px; margin: 0 0 28px; max-width: 1060px; }
+  .frame h2 { margin: 0 0 4px; font-size: 20px; }
+  .frame h2 small { color: var(--dim); font-weight: 400; font-size: 15px; margin-left: 8px; }
+  .frame p { color: var(--dim); margin: 4px 0 12px; line-height: 1.4; max-width: 900px; }
+  .row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+  .scaler { width: 672px; height: 448px; position: relative; flex: 0 0 auto; }
+  .scaler .screen { transform: scale(1.4); }
+  .notes { flex: 1 1 260px; min-width: 240px; font-size: 15px; line-height: 1.45; }
+  .notes ul { margin: 0; padding-left: 18px; }
+  .notes li { margin: 0 0 6px; }
+  .pick { border: 2px solid var(--warn); }
+  .pick-tag { display: inline-block; background: var(--warn); color: #222; border-radius: 4px; padding: 0 6px; font-size: 13px; margin-left: 8px; vertical-align: 2px; }
+  .sprite { position: absolute; image-rendering: pixelated; }
+  .bg { position: absolute; inset: 0; background-size: 100% 100%; image-rendering: pixelated; }
+
+  /* ---- A: the tape inside the game screen ---- */
+  .tape { right: 8px; top: 68px; width: 66px; padding: 4px 5px 5px; font-size: 12px; }
+  .tape .guide { text-align: center; line-height: 1; padding: 2px 0 4px; border-bottom: 1px solid #3c3a5c; margin-bottom: 3px; }
+  .tape .guide b { font-size: 17px; color: #8ff0a4; }
+  .tape .guide b.up { color: #ff9b8c; }
+  .tape .guide span { display: block; font-size: 10px; opacity: .75; margin-top: 2px; }
+  .tick { position: relative; height: 8px; display: flex; align-items: center; gap: 3px; }
+  .tick .n { width: 16px; text-align: right; font-size: 9px; opacity: .8; }
+  .tick .s { width: 4px; height: 8px; }
+  .tick .rare { height: 5px; background: #a557e0; border-radius: 1px; }
+  .tick.here { background: rgba(255,255,255,.14); }
+  .tick.here .n { opacity: 1; color: #fff; }
+  .tick.here::before { content: ""; position: absolute; left: -9px; top: 1px; border: 4px solid transparent; border-left: 5px solid #fff; }
+  .tick.fit { box-shadow: 0 1px 0 0 #8ff0a4; }
+  .tick.fit::after { content: "Lv8"; position: absolute; right: 0; top: -1px; font-size: 9px; color: #8ff0a4; }
+  .s.easy { background: #4fa85e; } .s.even { background: #e0a530; } .s.hard { background: #d9534f; }
+  .tape .foot { margin-top: 4px; border-top: 1px solid #3c3a5c; padding-top: 3px; font-size: 10px; text-align: center; opacity: .85; }
+
+  /* ---- B: the rail beside the screen ---- */
+  .rail { flex: 0 0 210px; height: 448px; background: #14131c; border-radius: 6px; padding: 8px 8px 6px; box-sizing: border-box; display: flex; flex-direction: column; font-size: 13px; color: #e8e6f0; }
+  .rail .head { border-bottom: 1px solid #333048; padding-bottom: 6px; margin-bottom: 4px; }
+  .rail .head .big { font-size: 15px; }
+  .rail .head .big b { color: #8ff0a4; }
+  .rail .head .sub { color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .rail .rows { flex: 1 1 auto; display: flex; flex-direction: column; padding: 0 24px 0 20px; }
+  .rrow { flex: 1 1 0; display: flex; align-items: center; gap: 6px; position: relative; min-height: 0; font-family: "Silkscreen", monospace; font-size: 9px; }
+  .rrow .n { width: 18px; text-align: right; color: var(--dim); }
+  .rrow .mix { flex: 1; display: flex; height: 7px; border-radius: 2px; overflow: hidden; }
+  .rrow .mix i { display: block; height: 100%; }
+  .t0 { background: #9a978a; } .t1 { background: #4fa85e; } .t2 { background: #3d7fe0; } .t3 { background: #a557e0; } .t4 { background: #f0a21c; }
+  .rrow .lv { width: 22px; text-align: right; }
+  .lv.easy { color: #8ff0a4; } .lv.even { color: var(--warn); } .lv.hard { color: #ff9b8c; }
+  .rrow.here { background: rgba(255,255,255,.12); border-radius: 2px; }
+  .rrow.here .n { color: #fff; }
+  .rrow.here::before { content: "you"; position: absolute; left: -20px; font-size: 7px; color: #fff; background: #ff6b9a; border-radius: 2px; padding: 0 2px; }
+  .rrow.fit { box-shadow: 0 1px 0 0 #8ff0a4; }
+  .rrow.fit::after { content: "fits"; position: absolute; right: -24px; top: -1px; font-size: 7px; color: #14131c; background: #8ff0a4; border-radius: 2px; padding: 0 2px; }
+  .rail .legend { display: flex; gap: 6px; font-size: 10px; color: var(--dim); margin-top: 4px; flex-wrap: wrap; }
+  .rail .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 2px; vertical-align: -1px; }
+  .rail .bottom { font-size: 11px; color: var(--dim); border-top: 1px solid #333048; padding-top: 4px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<h1>Depth gauge: two mockups</h1>
+<p class="lede">Both frames show the same moment: Eastern Hardwood Forest at depth 6 with a fresh chain, a best fighter
+at Lv 8, carrying one catch. Every number is the engine's real output for that state. The guide number in both is the
+<b>fit depth</b>: the deepest depth where wild creatures are at or below your best fighter's level. Here that's depth 13,
+7 steps down. Go deeper than that and the gauge flips to an up arrow. It's a reading aid built from public numbers, not a rule.</p>
+
+<section class="frame">
+  <h2>A · Inside the game <small>a depth tape on the right edge of the screen</small></h2>
+  <p>A short tape that scrolls with you, like an altimeter. Each tick's colour strip shows the wild level against your best fighter:
+    green means below, amber means level to +2, red means 3 or more above. The purple bar shows rare-or-better odds, which grow
+    as you go deeper. The number on top tells you which way to go.</p>
+  <div class="row">
+    <div class="scaler"><div class="screen" id="screenA"></div></div>
+    <div class="notes">
+      <ul>
+        <li><b>Good:</b> it's always in view, and it answers "deeper or up?" without leaving the game.</li>
+        <li><b>Cost:</b> it takes about a seventh of the screen's width, and at 8px per tick it only fits 10 depths.</li>
+        <li>At this size it can't show the full five-tier mix. Common makes up 60–70% at every depth, so a tiny stacked bar
+          barely changes. That's why it only shows rare-or-better.</li>
+        <li>It would be hidden during battles, where the HUD needs that corner.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="frame pick">
+  <h2>B · Beside the game, in the web page <span class="pick-tag">recommended</span> <small>a full-height rail next to the screen</small></h2>
+  <p>A column the height of the screen, outside it. It shows every depth from 0 to the useful depth with the full rarity mix
+    and the wild level, marks where you are and where you fit, and gives one sentence on what the next step changes.</p>
+  <div class="row">
+    <div class="scaler"><div class="screen" id="screenB"></div></div>
+    <div class="rail" id="rail"></div>
+    <div class="notes">
+      <ul>
+        <li><b>Good:</b> it has room for the whole distribution, and you can watch it shift as you step down.</li>
+        <li>The game screen stays clean. The landscape and the time of day already show how far out you are.</li>
+        <li>Clicking a row could walk you there, like the Map tab's Go button.</li>
+        <li><b>Cost:</b> it doesn't appear on the handheld page. That page could get the small tape from A instead.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="frame">
+  <h2>My pick</h2>
+  <p><b>B in the web page, with the in-game HUD's depth box gaining just the guide number</b> (for example "Depth 6 / 256 · ↓7 to fit").
+    The pixel screen is small, and a 10-tick tape mostly repeats what the landscape now shows. The rail has room for the
+    distributions you asked about. The handheld page, which has no side columns, would use tape A.</p>
+</section>
+
+<script>
+const ROWS = [{"d":0,"lv":2,"t":[700000,220000,70000,10000,0]},{"d":1,"lv":2,"t":[690625,222500,74062,12500,312]},{"d":2,"lv":3,"t":[681250,225000,78125,15000,625]},{"d":3,"lv":3,"t":[671875,227500,82187,17500,937]},{"d":4,"lv":4,"t":[662500,230000,86250,20000,1250]},{"d":5,"lv":4,"t":[653125,232500,90312,22500,1562]},{"d":6,"lv":5,"t":[643750,235000,94375,25000,1875]},{"d":7,"lv":5,"t":[634375,237500,98437,27500,2187]},{"d":8,"lv":6,"t":[625000,240000,102500,30000,2500]},{"d":9,"lv":6,"t":[615625,242500,106562,32500,2812]},{"d":10,"lv":7,"t":[606250,245000,110625,35000,3125]},{"d":11,"lv":7,"t":[596875,247500,114687,37500,3437]},{"d":12,"lv":8,"t":[587500,250000,118750,40000,3750]},{"d":13,"lv":8,"t":[578125,252500,122812,42500,4062]},{"d":14,"lv":9,"t":[568750,255000,126875,45000,4375]},{"d":15,"lv":9,"t":[559375,257500,130937,47500,4687]},{"d":16,"lv":10,"t":[550000,260000,135000,50000,5000]},{"d":17,"lv":10,"t":[540625,262500,139062,52500,5312]},{"d":18,"lv":11,"t":[531250,265000,143125,55000,5625]},{"d":19,"lv":11,"t":[521875,267500,147187,57500,5937]},{"d":20,"lv":12,"t":[512500,270000,151250,60000,6250]},{"d":21,"lv":12,"t":[503125,272500,155312,62500,6562]},{"d":22,"lv":13,"t":[493750,275000,159375,65000,6875]},{"d":23,"lv":13,"t":[484375,277500,163437,67500,7187]},{"d":24,"lv":14,"t":[475000,280000,167500,70000,7500]},{"d":25,"lv":14,"t":[465625,282500,171562,72500,7812]},{"d":26,"lv":15,"t":[456250,285000,175625,75000,8125]},{"d":27,"lv":15,"t":[446875,287500,179687,77500,8437]},{"d":28,"lv":16,"t":[437500,290000,183750,80000,8750]},{"d":29,"lv":16,"t":[428125,292500,187812,82500,9062]},{"d":30,"lv":17,"t":[418750,295000,191875,85000,9375]},{"d":31,"lv":17,"t":[409375,297500,195937,87500,9687]},{"d":32,"lv":18,"t":[400000,300000,200000,90000,10000]}];
+const A = "../../../skin/assets/";
+const HERE = 6, BEST = 8;
+const party = [{ s: 1, lv: 8, hp: 1 }, { s: 4, lv: 7, hp: 0.7 }, { s: 3, lv: 6, hp: 0.45 }];
+const danger = (lv) => lv - BEST >= 3 ? "hard" : lv - BEST >= 0 ? "even" : "easy";
+const fit = Math.max(...ROWS.filter((r) => r.lv <= BEST).map((r) => r.d));
+const rarePlus = (r) => r.t[2] + r.t[3] + r.t[4];
+const pct = (ppm) => (ppm / 10000).toFixed(1) + "%";
+
+function scene(withTape) {
+  const n = party.length, step = Math.min(56, Math.floor(440 / n));
+  const x0 = Math.floor((480 - step * n) / 2) + Math.floor((step - 64) / 2);
+  let h = `<div class="bg" style="background-image:url('${A}bg/0/explore_2.png')"></div><div class="scene">`;
+  party.forEach((c, k) => {
+    const x = x0 + k * step;
+    h += `<img class="sprite bob" src="${A}species/${c.s}.png" style="left:${x}px;top:158px;width:64px;height:64px">`;
+    h += `<div style="position:absolute;left:${x + 12}px;top:150px;width:40px"><div class="bar ${c.hp < 0.5 ? "mid" : ""}"><i style="width:${c.hp * 100}%"></i></div></div>`;
+  });
+  h += `<div class="panel dark hud" style="left:8px;top:8px">
+      <div><b>Depth ${HERE}</b> <span class="small muted">/ 256</span>${withTape ? "" : ` <span class="small" style="color:#8ff0a4">· ↓${fit - HERE} to fit</span>`}</div>
+      <div class="small">Eastern Hardwood Forest · chain 0</div></div>`;
+  h += `<div class="panel dark hud" style="right:8px;top:8px;width:96px"><div class="small">carrying 1/3</div>
+      <div style="line-height:0"><img src="${A}species/2.png" style="width:24px;height:24px;image-rendering:pixelated">${'<span style="display:inline-block;width:24px;height:24px;border:2px dashed #555;border-radius:4px;vertical-align:top;margin:0"></span>'.repeat(2)}</div></div>`;
+  if (withTape) h += tape();
+  h += `</div><div class="box" style="height:96px"><div class="panel text" style="padding:8px 14px">
+      <div style="font-size:15px;margin-bottom:4px">Eastern Hardwood Forest, depth ${HERE}. What next?</div>
+      <ul class="menu grid"><li class="sel"><span class="l">Search</span></li><li><span class="l">Step down</span></li>
+      <li><span class="l">Step up</span></li><li><span class="l">Party</span></li></ul></div></div>`;
+  return h;
+}
+
+function tape() {
+  const lo = Math.max(0, HERE - 2), hi = lo + 9;
+  let t = `<div class="panel dark hud tape"><div class="guide"><b class="${fit < HERE ? "up" : ""}">${fit >= HERE ? "↓" : "↑"}${Math.abs(fit - HERE)}</b><span>to fit Lv${BEST}</span></div>`;
+  const maxRare = rarePlus(ROWS[ROWS.length - 1]);
+  for (let d = lo; d <= hi; d++) {
+    const r = ROWS[d];
+    t += `<div class="tick ${d === HERE ? "here" : ""} ${d === fit ? "fit" : ""}"><span class="n">${d % 2 === 0 || d === HERE ? d : ""}</span>
+      <span class="s ${danger(r.lv)}"></span><span class="rare" style="width:${Math.round(rarePlus(r) / maxRare * 26)}px"></span></div>`;
+  }
+  t += `<div class="foot">rare+ ${pct(rarePlus(ROWS[HERE]))}</div></div>`;
+  return t;
+}
+
+function rail() {
+  const next = ROWS[HERE + 1], here = ROWS[HERE];
+  let h = `<div class="head"><div class="big">Fits to depth <b>${fit}</b> · ${fit - HERE} steps down</div>
+    <div class="sub">Wild Lv ${here.lv} here, your best is Lv ${BEST}.<br>One step down: Lv ${next.lv}, rare+ ${pct(rarePlus(here))} → ${pct(rarePlus(next))}</div></div><div class="rows">`;
+  for (const r of ROWS) {
+    const mix = r.t.map((p, k) => p ? `<i class="t${k}" style="width:${p / 10000}%"></i>` : "").join("");
+    h += `<div class="rrow ${r.d === HERE ? "here" : ""} ${r.d === fit ? "fit" : ""}"><span class="n">${r.d}</span><span class="mix">${mix}</span><span class="lv ${danger(r.lv)}">${r.lv}</span></div>`;
+  }
+  h += `</div><div class="legend">${["common", "uncommon", "rare", "epic", "legendary"].map((n, k) => `<span><i class="t${k}"></i>${n}</span>`).join("")}</div>
+    <div class="bottom">33–255 same as 32 · 256, the bottom: legendary ×2</div>`;
+  return h;
+}
+
+document.getElementById("screenA").innerHTML = scene(true);
+document.getElementById("screenB").innerHTML = scene(false);
+document.getElementById("rail").innerHTML = rail();
+</script>
+</body>
+</html>

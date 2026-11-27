@@ -42,7 +42,7 @@ def pick_weighted(roller: Roller, label: str, weights: tuple[int, ...]) -> int:
     for w in weights:
         total = add(total, w)
     if total == 0:
-        raise EngineError("every rarity weight is 0")
+        raise EngineError(f"every weight is 0 for roll {label}")
     r = roller.roll(label, total)
     for i, w in enumerate(weights):
         if r < w:
@@ -52,10 +52,23 @@ def pick_weighted(roller: Roller, label: str, weights: tuple[int, ...]) -> int:
 
 
 def search(config: Config, state: State, roller: Roller) -> State:
-    """Search at the current depth. Starts a battle if there's an encounter."""
+    """Search at the current depth. Starts a battle if there's an encounter.
+
+    From a location's trainer min_depth down, a share of encounters is a
+    trainer instead of a wild creature (Appendix B). Above it, no trainer
+    roll is made, so the rolls are exactly those of a location without
+    trainers.
+    """
     loc = location_of(config, state)
     if not roller.chance("encounter", loc.encounter_chance_ppm):
         return state
+    active = next((i for i, c in enumerate(fighters(state)) if not c.fainted), None)
+    if active is None:
+        raise EngineError("an encounter started with every fighter fainted")
+    t = loc.trainers
+    if t is not None and state.depth >= t.min_depth and roller.chance("trainer", t.share_ppm):
+        team = trainer_team(config, state, loc, roller)
+        return replace(state, phase="battle", battle=Battle(wild=team[0], active=active, turn=0, bench=team[1:]))
     tier = pick_weighted(roller, "rarity", rarity_weights(config, loc, state.depth, state.chain))
     pool = loc.tiers[tier]
     if not pool:
@@ -64,7 +77,32 @@ def search(config: Config, state: State, roller: Roller) -> State:
     level = encounter_level(config, loc, state.depth, state.chain)
     shiny = roller.chance("shiny", shiny_ppm(config, state.chain))
     wild = new_creature(config, state.next_id, species_id, level, shiny)
-    active = next((i for i, c in enumerate(fighters(state)) if not c.fainted), None)
-    if active is None:
-        raise EngineError("an encounter started with every fighter fainted")
     return replace(state, phase="battle", battle=Battle(wild=wild, active=active, turn=0))
+
+
+def trainer_level(config: Config, loc: Location, depth: int, chain: int) -> int:
+    """A trainer's creatures are level_below_wild below the wild level there."""
+    level = encounter_level(config, loc, depth, chain) - loc.trainers.level_below_wild
+    if level < 1:
+        raise EngineError("a trainer creature's level came out below 1")
+    return level
+
+
+def trainer_team(config: Config, state: State, loc: Location, roller: Roller) -> tuple:
+    """Roll a trainer's team: its size, then each creature's tier and species.
+
+    Team creatures are never shiny and can't be caught. Each one carries
+    the next creature id, as a wild creature does; the counter doesn't move.
+    """
+    t = loc.trainers
+    size = pick_weighted(roller, "trainer/size", t.team_size_weights) + 1
+    level = trainer_level(config, loc, state.depth, state.chain)
+    team = []
+    for k in range(size):
+        tier = pick_weighted(roller, f"trainer/{k}/tier", t.tier_weights)
+        pool = loc.tiers[tier]
+        if not pool:
+            raise ConfigError(f"trainer tier {tier} was picked but has no species")
+        species_id = pool[roller.roll(f"trainer/{k}/species", len(pool))]
+        team.append(new_creature(config, state.next_id, species_id, level, False))
+    return tuple(team)

@@ -107,15 +107,22 @@ class Catch(_Action):
     NAME: ClassVar[str] = "catch"
 
 
+@dataclass(frozen=True, slots=True)
+class UseItem(_Action):
+    NAME: ClassVar[str] = "use_item"
+    item_id: int
+    slot: int  # the fighter slot it's used on
+
+
 ACTION_TYPES = (
     ChooseStarter, SetParty, PrepareMoves, Enter, StepDown, StepUp,
-    Search, Bank, Exit, UseMove, Switch, Catch,
+    Search, Bank, Exit, UseMove, Switch, Catch, UseItem,
 )
 BY_NAME = {cls.NAME: cls for cls in ACTION_TYPES}
 
 Action = (
     ChooseStarter | SetParty | PrepareMoves | Enter | StepDown | StepUp
-    | Search | Bank | Exit | UseMove | Switch | Catch
+    | Search | Bank | Exit | UseMove | Switch | Catch | UseItem
 )
 
 

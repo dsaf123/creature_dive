@@ -3,7 +3,7 @@
 Ratios are compared with integer cross-multiplication.
 """
 
-from engine.actions import Catch, Switch, UseMove
+from engine.actions import Catch, Switch, UseItem, UseMove
 from engine.battle import catch_chance
 from engine.config import Config
 from engine.legal import legal_actions
@@ -17,6 +17,25 @@ def _below(config, c, num, den) -> bool:
 
 def _hp_key(config, c):
     return c.hp * 1000 // max_hp(config, c)
+
+
+def _effect(config, a) -> str:
+    return config.items_by_id[a.item_id].effect
+
+
+def idle_item(config: Config, state: State):
+    """Out of battle, use an item only to bring back a fainted fighter or patch
+    one below half HP. Above depth 0 only: banking at depth 0 is free."""
+    if state.depth == 0:
+        return None
+    items = [a for a in legal_actions(config, state) if type(a) is UseItem]
+    for a in items:
+        if _effect(config, a) == "revive":
+            return a
+    for a in items:
+        if _effect(config, a) == "heal" and _below(config, fighters(state)[a.slot], 1, 2):
+            return a
+    return None
 
 
 def battle_action(config: Config, state: State, catch_threshold_ppm: int = 400_000):
@@ -45,6 +64,11 @@ def battle_action(config: Config, state: State, catch_threshold_ppm: int = 400_0
         target = min(heals, key=lambda a: _hp_key(config, fighters(state)[a.target]))
         if _below(config, fighters(state)[target.target], 2, 5):
             return target
+
+    if _below(config, me, 1, 4):
+        heal_items = [a for a in legal if type(a) is UseItem and a.slot == b.active and _effect(config, a) == "heal"]
+        if heal_items:
+            return max(heal_items, key=lambda a: config.items_by_id[a.item_id].amount_ppm)
 
     if _below(config, me, 1, 5):
         switches = [a for a in legal if type(a) is Switch and not _below(config, fighters(state)[a.slot], 3, 5)]

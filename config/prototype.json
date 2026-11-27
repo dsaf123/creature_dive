@@ -22,14 +22,14 @@
       "id": 0,
       "max_depth": 256,
       "useful_depth": 32,
-      "encounter_chance_ppm": 700000,
+      "encounter_chance_ppm": 500000,
       "base_level": 2,
       "depth_level_divisor": 2,
       "weights_shallow": [
-        700000,
-        220000,
-        70000,
-        10000,
+        800000,
+        170000,
+        30000,
+        0,
         0
       ],
       "weights_deep": [
@@ -49,20 +49,46 @@
         5,
         6,
         7
-      ]
+      ],
+      "trainers": {
+        "min_depth": 4,
+        "share_ppm": 200000,
+        "team_size_weights": [
+          900000,
+          100000,
+          0
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 2,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 500000,
+        "item_weights": [
+          600000,
+          0,
+          0,
+          250000,
+          150000
+        ]
+      }
     },
     {
       "id": 1,
       "max_depth": 256,
       "useful_depth": 32,
-      "encounter_chance_ppm": 800000,
+      "encounter_chance_ppm": 570000,
       "base_level": 6,
       "depth_level_divisor": 2,
       "weights_shallow": [
-        700000,
-        220000,
-        70000,
-        10000,
+        800000,
+        170000,
+        30000,
+        0,
         0
       ],
       "weights_deep": [
@@ -81,20 +107,46 @@
         11,
         12,
         13
-      ]
+      ],
+      "trainers": {
+        "min_depth": 3,
+        "share_ppm": 200000,
+        "team_size_weights": [
+          800000,
+          200000,
+          0
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 2,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 550000,
+        "item_weights": [
+          550000,
+          50000,
+          0,
+          250000,
+          150000
+        ]
+      }
     },
     {
       "id": 2,
       "max_depth": 256,
       "useful_depth": 40,
-      "encounter_chance_ppm": 750000,
+      "encounter_chance_ppm": 535000,
       "base_level": 10,
       "depth_level_divisor": 2,
       "weights_shallow": [
-        700000,
-        220000,
-        70000,
-        10000,
+        800000,
+        170000,
+        30000,
+        0,
         0
       ],
       "weights_deep": [
@@ -113,20 +165,46 @@
         17,
         18,
         19
-      ]
+      ],
+      "trainers": {
+        "min_depth": 3,
+        "share_ppm": 220000,
+        "team_size_weights": [
+          700000,
+          300000,
+          0
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 2,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 600000,
+        "item_weights": [
+          450000,
+          150000,
+          50000,
+          200000,
+          150000
+        ]
+      }
     },
     {
       "id": 3,
       "max_depth": 256,
       "useful_depth": 48,
-      "encounter_chance_ppm": 550000,
+      "encounter_chance_ppm": 390000,
       "base_level": 14,
       "depth_level_divisor": 2,
       "weights_shallow": [
-        700000,
-        220000,
-        70000,
-        10000,
+        800000,
+        170000,
+        30000,
+        0,
         0
       ],
       "weights_deep": [
@@ -145,20 +223,46 @@
         23,
         24,
         25
-      ]
+      ],
+      "trainers": {
+        "min_depth": 2,
+        "share_ppm": 240000,
+        "team_size_weights": [
+          600000,
+          380000,
+          20000
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 2,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 650000,
+        "item_weights": [
+          350000,
+          250000,
+          100000,
+          200000,
+          100000
+        ]
+      }
     },
     {
       "id": 4,
       "max_depth": 256,
       "useful_depth": 56,
-      "encounter_chance_ppm": 500000,
+      "encounter_chance_ppm": 355000,
       "base_level": 18,
       "depth_level_divisor": 2,
       "weights_shallow": [
-        700000,
-        220000,
-        70000,
-        10000,
+        800000,
+        170000,
+        30000,
+        0,
         0
       ],
       "weights_deep": [
@@ -177,20 +281,46 @@
         29,
         30,
         31
-      ]
+      ],
+      "trainers": {
+        "min_depth": 2,
+        "share_ppm": 240000,
+        "team_size_weights": [
+          550000,
+          400000,
+          50000
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 2,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 650000,
+        "item_weights": [
+          300000,
+          300000,
+          150000,
+          150000,
+          100000
+        ]
+      }
     },
     {
       "id": 5,
       "max_depth": 256,
       "useful_depth": 64,
-      "encounter_chance_ppm": 450000,
+      "encounter_chance_ppm": 320000,
       "base_level": 22,
       "depth_level_divisor": 2,
       "weights_shallow": [
-        700000,
-        220000,
-        70000,
-        10000,
+        800000,
+        170000,
+        30000,
+        0,
         0
       ],
       "weights_deep": [
@@ -209,11 +339,37 @@
         35,
         36,
         37
-      ]
+      ],
+      "trainers": {
+        "min_depth": 2,
+        "share_ppm": 250000,
+        "team_size_weights": [
+          500000,
+          420000,
+          80000
+        ],
+        "tier_weights": [
+          700000,
+          300000,
+          0,
+          0,
+          0
+        ],
+        "level_below_wild": 2,
+        "xp_ppm": 1500000,
+        "item_chance_ppm": 700000,
+        "item_weights": [
+          250000,
+          300000,
+          200000,
+          150000,
+          100000
+        ]
+      }
     }
   ],
   "chain": {
-    "rarity_boost_per_step_ppm": 20000,
+    "rarity_boost_per_step_ppm": 5000,
     "rarity_boost_max_ppm": 1000000,
     "boosted_tiers": [
       2,
@@ -1574,5 +1730,35 @@
       "bleed_chance_ppm": 0,
       "heal_ppm": 0
     }
-  ]
+  ],
+  "items": {
+    "max_stack": 9,
+    "kinds": [
+      {
+        "id": 1,
+        "effect": "heal",
+        "amount_ppm": 300000
+      },
+      {
+        "id": 2,
+        "effect": "heal",
+        "amount_ppm": 700000
+      },
+      {
+        "id": 3,
+        "effect": "revive",
+        "amount_ppm": 250000
+      },
+      {
+        "id": 4,
+        "effect": "charges",
+        "amount_ppm": 500000
+      },
+      {
+        "id": 5,
+        "effect": "cure",
+        "amount_ppm": 0
+      }
+    ]
+  }
 }

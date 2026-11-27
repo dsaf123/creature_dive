@@ -109,8 +109,9 @@ new_state = step(config, state, action, dice)
   cache, but they must match a replay.
 - **Random actions** are `search()`, `step_down()`, `step_up()` (each step
   includes a search), and every battle turn (`use_move`, `switch`,
-  `catch`). Everything else is **non-random**, including the free forced
-  switch: it uses no dice and needs no timestamp.
+  `catch`, and `use_item` in battle). Everything else is **non-random**,
+  including the free forced switch and `use_item` outside battle: they use
+  no dice and need no timestamp.
 
 ---
 
@@ -125,8 +126,8 @@ phases listed for it.
 |---|---|
 | `setup` (new save) | `choose_starter(species_id)` (non-random) |
 | `town` (not in a location) | `set_party(creature_ids)`, `prepare_moves(creature_id, move_ids)`, `enter(location)` |
-| `dive_idle` (in a location, not in battle) | `step_down()`, `step_up()`, `search()`, `prepare_moves(...)`, `bank()` (depth 0 only), `exit()` (depth 0 only) |
-| `battle` | `use_move(move_id, target?)`, `switch(fighter_slot)`, `catch()` |
+| `dive_idle` (in a location, not in battle) | `step_down()`, `step_up()`, `search()`, `prepare_moves(...)`, `bank()` (depth 0 only), `exit()` (depth 0 only), `use_item(item_id, fighter_slot)` (non-random, B.4) |
+| `battle` | `use_move(move_id, target?)`, `switch(fighter_slot)`, `catch()` (wild battles only), `use_item(item_id, fighter_slot)` (B.4) |
 | `battle_forced_switch` (active fighter fainted, others still able to fight) | `switch(fighter_slot)` (free, uses no turn) |
 
 - `enter(location)` puts you in that location at depth 0 with chain 0. An
@@ -492,3 +493,114 @@ The prototype now has several locations. Decided with the project owner:
    `catch.base_ppm`. Each location needs a nonzero total weight at depth 0
    and at its useful depth, and species for every tier it can roll.
 6. Location 0 keeps the single location's original numbers.
+
+## Appendix B. Trainers and items (added 2026-11-26)
+
+Decided with the project owner on 2026-11-26: items are in (reversing "no
+items"; there is still no money or store), a trainer replaces some
+encounters past a depth, a trainer loss is an ordinary loss, and a trainer
+battle never changes the chain except that a loss breaks it. The rest of
+this appendix is the rule as built; every number is a placeholder in
+config. The draft and its reasoning are in
+`docs/proposals/trainers-and-items.md`.
+
+Both config sections are **optional**. A location without `trainers` has
+no trainer roll at all, and a config without `items` has no items. A state
+holding no items omits `items`, and a wild battle omits `bench`, so a
+ruleset without either has exactly the canonical forms, rolls and hashes it
+had before this appendix (the golden vectors are unchanged).
+
+### B.1 Config
+
+Per location, optional `trainers`:
+
+| key | meaning |
+|---|---|
+| `min_depth` | trainers can appear at this depth and below |
+| `share_ppm` | the chance an encounter there is a trainer |
+| `team_size_weights` | entry i weights a team of i + 1 creatures |
+| `tier_weights` | one weight per rarity tier, for each team creature |
+| `level_below_wild` | team level = the wild encounter level there minus this |
+| `xp_ppm` | XP multiplier for each team creature that faints |
+| `item_chance_ppm` | the chance a trainer win gives an item |
+| `item_weights` | one weight per item kind, in `items.kinds` order |
+
+Top-level, optional `items`: `max_stack` (the most of one item you can
+hold) and `kinds`, each `{id, effect, amount_ppm}` with `effect` one of
+`heal`, `revive`, `charges`, `cure`.
+
+Load-time checks (ConfigError): `min_depth <= max_depth`; nonzero total
+team size and tier weights; a species for every tier with a weight;
+`tier_weights` and `item_weights` have the right lengths; the shallowest
+possible team level, `min(base_level + min(min_depth, useful_depth) //
+depth_level_divisor, level_cap) - level_below_wild`, is at least 1;
+`item_chance_ppm > 0` needs a nonzero item weight; item ids are unique; a
+cure has `amount_ppm` 0 and every other effect at least 1; a revive item
+brings every species back with at least 1 HP (as for revive moves).
+
+### B.2 Encounters
+
+`search()` rolls `encounter` as in §3.4. On an encounter, if the location
+has `trainers` and `depth >= min_depth`, roll `trainer` against
+`share_ppm`. On a hit the encounter is a trainer:
+
+1. `trainer/size`: weighted roll over `team_size_weights`; size = index + 1.
+2. For each creature k from 0: `trainer/{k}/tier` (weighted roll over
+   `tier_weights`), then `trainer/{k}/species` (uniform over that tier's
+   species in location order).
+3. Every team creature has level `encounter_level(depth, chain) -
+   level_below_wild` (§3.4), the newest moves prepared, full HP and
+   charges, and is never shiny (no `shiny` roll). Each carries id
+   `next_id`, as a wild creature does, and `next_id` doesn't move: team
+   creatures can never be caught.
+4. The battle starts with the first team creature out and the rest in
+   `battle.bench`, in order. The active fighter is chosen as in §3.4.
+
+On a `trainer` miss, the wild encounter is rolled exactly as in §3.4. Above
+`min_depth` there is no `trainer` roll.
+
+### B.3 Trainer battles
+
+Turns resolve exactly as in §3.5, with the trainer's creature in the wild
+creature's place (it picks moves the same way, and you win speed ties).
+The differences:
+
+1. `catch()` isn't valid.
+2. When the foe faints and `bench` isn't empty, the active fighter (if it
+   hasn't fainted) gets the foe's XP times `xp_ppm`, the next bench
+   creature comes out, and **the turn ends there**, as it would have if
+   the battle had ended. The turn counter still advances. The phase is
+   `battle_forced_switch` if the active fighter has fainted, otherwise
+   `battle`.
+3. When the last foe faints, you win: the same XP, then the battle ends
+   with **the chain unchanged**. Roll `t{n}/item` against
+   `item_chance_ppm`. On a hit, `t{n}/item/pick` is a weighted roll over
+   `item_weights` and you get one of that item, unless you already hold
+   `max_stack` of it, in which case nothing is given.
+4. A loss is the loss of §3.6. Items are kept.
+
+### B.4 Items
+
+`state.items` lists the items you hold as `{item, count}`, sorted by item
+id, each count at least 1; it's omitted when you hold none. Items aren't
+cargo: banking, losing, entering and exiting never change them.
+
+`use_item(item_id, fighter_slot)` spends one item on one fighter. It's
+valid only if you hold that item and it would do something:
+
+| effect | valid target | result |
+|---|---|---|
+| `heal` | not fainted, below max HP | HP + max(1, ppm(max_hp, amount)), up to max HP |
+| `revive` | fainted | HP = ppm(max_hp, amount) |
+| `charges` | not fainted, below its full pool | pool + max(1, ppm(pool_max, amount)), up to full |
+| `cure` | not fainted, stunned or bleeding | stun and bleed clear |
+
+- In `dive_idle` it's non-random and takes no dice.
+- In `battle` it's a trainer action like `switch`: it resolves first, uses
+  your turn (your creature doesn't move), and the foe still acts. It's
+  random because the turn is.
+- It isn't valid in `town`, `setup` or `battle_forced_switch`.
+
+`legal_actions` lists item uses after the phase's other actions: held
+items in id order, and for each, fighter slots in order.
+

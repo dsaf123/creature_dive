@@ -295,6 +295,75 @@ def test_map_lists_every_location_and_depth_with_the_engine_odds(app, config):
     assert m["locations"][0]["chain"] == 0
 
 
+def test_the_map_counts_what_is_left_and_the_odds_of_something_new(config):
+    from dataclasses import replace
+
+    from engine.actions import ChooseStarter
+    from engine.encounter import rarity_weights
+    from engine.state import new_creature
+    from web.tools import History, location_map, new_find_ppm
+
+    from .helpers import Game
+
+    g = Game(config, "finds-test")
+    g.play(ChooseStarter(config.progression.starter_species[0]))
+    loc = config.locations[0]
+    # Own every common and uncommon here; rare and above are left.
+    owned = [sp for t in (0, 1) for sp in loc.tiers[t]]
+    bank = tuple(new_creature(config, k, sp, 5, False) for k, sp in enumerate(owned))
+    state = replace(g.state, bank=bank, next_id=len(bank))
+    lm = location_map(config, LABELS, state, History(), loc)
+    species = set(loc.species)
+    assert lm["total"] == len(species) and lm["found"] == len(set(owned) & species)
+    assert [(m["tier"], m["count"]) for m in lm["missing"]] == [(t, len(loc.tiers[t])) for t in range(2, len(loc.tiers)) if loc.tiers[t]]
+    for r in lm["rows"]:
+        w = rarity_weights(config, loc, r["depth"], 0)
+        shares = [x * 1_000_000 // sum(w) for x in w]
+        expect = sum(shares[t] for t in range(2, len(loc.tiers)) if loc.tiers[t])
+        if loc.trainers and r["depth"] >= loc.trainers.min_depth:
+            expect = expect * (1_000_000 - loc.trainers.share_ppm) // 1_000_000
+        assert r["new_ppm"] == expect
+    assert lm["new_from"] == next(r["depth"] for r in lm["rows"] if r["new_ppm"])
+    # Owning everything leaves nothing new anywhere.
+    everything = tuple(new_creature(config, k, sp, 5, False) for k, sp in enumerate(loc.species))
+    done = location_map(config, LABELS, replace(state, bank=everything, next_id=len(everything)), History(), loc)
+    assert done["found"] == done["total"] and done["missing"] == [] and done["new_from"] is None
+    assert all(r["new_ppm"] == 0 for r in done["rows"])
+    # Within a tier, one missing species of two is half that tier's share.
+    two = next(t for t in range(len(loc.tiers)) if len(loc.tiers[t]) >= 2)
+    shares = [0] * len(loc.tiers)
+    shares[two] = 600_000
+    pool = loc.tiers[two]
+    got = new_find_ppm(loc, 0, shares, set(pool[1:]))
+    assert got == 600_000 * 1 // len(pool)
+
+
+def test_fit_depth_is_the_deepest_depth_at_or_below_your_best_level(app, config):
+    from engine.encounter import encounter_level
+    from engine.state import fighters
+
+    act(app, 0)  # choose a starter
+    m = app.view()["tools"]["map"]
+    best = max(c.level for c in fighters(app.session.state))
+    assert m["best_level"] == best
+    for lm, loc in zip(m["locations"], config.locations):
+        levels = {d: encounter_level(config, loc, d, 0) for d in [*range(loc.useful_depth + 1), loc.max_depth]}
+        fits = [d for d, lv in levels.items() if lv <= best]
+        assert lm["fit_depth"] == (max(fits) if fits else None)
+        if lm["fit_depth"] is not None and lm["fit_depth"] < loc.useful_depth:
+            assert levels[lm["fit_depth"] + 1] > best  # one step deeper is above your best
+    # A fresh starter fits the gentlest place and none of the hardest.
+    assert m["locations"][0]["fit_depth"] is not None
+    assert m["locations"][-1]["fit_depth"] is None
+
+
+def test_fit_depth_needs_a_party():
+    from engine.state import initial_state
+    from web.tools import fit_depth
+
+    assert fit_depth([{"depth": 0, "level": 1}], initial_state()) is None
+
+
 def test_save_log_pages_through_the_file_on_disk(app, tmp_path):
     rng = random.Random(11)
     for _ in range(60):

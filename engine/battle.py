@@ -1,29 +1,33 @@
 """Battle turns (spec §3.5, Appendix A).
 
 A turn resolves in this order:
-  1. the trainer action (a switch or a catch),
+  1. the trainer action (a switch, a catch or an item),
   2. the moves, faster creature first (the trainer wins ties),
   3. end of turn: bleed ticks (player side, then wild side), then the stun
      immunity countdown for the two active creatures,
   4. the next phase: battle, or battle_forced_switch if the active fighter
      fainted.
 The battle ends the moment the wild creature faints, a catch succeeds or
-the last fighter faints. Nothing later in that turn resolves.
+the last fighter faints. Nothing later in that turn resolves. In a trainer
+battle, a foe fainting with more on the bench brings the next one out and
+ends the turn the same way. A trainer battle has no catch.
 
-Roll labels are "t{n}/catch", "t{n}/wild/move" and
+Roll labels are "t{n}/catch", "t{n}/wild/move", "t{n}/item", "t{n}/item/pick" and
 "t{n}/{side}/{accuracy|crit|spread|stun|bleed}", where n is the battle turn
 (counting from 1) and side is the creature that acts.
 """
 
 from dataclasses import replace
 
-from .actions import Catch, Switch, UseMove
+from .actions import Catch, Switch, UseItem, UseMove
 from .config import BasicStrike, Config, Move
 from .dice import Roller
 from .errors import EngineError, InvalidAction
+from .encounter import pick_weighted
 from .intmath import PPM, add, div, mul, ppm, sub
+from .items import apply_item, give_item, item_options
 from .state import (
-    Creature, State, attack, clear_status, defense, fighter, fighters, max_hp, pool_max,
+    Creature, State, attack, clear_status, defense, fighter, fighters, location_of, max_hp, pool_max,
     restored, speed, species_of, with_creature, with_party, xp_for_level,
 )
 
@@ -94,9 +98,9 @@ def battle_actions(config: Config, state: State) -> list:
     if state.phase != "battle":
         return []
     out: list = player_moves(config, state) + switch_options(state)
-    if len(state.carry) < config.party.carry_slots:
+    if not state.battle.trainer and len(state.carry) < config.party.carry_slots:
         out.append(Catch())
-    return out
+    return out + item_options(config, state)
 
 
 # ---------------------------------------------------------------------------
@@ -184,13 +188,41 @@ def _end(config: Config, state: State, **changes) -> State:
     return replace(state, phase="dive_idle", battle=None, **changes)
 
 
-def _win(config: Config, state: State) -> State:
-    wild = state.battle.wild
+def _award_xp(config: Config, state: State) -> State:
+    """XP to the active fighter (if it's standing) for the foe that just fainted."""
+    foe = state.battle.wild
     active = fighter(state, state.battle.active)
-    if not active.fainted:
-        amount = mul(wild.level, config.progression.xp_per_enemy_level)
-        state = with_creature(state, gain_xp(config, active, amount))
-    return _end(config, state, chain=add(state.chain, 1))
+    if active.fainted:
+        return state
+    amount = mul(foe.level, config.progression.xp_per_enemy_level)
+    if state.battle.trainer:
+        amount = ppm(amount, location_of(config, state).trainers.xp_ppm)
+    return with_creature(state, gain_xp(config, active, amount))
+
+
+def _win(config: Config, state: State, roller: Roller, prefix: str) -> State:
+    trainer = state.battle.trainer
+    state = _award_xp(config, state)
+    if not trainer:
+        return _end(config, state, chain=add(state.chain, 1))
+    # A trainer win leaves the chain as it was, and may give an item.
+    t = location_of(config, state).trainers
+    if roller.chance(prefix + "item", t.item_chance_ppm):
+        k = pick_weighted(roller, prefix + "item/pick", t.item_weights)
+        state = give_item(config, state, config.items.kinds[k].id)
+    return _end(config, state)
+
+
+def _next_foe(config: Config, state: State) -> State:
+    """A trainer's creature fainted and another is left: it comes out at once.
+
+    The turn ends here, as it would if the battle had ended.
+    """
+    state = _award_xp(config, state)
+    b = state.battle
+    battle = replace(b, wild=b.bench[0], bench=b.bench[1:], turn=add(b.turn, 1))
+    phase = "battle_forced_switch" if fighter(state, b.active).fainted else "battle"
+    return replace(state, phase=phase, battle=battle)
 
 
 def _caught(config: Config, state: State) -> State:
@@ -217,10 +249,13 @@ def _all_fainted(state: State) -> bool:
     return all(c.fainted for c in fighters(state))
 
 
-def _after_damage(config: Config, state: State) -> State | None:
-    """Faint checks. Returns the final state if the battle ended."""
+def _after_damage(config: Config, state: State, roller: Roller, prefix: str) -> State | None:
+    """Faint checks. Returns the state to stop at if the battle ended or the
+    turn ended because a trainer's next creature came out."""
     if state.battle.wild.fainted:
-        return _win(config, state)
+        if state.battle.bench:
+            return _next_foe(config, state)
+        return _win(config, state, roller, prefix)
     if _all_fainted(state):
         return _loss(config, state)
     return None
@@ -260,7 +295,7 @@ def _act(config: Config, state: State, side: str, chosen: UseMove | None, roller
     if kind == "damage":
         dealt = damage(config, _get(state, side), _get(state, foe_side), m, roller, label)
         state = _put(state, foe_side, _lose_hp(_get(state, foe_side), dealt))
-        ended = _after_damage(config, state)
+        ended = _after_damage(config, state, roller, prefix)
         if ended is not None:
             return ended, True
         if _get(state, foe_side).fainted:
@@ -308,10 +343,10 @@ def _bleed_tick(config: Config, state: State, side: str) -> State:
     return _put(state, side, _lose_hp(c, loss))
 
 
-def _end_of_turn(config: Config, state: State) -> tuple[State, bool]:
+def _end_of_turn(config: Config, state: State, roller: Roller, prefix: str) -> tuple[State, bool]:
     for side in (PLAYER, WILD):
         state = _bleed_tick(config, state, side)
-        ended = _after_damage(config, state)
+        ended = _after_damage(config, state, roller, prefix)
         if ended is not None:
             return ended, True
     for side in (PLAYER, WILD):
@@ -326,7 +361,7 @@ def _end_of_turn(config: Config, state: State) -> tuple[State, bool]:
 
 
 def turn(config: Config, state: State, action, roller: Roller) -> State:
-    """One random battle turn: use_move, switch or catch."""
+    """One random battle turn: use_move, switch, catch or use_item."""
     if action not in battle_actions(config, state):
         raise InvalidAction(f"{action!r} isn't valid now")
     n = state.battle.turn + 1
@@ -337,6 +372,8 @@ def turn(config: Config, state: State, action, roller: Roller) -> State:
     elif type(action) is Catch:
         if roller.chance(prefix + "catch", catch_chance(config, state)):
             return _caught(config, state)
+    elif type(action) is UseItem:
+        state = apply_item(config, state, action)
 
     player_first = speed(config, _get(state, PLAYER)) >= speed(config, state.battle.wild)
     order = (PLAYER, WILD) if player_first else (WILD, PLAYER)
@@ -347,7 +384,7 @@ def turn(config: Config, state: State, action, roller: Roller) -> State:
         if ended:
             return state
 
-    state, ended = _end_of_turn(config, state)
+    state, ended = _end_of_turn(config, state, roller, prefix)
     if ended:
         return state
     phase = "battle_forced_switch" if _get(state, PLAYER).fainted else "battle"

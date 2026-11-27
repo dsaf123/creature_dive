@@ -9,6 +9,7 @@ Written as name:param, for example push_to_depth:8 or bank_below_hp:40.
 from dataclasses import dataclass
 
 from engine.config import Config
+from engine.encounter import encounter_level
 from engine.state import State, fighters, location_of, max_hp
 
 
@@ -16,6 +17,18 @@ from engine.state import State, fighters, location_of, max_hp
 class DiveInfo:
     catches: int = 0
     battles: int = 0
+    target: int | None = None  # a depth a strategy fixed at the start of the dive
+
+
+def fit_depth(config: Config, state: State) -> int | None:
+    """The deepest depth whose wild level is at or below your best fighter's
+    level, at the current chain (the web client's "fit" marker). Below the
+    useful depth nothing changes, so the answer is at most the useful depth.
+    None if even depth 0 is above your best fighter."""
+    loc = location_of(config, state)
+    best = max(c.level for c in fighters(state))
+    fits = [d for d in range(loc.useful_depth + 1) if encounter_level(config, loc, d, state.chain) <= best]
+    return max(fits) if fits else None
 
 
 class Strategy:
@@ -71,6 +84,21 @@ class BankAfterKFaints(Strategy):
         return "down" if state.depth < location_of(config, state).max_depth else "search"
 
 
+class DiveToFit(Strategy):
+    """Walk straight down to the fit depth worked out at the start of the dive,
+    then turn straight round and walk back up to bank. No extra searches.
+    With a fit depth of 0 (or none), search once at depth 0 and bank."""
+
+    name = "dive_to_fit"
+
+    def decide(self, config, state, info):
+        if info.target is None:
+            info.target = fit_depth(config, state) or 0
+        if info.target == 0:
+            return "return" if info.battles else "search"
+        return "down" if state.depth < info.target else "return"
+
+
 class Greedy(Strategy):
     """Always step down. The dive only ends in a loss (or the action cap)."""
 
@@ -96,7 +124,7 @@ class FarmDepth0(Strategy):
 
 STRATEGIES = {
     cls.name: cls
-    for cls in (BankAfterNCatches, PushToDepth, BankBelowHp, BankAfterKFaints, Greedy, FarmDepth0)
+    for cls in (BankAfterNCatches, PushToDepth, BankBelowHp, BankAfterKFaints, DiveToFit, Greedy, FarmDepth0)
 }
 NEEDS_PARAM = {"bank_after_n_catches", "push_to_depth", "bank_below_hp", "bank_after_k_faints", "farm_depth0"}
 

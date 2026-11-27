@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 
 from engine import canonical
 from engine.actions import (
-    Bank, Catch, Enter, Exit, PrepareMoves, Search, SetParty, StepDown, StepUp, Switch, UseMove,
+    Bank, Catch, Enter, Exit, PrepareMoves, Search, SetParty, StepDown, StepUp, Switch, UseItem, UseMove,
 )
 from engine.battle import damage
 from engine.encounter import rarity_weights
@@ -37,12 +37,12 @@ SETTINGS = settings(max_examples=150, deadline=None, suppress_health_check=[Heal
 def arbitrary_action(config, n: int):
     """Any action shape, mostly invalid in the current state."""
     mids = [0] + [m.id for m in config.moves]
-    pick = n % 12
-    k = n // 12
+    pick = n % 13
+    k = n // 13
     return [
         Search(), StepDown(), StepUp(), Bank(), Exit(), Enter(k % 5), Catch(),
         Switch(k % 10), UseMove(mids[k % len(mids)]), UseMove(mids[k % len(mids)], k % 10),
-        SetParty((k % 7,)), PrepareMoves(k % 7, (mids[k % len(mids)],)),
+        SetParty((k % 7,)), PrepareMoves(k % 7, (mids[k % len(mids)],)), UseItem(k % 7, k % 10),
     ][pick]
 
 
@@ -69,6 +69,21 @@ def choose(config, state, n: int):
     return legal[(n // 17) % len(legal)], True
 
 
+def battle_lost(before, after) -> bool:
+    """Whether this step ended a battle in a loss.
+
+    A wild win or catch grows the chain, and a loss resets it to 0. A trainer
+    win leaves both the chain and the depth as they were, and a loss sends
+    you to depth 0 (trainers never appear at depth 0 in this config).
+    """
+    if before.phase not in BATTLE_PHASES or after.battle is not None:
+        return False
+    if before.battle.trainer:
+        assert before.depth > 0
+        return (after.chain, after.depth) != (before.chain, before.depth)
+    return after.chain == 0
+
+
 def check_invariants(config, before, action, after):
     # Ranges
     for c in after.bank + after.carry + ((after.battle.wild,) if after.battle else ()):
@@ -90,13 +105,29 @@ def check_invariants(config, before, action, after):
     assert all(c.id < after.next_id for c in after.bank + after.carry)
     assert [c.id for c in after.bank] == sorted({c.id for c in after.bank})
 
-    lost = before.phase in BATTLE_PHASES and after.battle is None and after.chain == 0
+    lost = battle_lost(before, after)
     # Depth changes by at most 1, except on a loss (Appendix A.1.2).
     if not lost:
         assert abs(after.depth - before.depth) <= 1
     # A loss empties carry slots and resets the chain.
     if lost:
         assert after.carry == () and after.chain == 0 and after.depth == 0
+    # A trainer battle never offers a catch, and a trainer win keeps the carry.
+    if before.battle is not None and before.battle.trainer:
+        assert Catch() not in legal_actions(config, before)
+        if after.battle is None and not lost:
+            assert after.carry == before.carry
+    # Items: sorted, positive, never over the stack cap, and only ever gained
+    # from a trainer win or spent one at a time by use_item.
+    held = {i.item: i.count for i in after.items or ()}
+    had = {i.item: i.count for i in before.items or ()}
+    assert all(1 <= n <= config.items.max_stack for n in held.values())
+    if type(action) is UseItem:
+        assert held.get(action.item_id, 0) == had[action.item_id] - 1
+    elif not (before.battle is not None and before.battle.trainer and after.battle is None):
+        assert held == had
+    else:
+        assert sum(held.values()) - sum(had.values()) in (0, 1)
 
     # Banked creatures are never removed.
     before_ids = {c.id: c.species for c in before.bank}
@@ -110,6 +141,8 @@ def check_invariants(config, before, action, after):
     if type(action) is UseMove and action.move_id in config.moves_by_id:
         if config.moves_by_id[action.move_id].kind == "revive":
             revived = before.party[action.target]
+    if type(action) is UseItem and config.items_by_id[action.item_id].effect == "revive":
+        revived = before.party[action.slot]
     after_by_id = {c.id: c for c in after.bank}
     for c in before.bank:
         if c.fainted and c.id != revived:
@@ -119,6 +152,7 @@ def check_invariants(config, before, action, after):
 def run(config, account, choices):
     g = Game(config, account)
     seen_loss = seen_forced = False
+    seen = set()
     for n in choices:
         action, expect_valid = choose(config, g.state, n)
         before = g.state
@@ -131,7 +165,12 @@ def run(config, account, choices):
             continue
         check_invariants(config, before, action, g.state)
         seen_forced |= g.state.phase == "battle_forced_switch"
-        seen_loss |= before.phase in BATTLE_PHASES and g.state.battle is None and g.state.chain == 0
+        seen_loss |= battle_lost(before, g.state)
+        if before.battle is not None and before.battle.trainer:
+            seen.add("trainer")
+        if type(action) is UseItem:
+            seen.add("item")
+    run.seen = seen
     return g, seen_loss, seen_forced
 
 
@@ -151,11 +190,14 @@ def test_long_runs_reach_losses_and_forced_switches():
 
     rng = random.Random(0)
     losses = forced = 0
+    seen = set()
     for i in range(12):
         _, lost, f = run(CONFIG, f"long{i}", [rng.randrange(2**20) for _ in range(1500)])
         losses += lost
         forced += f
+        seen |= run.seen
     assert losses > 0 and forced > 0
+    assert seen == {"trainer", "item"}
 
 
 @SETTINGS

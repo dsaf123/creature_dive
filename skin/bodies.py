@@ -9,7 +9,7 @@ from its type, so modded content still draws.
 Sprites are side views facing left, standing on the ground line. The battle
 screen mirrors your creature, so the two face each other. Every plan paints
 named parts onto a Canvas; `make_assets` colours the parts from the
-species' type.
+species' "colors" in bodies.json, or from its type when it has none.
 """
 
 import json

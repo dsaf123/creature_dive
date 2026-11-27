@@ -85,5 +85,20 @@
     "20": "Roll",
     "21": "Headbutt",
     "22": "Whistle"
+  },
+  "items": {
+    "1": "Mint Poultice",
+    "2": "Comfrey Salve",
+    "3": "Smelling Salts",
+    "4": "Spring Water",
+    "5": "Willow Bark"
+  },
+  "trainers": {
+    "0": "Forest Ranger",
+    "1": "Rancher",
+    "2": "Bayou Guide",
+    "3": "Mountaineer",
+    "4": "Canyon Scout",
+    "5": "Tundra Musher"
   }
 }

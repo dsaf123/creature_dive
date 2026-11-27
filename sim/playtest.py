@@ -44,7 +44,7 @@ from .strategies import parse_strategy
 
 ROOT = Path(__file__).resolve().parent.parent
 DEPTH_BUCKETS = ((0, 0), (1, 3), (4, 7), (8, 15), (16, 31), (32, 1 << 32))
-COMPARE_STRATEGIES = ("farm_depth0:10", "push_to_depth:2", "push_to_depth:4", "push_to_depth:8", "bank_below_hp:50")
+COMPARE_STRATEGIES = ("farm_depth0:10", "push_to_depth:2", "push_to_depth:4", "push_to_depth:8", "bank_below_hp:50", "dive_to_fit")
 
 
 def bucket(depth: int) -> str:
@@ -68,6 +68,9 @@ def battle_result(before: State, after: State) -> str | None:
         return None
     if len(after.carry) > len(before.carry):
         return "caught"
+    if before.battle.trainer:
+        # A trainer win leaves the chain and depth as they were (spec B.3).
+        return "win" if (after.chain, after.depth) == (before.chain, before.depth) else "loss"
     return "win" if after.chain == before.chain + 1 else "loss"
 
 
@@ -115,6 +118,7 @@ class Encounter:
     pool_pct: int
     result: str = ""  # win, caught or loss
     turns: int = 0
+    trainer: bool = False  # a trainer battle (its rarity is the first foe's)
 
 
 @dataclass
@@ -258,7 +262,7 @@ class _Replay:
         self.encounter = Encounter(
             save=self.p.save, location=after.location, depth=after.depth, chain=after.chain, species=w.species,
             rarity=species_of(self.config, w).rarity, level=w.level, party_level=avg_level(after), shiny=w.shiny,
-            battles_since_rest=self.since_rest, hp_pct=hp, pool_pct=pool,
+            battles_since_rest=self.since_rest, hp_pct=hp, pool_pct=pool, trainer=after.battle.trainer,
         )
         self.p.encounters.append(self.encounter)
         self.dive.battles += 1
@@ -470,17 +474,20 @@ def report(config: Config, tests: list[Playtest], names: Names, compare: list[di
         es = [e for e in encs if lo <= e.depth <= hi]
         if not es:
             continue
-        mix = Counter(e.rarity for e in es)
+        wild = [e for e in es if not e.trainer]
+        mix = Counter(e.rarity for e in wild)
         row = {"depth": bucket(lo), "battles": len(es), "lvl": mean([e.level - e.party_level for e in es]),
-               "loss": 100 * sum(e.result == "loss" for e in es) / len(es), "turns": mean([e.turns for e in es])}
+               "loss": 100 * sum(e.result == "loss" for e in es) / len(es), "turns": mean([e.turns for e in es]),
+               "trainer": 100 * (len(es) - len(wild)) / len(es)}
         for t, n in enumerate(RARITY):
-            row[n] = 100 * mix[t] / len(es)
+            row[n] = 100 * mix[t] / max(1, len(wild))
         erows.append(row)
     if erows:
         out.append("   What you met, by depth (wild level is relative to your party's average):\n")
         out.append(_indent(table(erows, [("depth", "depth", ""), ("battles", "battles", "d"), ("lvl", "wild-you lv", "+.1f"),
-                                         ("loss", "loss%", ".0f"), ("turns", "turns", ".1f")]
+                                         ("loss", "loss%", ".0f"), ("turns", "turns", ".1f"), ("trainer", "trainer%", ".0f")]
                                  + [(n, n[:5] + "%", ".0f") for n in RARITY])))
+        out.append("   (the rarity columns count wild creatures only)")
     chains = [d.max_chain for d in dives]
     if chains:
         out.append(f"\n   chains: longest per dive median {percentile(chains, 50)}, p90 {percentile(chains, 90)}, "

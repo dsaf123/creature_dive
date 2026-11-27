@@ -97,7 +97,7 @@ def test_other_rulesets_are_skipped_and_the_command_runs(config, tmp_path, capsy
 
     from engine.config import load_config
 
-    raw["locations"][0]["encounter_chance_ppm"] = 500_000
+    raw["locations"][0]["encounter_chance_ppm"] = 650_000  # anything but the live value
     other = load_config(raw)
     Session.new(other, tmp_path / "old.json", "pt-old")
     loaded, why = load(config, tmp_path / "old.json")

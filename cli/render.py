@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from engine.actions import (
-    Bank, Catch, ChooseStarter, Enter, Exit, Search, StepDown, StepUp, Switch, UseMove,
+    Bank, Catch, ChooseStarter, Enter, Exit, Search, StepDown, StepUp, Switch, UseItem, UseMove,
 )
 from engine.battle import catch_chance
 from engine.config import Config
@@ -41,6 +41,34 @@ class Labels:
 
     def location(self, i: int) -> str:
         return self._get("locations", i)
+
+    def item(self, i: int) -> str:
+        return self._get("items", i)
+
+    def trainer(self, location: int) -> str:
+        """The title of the trainers in a location (they have no id of their own)."""
+        return self.raw.get("trainers", {}).get(str(location), "Trainer")
+
+
+def item_effect(config: Config, item_id: int) -> str:
+    k = config.items_by_id[item_id]
+    return {
+        "heal": f"heals {pct(k.amount_ppm)} of max HP",
+        "revive": f"revives a fainted fighter at {pct(k.amount_ppm)} HP",
+        "charges": f"refills {pct(k.amount_ppm)} of charges",
+        "cure": "clears stun and bleed",
+    }[k.effect]
+
+
+def items_line(labels: "Labels", state: State) -> str:
+    return ", ".join(f"{labels.item(i.item)} x{i.count}" for i in state.items or ()) or "none"
+
+
+def foe_word(labels: "Labels", state: State) -> str:
+    """How the opposing creature is named: "Wild", or the trainer's title."""
+    if state.battle is not None and state.battle.trainer:
+        return f"{labels.trainer(state.location)}'s"
+    return "Wild"
 
 
 def pct(ppm_value: int) -> str:
@@ -133,6 +161,10 @@ def describe_action(config: Config, labels: Labels, state: State, a) -> str:
         c = fighters(state)[a.slot]
         free = " (free)" if state.phase == "battle_forced_switch" else " (uses the turn)"
         return f"Switch to {creature_name(config, labels, c)}{free}"
+    if t is UseItem:
+        c = fighters(state)[a.slot]
+        turn = " (uses the turn)" if state.phase == "battle" else ""
+        return f"Use {labels.item(a.item_id)} on {creature_name(config, labels, c)}: {item_effect(config, a.item_id)}{turn}"
     if t is UseMove:
         text = "Use " + move_summary(config, labels, a.move_id)
         if a.target is not None:
@@ -158,7 +190,11 @@ def render(config: Config, labels: Labels, state: State, random_actions: int) ->
     if state.battle:
         w = state.battle.wild
         sp = config.species_by_id[w.species]
-        lines.append(f"Wild ({labels.rarity(sp.rarity)}): {creature_line(config, labels, w)}")
+        if state.battle.trainer:
+            more = len(state.battle.bench)
+            lines.append(f"{labels.trainer(state.location)} ({more} more to come): {creature_line(config, labels, w)}")
+        else:
+            lines.append(f"Wild ({labels.rarity(sp.rarity)}): {creature_line(config, labels, w)}")
         lines.append("")
     lines.append("Party:")
     for slot, c in enumerate(fighters(state)):
@@ -166,6 +202,8 @@ def render(config: Config, labels: Labels, state: State, random_actions: int) ->
         lines.append(f" {marker}{slot + 1}. {creature_line(config, labels, c)}")
     carry = ", ".join(creature_name(config, labels, c) for c in state.carry) or "empty"
     lines.append(f"Carrying ({len(state.carry)}/{config.party.carry_slots}): {carry}")
+    if config.items is not None:
+        lines.append(f"Items: {items_line(labels, state)}")
     return "\n".join(lines)
 
 
@@ -176,7 +214,19 @@ def describe_change(config: Config, labels: Labels, before: State, after: State)
     if not was_battle and after.phase == "battle":
         w = after.battle.wild
         sp = config.species_by_id[w.species]
-        notes.append(f"A wild {creature_name(config, labels, w)} ({labels.rarity(sp.rarity)}) appears!")
+        if after.battle.trainer:
+            title = labels.trainer(after.location)
+            n = 1 + len(after.battle.bench)
+            notes.append(f"A {title} challenges you with {n} creature{'s' if n != 1 else ''}!")
+            notes.append(f"The {title} sends out {creature_name(config, labels, w)}.")
+        else:
+            notes.append(f"A wild {creature_name(config, labels, w)} ({labels.rarity(sp.rarity)}) appears!")
+        return notes
+    if not was_battle and before.items != after.items:
+        used = [i.item for i in before.items or () if i.count > _held(after, i.item)]
+        if used:
+            notes.append(f"Used {labels.item(used[0])}.")
+        notes.extend(_party_changes(labels, before, after))
         return notes
     if before.phase == "dive_idle" and after.phase == "dive_idle" and after.depth != before.depth:
         notes.append(f"You're now at depth {after.depth}. Nothing found.")
@@ -188,16 +238,25 @@ def describe_change(config: Config, labels: Labels, before: State, after: State)
     before_f = {c.id: c for c in before.bank}
     after_f = {c.id: c for c in after.bank}
     if after.battle is None:
+        trainer = before.battle.trainer
+        won = (after.chain, after.depth) == (before.chain, before.depth) if trainer else after.chain == before.chain + 1
         if len(after.carry) > len(before.carry):
             notes.append(f"Caught {creature_name(config, labels, after.carry[-1])}! Chain {after.chain}.")
-        elif after.chain != before.chain + 1:  # a win adds 1 to the chain; a loss resets it
+        elif not won:  # a wild win adds 1 to the chain; a trainer win keeps it; a loss resets it
             lost = len(before.carry)
             notes.append(
                 f"Your whole party fainted. {lost} carried creature{'s' if lost != 1 else ''} lost, "
                 "chain reset. You come to at depth 0."
             )
         else:
-            notes.append(f"Wild {labels.species(before.battle.wild.species)} fainted. You win! Chain {after.chain}.")
+            if trainer:
+                title = labels.trainer(before.location)
+                notes.append(f"{title}'s {labels.species(before.battle.wild.species)} fainted. You beat the {title}! Chain {after.chain}.")
+                gained = [i.item for i in after.items or () if i.count > _held(before, i.item)]
+                if gained:
+                    notes.append(f"The {title} gives you a {labels.item(gained[0])}.")
+            else:
+                notes.append(f"Wild {labels.species(before.battle.wild.species)} fainted. You win! Chain {after.chain}.")
             for cid in after.party:
                 b, a = before_f[cid], after_f[cid]
                 if a.xp > b.xp:
@@ -211,14 +270,38 @@ def describe_change(config: Config, labels: Labels, before: State, after: State)
         return notes
 
     bw, aw = before.battle.wild, after.battle.wild
+    foe = foe_word(labels, before)
+    used = [i.item for i in before.items or () if i.count > _held(after, i.item)]
+    if used:
+        notes.append(f"You use {labels.item(used[0])}.")
+    if before.battle.trainer and len(after.battle.bench) < len(before.battle.bench):
+        title = labels.trainer(before.location)
+        notes.append(f"{foe} {labels.species(bw.species)} fainted.")
+        notes.append(f"The {title} sends out {creature_name(config, labels, aw)}.")
+        notes.extend(_party_changes(labels, before, after))
+        return notes
     if aw.hp < bw.hp:
-        notes.append(f"Wild {labels.species(aw.species)} takes {bw.hp - aw.hp} damage.")
+        notes.append(f"{foe} {labels.species(aw.species)} takes {bw.hp - aw.hp} damage.")
     elif aw.hp > bw.hp:
-        notes.append(f"Wild {labels.species(aw.species)} recovers {aw.hp - bw.hp} HP.")
+        notes.append(f"{foe} {labels.species(aw.species)} recovers {aw.hp - bw.hp} HP.")
     if aw.stunned and not bw.stunned:
-        notes.append(f"Wild {labels.species(aw.species)} is stunned.")
+        notes.append(f"{foe} {labels.species(aw.species)} is stunned.")
     if aw.bleed > bw.bleed:
-        notes.append(f"Wild {labels.species(aw.species)} is bleeding.")
+        notes.append(f"{foe} {labels.species(aw.species)} is bleeding.")
+    notes.extend(_party_changes(labels, before, after))
+    if not notes:
+        notes.append("Nothing hit.")
+    return notes
+
+
+def _held(state: State, item_id: int) -> int:
+    return next((i.count for i in state.items or () if i.item == item_id), 0)
+
+
+def _party_changes(labels: Labels, before: State, after: State) -> list[str]:
+    notes = []
+    before_f = {c.id: c for c in before.bank}
+    after_f = {c.id: c for c in after.bank}
     for cid in after.party:
         b, a = before_f[cid], after_f[cid]
         name = labels.species(a.species)
@@ -230,9 +313,16 @@ def describe_change(config: Config, labels: Labels, before: State, after: State)
             notes.append(f"{name} is stunned.")
         if a.bleed > b.bleed:
             notes.append(f"{name} is bleeding.")
-    if not notes:
-        notes.append("Nothing hit.")
+        if a.pool > b.pool and not was_restore(before, after):
+            notes.append(f"{name} regains {a.pool - b.pool} charges.")
+        if (b.stunned or b.bleed) and not (a.stunned or a.bleed) and not a.fainted and after.battle is not None:
+            notes.append(f"{name} is cured.")
     return notes
+
+
+def was_restore(before: State, after: State) -> bool:
+    """A level-up also raises the pool; only an item refill is worth a note."""
+    return before.items == after.items
 
 
 def stats_line(config: Config, labels: Labels, c: Creature) -> str:

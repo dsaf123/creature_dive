@@ -69,6 +69,56 @@ function sprite(c, { x, y, size, mirror = false, cls = "", id = "" }) {
 
 function band(v) { return v.band; }
 
+// The turnaround depth: the deepest depth your party gets back from at least
+// (100 - risk)% of the time on a round trip from a bank. The server works it
+// out in the background by playing practice trips through the engine; this
+// asks for it after every action and polls while it's working. The risk is a
+// per-viewer setting (default 5%, so 95% get home), kept in localStorage.
+const TA = { risk: 5, key: null, data: null, working: false, timer: null };
+try { const r = parseInt(localStorage.getItem("cd-risk"), 10); if (r >= 1 && r <= 50) TA.risk = r; } catch (e) {}
+
+function wantTurnaround() {
+  const v = S.view;
+  if (!v || v.location === null || !v.party.length) { TA.key = null; TA.data = null; return; }
+  const key = `${v.log_len}/${v.location}/${TA.risk}`;
+  if (TA.key === key) return;
+  TA.key = key;
+  if (TA.data && TA.data.location !== v.location) TA.data = null;
+  clearTimeout(TA.timer);
+  pollTurnaround(key);
+}
+
+async function pollTurnaround(key) {
+  let r;
+  try { r = await api(`/api/turnaround?risk=${TA.risk}`); } catch (e) { return; }
+  if (TA.key !== key || !r.ok) return;
+  TA.working = r.status === "working";
+  if (r.depth !== undefined || r.status === "none" || r.status === "error") TA.data = r;
+  else if (TA.data) TA.data = { ...TA.data, home_pct: r.home_pct ?? TA.data.home_pct };
+  if (TA.working) TA.timer = setTimeout(() => pollTurnaround(key), 600);
+  const el = $("turnNote");
+  if (el) el.innerHTML = turnNote(S.scene || S.view);
+  hooks.turnaround?.(TA);
+}
+
+function setRisk(r) {
+  if (!(r >= 1 && r <= 50)) return;
+  TA.risk = r; TA.key = null;
+  try { localStorage.setItem("cd-risk", String(r)); } catch (e) {}
+  wantTurnaround();
+}
+
+// For the depth box: how far you are from your turnaround, and your odds of
+// getting home if you head straight up now.
+function turnNote(v) {
+  const t = TA.data;
+  if (!t || t.location !== v.location || t.depth === undefined) return TA.working ? ` <span class="fit muted">· working out your turnaround…</span>` : "";
+  const home = v.depth > 0 && t.home_pct !== undefined && t.home_pct !== null ? ` · home ${t.home_pct}%` : "";
+  if (v.depth < t.depth) return ` <span class="fit">· ↓${t.depth - v.depth} to turn${home}</span>`;
+  if (v.depth === t.depth) return ` <span class="fit">· turn back here${home}</span>`;
+  return ` <span class="fit up">· ${v.depth - t.depth} past your turn${home}</span>`;
+}
+
 // ------------------------------------------------------------------ sound
 
 let audio = null;
@@ -296,9 +346,10 @@ async function transition(before, after, notes, kind, outcome) {
 
 function fallbackNote(before, after, kind) {
   switch (kind) {
-    case "choose_starter": return `${after.party[0].name} joins you! Build a party, then head for the cave.`;
+    case "choose_starter": return `${after.party[0].name} joins you! Build a party, then head out.`;
     case "enter": return `You step into ${after.location_name}. Your party is fresh.`;
     case "exit": return "You head back to town.";
+    case "use_item": return "Done.";
     case "bank": {
       const n = before.carry.length;
       return n ? `Banked ${n} creature${n === 1 ? "" : "s"}. Your party is restored.` : "Your party is restored.";
@@ -427,23 +478,23 @@ function menu() {
         };
       }
       if (v.phase === "dive_idle") {
-        const items = v.actions.map((a) => ({ label: a.label, a: () => play(a) }));
+        const items = v.actions.filter((a) => a.kind !== "use_item").map((a) => ({ label: a.label, a: () => play(a) }));
+        if (v.has_items) items.push({ label: "Items", right: v.items.length ? String(v.items.reduce((n, it) => n + it.count, 0)) : "", off: !actionsOf("use_item").length, a: () => push("items") });
         items.push({ label: "Moves", a: () => push("moves_pick") });
         items.push({ label: "Party", a: () => push("roster") });
         return { layout: "box", grid: true, prompt: v.depth === 0 ? `${v.location_name}, at the entrance. Bank here to keep your catches.` : `${v.location_name}, depth ${v.depth}. What next?`, items };
       }
       if (v.phase === "battle") {
         const moves = actionsOf("use_move"), switches = actionsOf("switch"), c = actionsOf("catch")[0];
-        return {
-          layout: "box", grid: true,
-          prompt: `What will ${active.name} do?`,
-          items: [
-            { label: "Fight", off: !moves.length, a: () => push("fight") },
-            { label: "Switch", off: !switches.length, a: () => push("switch") },
-            { label: "Catch", right: c ? c.chance : "", off: !c, a: () => c && play(c) },
-            { label: "Check", a: () => push("check") },
-          ],
-        };
+        const tr = v.battle.trainer;
+        const items = [
+          { label: "Fight", off: !moves.length, a: () => push("fight") },
+          { label: "Switch", off: !switches.length, a: () => push("switch") },
+          { label: "Catch", right: tr ? "no" : c ? c.chance : "", off: !c, a: () => c && play(c) },
+          { label: "Check", a: () => push("check") },
+        ];
+        if (v.has_items) items.splice(3, 0, { label: "Items", off: !actionsOf("use_item").length, a: () => push("items") });
+        return { layout: "box", grid: true, prompt: `What will ${active.name} do?`, items };
       }
       if (v.phase === "battle_forced_switch") {
         return {
@@ -458,6 +509,12 @@ function menu() {
         layout: "full", title: `${active.name}: charges ${active.pool}/${active.pool_max}`,
         items: actionsOf("use_move").map((a) => ({ label: a.label, right: a.move.cost ? `${a.move.cost}c` : "free", move: a.move, effect: a.effect, a: () => play(a) })),
         detail: (it) => moveDetail(it.move) + (it.effect ? `<div class="statline" style="margin-top:6px"><span>vs ${esc(v.battle.wild.name)}</span><b>${esc(it.effect)}</b></div>` : ""),
+      };
+    case "items":
+      return {
+        layout: "full", title: inBattle(v) ? "Use an item (uses your turn)" : "Use an item",
+        items: actionsOf("use_item").map((a) => ({ label: a.label, right: `x${(v.items.find((it) => it.id === a.item.id) || {}).count || 0}`, act: a, a: () => play(a) })),
+        detail: (it) => `<div class="statline"><span><img src="${it.act.item.icon}" alt="" style="width:20px;height:20px;image-rendering:pixelated;vertical-align:middle"> <b>${esc(it.act.item.name)}</b></span></div><p class="small">${esc(it.act.item.summary)}.</p>` + creatureDetail(it.act.creature, false),
       };
     case "travel_pick":
       return {
@@ -474,7 +531,7 @@ function menu() {
     case "check":
       return {
         layout: "full", title: "Check",
-        items: [{ label: `Wild ${v.battle.wild.name}`, creature: v.battle.wild }].concat(v.party.map((c) => ({ label: c.name, right: `Lv${c.level}`, creature: c }))),
+        items: [{ label: `${v.battle.trainer ? v.battle.trainer.name + "'s" : "Wild"} ${v.battle.wild.name}`, creature: v.battle.wild }].concat(v.party.map((c) => ({ label: c.name, right: `Lv${c.level}`, creature: c }))),
         detail: (it) => creatureDetail(it.creature, true),
       };
     case "roster":
@@ -592,12 +649,13 @@ function render() {
   drawOverlay();
   drawBox();
   animateBars();
+  wantTurnaround();
 }
 
 function drawBg(v) {
   let src = "assets/bg/town.png";
   if (S.mode !== "title" && v.phase !== "setup" && v.phase !== "town") {
-    src = `assets/bg/${v.location}/${inBattle(v) ? "battle" : "cave"}_${band(v)}.png`;
+    src = `assets/bg/${v.location}/${inBattle(v) ? "battle" : "explore"}_${band(v)}.png`;
   }
   const css = `url("${src}")`;
   if (bgEl.dataset.src !== src) { bgEl.style.backgroundImage = css; bgEl.dataset.src = src; }
@@ -610,19 +668,22 @@ function drawScene(v) {
     return;
   }
   if (inBattle(v)) {
-    const w = v.battle.wild, me = v.party[v.battle.active];
+    const w = v.battle.wild, me = v.party[v.battle.active], tr = v.battle.trainer;
+    if (tr) html += `<img src="${tr.sprite}" alt="" style="position:absolute;left:404px;top:56px;width:64px;height:64px;image-rendering:pixelated">`;
     html += sprite(w, { x: 304, y: 40, size: 96, id: "wild", cls: "bob" });
     html += sprite(me, { x: 64, y: 84, size: 128, mirror: true, id: "me" });
-    html += `<div class="panel hud" style="left:8px;top:8px;width:230px">
+    // The top row is laid out by flexbox, so the place tag shrinks (and cuts
+    // the place name short) rather than covering the wild creature's level.
+    html += `<div class="topbar"><div class="panel hud fixed" style="width:230px">
       <div><b>${esc(w.name)}</b>${dexMark(w)} <span style="float:right">Lv${w.level}</span></div>
-      <div class="small">${ticon(w.type)} ${rarityTag(w)}${tags(w)}</div>
-      ${hpBar(`w-hp-${w.id}`, w)}</div>`;
+      <div class="small">${tr ? `${esc(tr.name)} · ${tr.left} more ` : `${ticon(w.type)} ${rarityTag(w)}`}${tags(w)}</div>
+      ${hpBar(`w-hp-${w.id}-${tr ? tr.left : "w"}`, w)}</div>
+      <div class="panel dark hud small shrink" title="${esc(v.location_name)}"><div>Depth ${v.depth} · chain ${v.chain}</div><div class="muted">${esc(v.location_name)}</div></div></div>`;
     html += `<div class="panel hud" style="left:238px;top:132px;width:234px">
       <div><b>${esc(me.name)}</b> <span style="float:right">Lv${me.level}</span></div>
       <div class="small">${ticon(me.type)}${tags(me)}</div>
       ${hpBar(`p-hp-${me.id}`, me)}
       <div class="statline"><span>HP ${me.hp}/${me.max_hp}</span><span>charges ${me.pool}/${me.pool_max}</span></div></div>`;
-    html += `<div class="panel dark hud small" style="right:8px;top:8px">${esc(v.location_name)} · depth ${v.depth} · chain ${v.chain}</div>`;
   } else {
     // Town or diving: the party stands in a row.
     const n = v.party.length;
@@ -637,8 +698,8 @@ function drawScene(v) {
       html += `<div class="panel hud" style="left:8px;top:8px">
         <b>Town</b><div class="small">banked ${v.banked} · timestamps ${v.timestamps}</div></div>`;
     } else {
-      html += `<div class="panel dark hud" style="left:8px;top:8px">
-        <div><b>Depth ${v.depth}</b> <span class="small muted">/ ${v.max_depth}</span></div>
+      html += `<div class="topbar"><div class="panel dark hud shrink" title="${esc(v.location_name)}">
+        <div><b>Depth ${v.depth}</b> <span class="small muted">/ ${v.max_depth}</span><span class="small" id="turnNote">${turnNote(v)}</span></div>
         <div class="small">${esc(v.location_name)} · chain ${v.chain}</div></div>`;
       let carry = "";
       for (let k = 0; k < v.carry_slots; k++) {
@@ -646,8 +707,9 @@ function drawScene(v) {
         carry += c ? `<img src="${c.sprite}" style="width:24px;height:24px;image-rendering:pixelated" alt="">`
           : `<span style="display:inline-block;width:24px;height:24px;border:2px dashed #555;border-radius:4px;vertical-align:top;margin:0"></span>`;
       }
-      html += `<div class="panel dark hud" style="right:8px;top:8px;width:${v.carry_slots * 24 + 24}px">
-        <div class="small">carrying ${v.carry.length}/${v.carry_slots}</div><div style="line-height:0">${carry}</div></div>`;
+      // Up to four slots to a row, so a big bag grows down instead of across.
+      html += `<div class="panel dark hud fixed">
+        <div class="small">carrying ${v.carry.length}/${v.carry_slots}</div><div class="carry-grid" style="grid-template-columns:repeat(${Math.min(4, Math.max(1, v.carry_slots))}, 24px)">${carry}</div></div></div>`;
     }
   }
   sceneEl.innerHTML = html;
@@ -867,7 +929,8 @@ async function boot() {
 }
 
 window.game = {
-  press, api, travel, dexMark,
+  press, api, travel, dexMark, setRisk,
+  get turnaround() { return TA; },
   get view() { return S.view; },
   get travelReady() { return travelReady(); },
   get travelTarget() { return T.target; },

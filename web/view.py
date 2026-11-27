@@ -5,8 +5,8 @@ text client, this is presentation: names come from the labels file, and the
 engine never sees any of it.
 """
 
-from cli.render import Labels, describe_action, move_summary, pct
-from engine.actions import Bank, Catch, ChooseStarter, Enter, Exit, Search, StepDown, StepUp, Switch, UseMove
+from cli.render import Labels, describe_action, item_effect, move_summary, pct
+from engine.actions import Bank, Catch, ChooseStarter, Enter, Exit, Search, StepDown, StepUp, Switch, UseItem, UseMove
 from engine.battle import catch_chance
 from engine.config import Config
 from engine.legal import legal_actions
@@ -72,6 +72,15 @@ def species_view(config: Config, labels: Labels, species_id: int) -> dict:
     }
 
 
+def item_view(config: Config, labels: Labels, item_id: int, count: int | None = None) -> dict:
+    k = config.items_by_id[item_id]
+    v = {"id": item_id, "name": labels.item(item_id), "effect": k.effect, "summary": item_effect(config, item_id),
+         "icon": f"assets/items/{item_id}.png"}
+    if count is not None:
+        v["count"] = count
+    return v
+
+
 def action_view(config: Config, labels: Labels, state: State, i: int, a) -> dict:
     t = type(a)
     v = {"i": i, "kind": a.NAME, "text": describe_action(config, labels, state, a)}
@@ -104,6 +113,12 @@ def action_view(config: Config, labels: Labels, state: State, i: int, a) -> dict
         v["label"] = labels.species(c.species)
         v["slot"] = a.slot
         v["creature"] = creature_view(config, labels, c)
+    elif t is UseItem:
+        c = fighters(state)[a.slot]
+        v["item"] = item_view(config, labels, a.item_id)
+        v["slot"] = a.slot
+        v["creature"] = creature_view(config, labels, c)
+        v["label"] = f"{labels.item(a.item_id)} > {labels.species(c.species)}"
     elif t is UseMove:
         v["move"] = move_view(config, labels, a.move_id)
         v["label"] = labels.move(a.move_id)
@@ -142,10 +157,18 @@ def view(config: Config, labels: Labels, state: State, log_len: int, random_acti
         "actions": [action_view(config, labels, state, i, a) for i, a in enumerate(actions)],
         "can_set_party": state.phase == "town",
         "can_prepare": state.phase in ("town", "dive_idle"),
+        "items": [item_view(config, labels, i.item, i.count) for i in state.items or ()],
+        "has_items": config.items is not None,
     }
     if state.battle:
         b = state.battle
-        out["battle"] = {"wild": creature_view(config, labels, b.wild), "active": b.active, "turn": b.turn}
+        out["battle"] = {"wild": creature_view(config, labels, b.wild), "active": b.active, "turn": b.turn,
+                         "trainer": None}
+        if b.trainer:
+            out["battle"]["trainer"] = {
+                "name": labels.trainer(state.location), "left": len(b.bench),
+                "sprite": f"assets/trainers/{state.location}.png",
+            }
     return out
 
 
@@ -177,4 +200,6 @@ def battle_outcome(before: State, after: State) -> str | None:
         return None
     if len(after.carry) > len(before.carry):
         return "caught"
+    if before.battle.trainer:
+        return "win" if (after.chain, after.depth) == (before.chain, before.depth) else "loss"
     return "win" if after.chain == before.chain + 1 else "loss"

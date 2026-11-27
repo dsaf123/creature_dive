@@ -9,6 +9,8 @@
   const ticon = (t) => (t === null || t === undefined ? "" : `<img class="ticon" src="assets/types/${t}.png" alt="" style="width:14px;height:14px;image-rendering:pixelated;vertical-align:-2px">`);
   const inBattle = (v) => v.phase === "battle" || v.phase === "battle_forced_switch";
   const num = (n) => Number(n).toLocaleString();
+  // ppm as a percentage with one decimal, rounded the way cli/render.py's pct() does it.
+  const pctOf = (ppm) => { const t = Math.floor((ppm + 500) / 1000); return `${Math.floor(t / 10)}.${t % 10}%`; };
 
   function tbar(value, max, cls = "") {
     const w = max ? Math.max(0, Math.min(100, (value * 100) / max)) : 0;
@@ -78,14 +80,21 @@
     }
     html += `</div>`;
     if (v.carry.length && v.phase !== "town") html += `<p class="small muted" style="margin:8px 0 0">Lost if your whole party faints. Bank at depth 0 to keep them.</p>`;
+    if (v.has_items) {
+      html += `<h3 style="margin:10px 0 4px">Items</h3>` + (v.items.length
+        ? v.items.map((it) => `<div class="kv" title="${esc(it.summary)}"><span><img src="${it.icon}" alt="" style="width:20px;height:20px;image-rendering:pixelated;vertical-align:middle"> ${esc(it.name)}</span><b>x${it.count}</b></div>`).join("")
+        : `<p class="small muted" style="margin:0">None yet. Beating a trainer can give one. Items are kept through a loss.</p>`);
+    }
     $("carryCard").querySelector("h2").textContent = `Carrying ${v.carry.length}/${v.carry_slots}`;
     $("carryCard").querySelector(".body").innerHTML = html;
   }
 
   function drawTop(v) {
-    const where = v.phase === "setup" ? "New game" : v.phase === "town" ? "Town" : inBattle(v) ? `Battle · depth ${v.depth}` : `Depth ${v.depth}`;
+    // Same shape as the other stats: a label, then the value in the bold font.
+    const where = v.phase === "setup" ? "<b>New game</b>" : v.phase === "town" ? "<b>Town</b>"
+      : `${inBattle(v) ? "Battle · depth" : "Depth"}<b>${v.depth}</b>`;
     $("topStats").innerHTML = `
-      <span>${esc(where)}</span>
+      <span>${where}</span>
       <span>Chain<b>${v.chain}</b></span>
       <span>Timestamps<b>${num(v.timestamps)}</b></span>
       <span>Actions<b>${num(v.log_len)}</b></span>`;
@@ -152,10 +161,27 @@
       ${note ? `<p class="small muted" style="margin:4px 0 0">${note}</p>` : ""}`;
   }
 
+  // What's left to find in a place: "1 epic, 1 legendary", or "" when you own them all.
+  function leftText(lm) {
+    return lm.missing.map((x) => `${x.count} ${esc(x.name)}`).join(", ");
+  }
+
+  // Another place with better odds of something new, at a depth-0 level your
+  // best fighter can handle. Its odds are for a fresh chain, as every visit starts.
+  function betterPlace(m, lm, here) {
+    const at = lm.rows.find((r) => r.depth === Math.min(here, lm.useful_depth)) || lm.rows[0];
+    let best = null;
+    for (const x of m.locations) {
+      if (x.id === lm.id || x.rows[0].level > m.best_level) continue;
+      if (x.rows[0].new_ppm > at.new_ppm * 2 && (!best || x.rows[0].new_ppm > best.rows[0].new_ppm)) best = x;
+    }
+    return best;
+  }
+
   function locChips(v, m, lm) {
     return `<div class="locs">${m.locations.map((x) => `
-      <button class="loc ${x.id === lm.id ? "on" : ""}" data-loc-pick="${x.id}" title="Wild level ${x.base_level} at depth 0">
-        <b>${esc(x.name)}</b><span>Lv${x.base_level}+${x.id === m.current ? ` · <i>you</i>` : ""}</span></button>`).join("")}</div>`;
+      <button class="loc ${x.id === lm.id ? "on" : ""}" data-loc-pick="${x.id}" title="Wild level ${x.base_level} at depth 0. You own ${x.found} of its ${x.total} species.">
+        <b>${esc(x.name)}</b><span>Lv${x.base_level}+ · <span class="${x.found === x.total ? "done" : ""}" title="Species you own from here">${x.found}/${x.total}</span>${x.id === m.current ? ` · <i>you</i>` : ""}</span></button>`).join("")}</div>`;
   }
 
   function mapTab(v) {
@@ -175,6 +201,8 @@
       <h3>${esc(lm.name)}, depth ${pick}${pick === here ? ` <span class="muted small">(you're here)</span>` : ""}${pick === lm.max_depth && pick > lm.useful_depth ? ` <span class="muted small">(the bottom)</span>` : ""}</h3>
       <div class="kv"><span>Wild level</span><b class="lv ${dg.cls}">${row.level}${dg.text ? ` <span class="small">· ${dg.text}</span>` : ""}</b></div>
       <div class="kv"><span>Encounter chance per search or step</span><b>${lm.encounter}</b></div>
+      <div class="kv" title="The chance an encounter here is a wild species you don't own yet. Trainers take some encounters from their depth down."><span>New to you, per encounter</span><b>${row.new}</b></div>
+      <div class="kv"><span>Still to find here</span><b>${leftText(lm) || `nothing, all ${lm.total} owned`}</b></div>
       <div class="kv"><span>Shiny${isHere ? "" : " (fresh chain)"}</span><b>1 in ${num(isHere ? m.shiny_one_in : m.fresh_shiny_one_in)}</b></div>
       ${tierRows(lm, row)}
       ${goButton(v, m, lm, pick)}
@@ -188,7 +216,7 @@
       const mix = r.tiers.map((t, k) => t.ppm ? `<i class="t${k}" style="width:${t.ppm / 10000}%"></i>` : "").join("");
       const marks = [r.depth === here && `<span class="you">you</span>`, r.depth === lm.deepest && lm.deepest > 0 && `<span class="flag" title="Deepest you've been here">deepest</span>`].filter(Boolean).join("");
       html += `<button class="crow loc${lm.id % 3} b${r.band} ${r.depth === pick ? "on" : ""} ${r.depth === here ? "here" : ""}" data-depth="${r.depth}" role="listitem"
-          title="Depth ${r.depth}: wild Lv ${r.level}">
+          title="Depth ${r.depth}: wild Lv ${r.level}, new to you ${r.new}">
         <span class="d">${r.depth}</span><span class="mix">${mix}</span><span class="lv ${dr.cls}">Lv${r.level}</span><span class="marks">${marks}</span></button>`;
     }
     html += `</div>`;
@@ -223,15 +251,17 @@
     const b = v.tools.battle;
     if (!b) return `<p class="muted">No battle right now. When one starts, this shows the damage each move can do, who moves first, and the catch odds.</p>`;
     if (b.active_fainted) return `<p>Your fighter fainted. Choose who goes in next; the switch is free.</p>`;
-    const w = v.battle.wild, me = v.party[v.battle.active];
+    const w = v.battle.wild, me = v.party[v.battle.active], tr = v.battle.trainer;
+    const foe = tr ? `${esc(tr.name)}'s` : "Wild";
     const head = `<tr><th>Move</th><th></th><th>Damage (crit)</th><th>% HP</th><th>Acc</th><th>Cost</th></tr>`;
     return `
-      <div class="kv"><span>${b.you_first ? `${esc(me.name)} moves first` : `Wild ${esc(w.name)} moves first`}</span><b class="muted">SPD ${b.speed[0]} vs ${b.speed[1]}</b></div>
-      <div class="kv"><span>Catch chance</span><b class="${b.catch ? "" : "muted"}">${b.catch || "carry full"}</b></div>
+      <div class="kv"><span>${b.you_first ? `${esc(me.name)} moves first` : `${foe} ${esc(w.name)} moves first`}</span><b class="muted">SPD ${b.speed[0]} vs ${b.speed[1]}</b></div>
+      ${tr ? `<div class="kv"><span>Trainer battle</span><b>${tr.left} more to come</b></div><p class="small muted" style="margin:0 0 6px">No catching. A win keeps your chain as it is and may give an item.</p>`
+        : `<div class="kv"><span>Catch chance</span><b class="${b.catch ? "" : "muted"}">${b.catch || "carry full"}</b></div>`}
       ${b.catch ? tbar(parseFloat(b.catch), 100, "xp") : ""}
-      <h3>Your ${esc(me.name)} → wild ${esc(w.name)}${window.game.dexMark(w)} (${b.wild_hp[0]} HP)</h3>
+      <h3>Your ${esc(me.name)} → ${tr ? foe : "wild"} ${esc(w.name)}${window.game.dexMark(w)} (${b.wild_hp[0]} HP)</h3>
       <table class="calc">${head}${moveRows(b.yours, true)}</table>
-      <h3>Wild ${esc(w.name)} → ${esc(me.name)} (${b.your_hp[0]} HP)</h3>
+      <h3>${foe} ${esc(w.name)} → ${esc(me.name)} (${b.your_hp[0]} HP)</h3>
       <table class="calc">${head}${moveRows(b.theirs, false)}</table>
       <p class="small muted">Damage is the full range of the spread roll, before accuracy. A crit is 1 in 16. Which move the wild creature picks is its own roll.</p>`;
   }
@@ -371,9 +401,98 @@
     body.scrollTop = keep;
   }
 
+  // ---------------------------------------------------------------- depth rail
+
+  // The column beside the screen: every depth of the place you're in, with the
+  // rarity mix and the wild level, and your turnaround depth: the deepest depth
+  // your party gets back from on a round trip at your chosen risk. The server
+  // works it out from practice trips (sim/turnaround.py); this lays it out.
+  const RISKS = [1, 2, 5, 10, 20];
+
+  function turnFor(v, lm) {
+    const ta = window.game && window.game.turnaround;
+    const t = ta && ta.data;
+    return t && t.location === lm.id && t.depth !== undefined ? t : null;
+  }
+
+  function railGuide(v, lm, here) {
+    const ta = window.game && window.game.turnaround;
+    const t = turnFor(v, lm);
+    const steps = (n) => `${n} step${n === 1 ? "" : "s"}`;
+    const pick = `<select id="riskPick" title="How often a round trip to your turnaround may end in a loss. Saved in this browser.">${
+      RISKS.map((r) => `<option value="${r}" ${ta && ta.risk === r ? "selected" : ""}>${100 - r}% get home</option>`).join("")}</select>`;
+    let big;
+    if (!t) big = `<div class="big muted">Working out your turnaround…</div>`;
+    else if (t.capped) big = `<div class="big">Safe down to <b>${t.depth}</b>, where the changes stop</div>`;
+    else if (t.depth === 0) big = `<div class="big up">Even one step down is over your risk</div>`;
+    else if (here < t.depth) big = `<div class="big">Turn back at depth <b>${t.depth}</b> · ${steps(t.depth - here)} down</div>`;
+    else if (here === t.depth) big = `<div class="big">Turn back here, at depth <b>${t.depth}</b></div>`;
+    else big = `<div class="big up">${steps(here - t.depth)} past your turnaround, <b>${t.depth}</b></div>`;
+    const home = t && here > 0 && t.home_pct !== undefined && t.home_pct !== null ? ` · straight home from here: ${t.home_pct}%` : "";
+    return `${big}<div class="sub">${pick}${ta && ta.working ? " · updating…" : ""}${home}</div>`;
+  }
+
+  function railFinds(m, lm, here, rows, turn) {
+    const at = rows.find((r) => r.depth === Math.min(here, lm.useful_depth));
+    const tiers = lm.missing.map((x) => esc(x.name)).join(", ");
+    let html = tiers ? `<b>${lm.found}/${lm.total}</b> found · left: ${tiers}` : `All <b>${lm.total}</b> found here`;
+    if (tiers) {
+      const tr = turn && !turn.capped ? rows.find((r) => r.depth === turn.depth) : null;
+      html += `<br>New: <b>${at.new}</b> here${tr && tr.depth !== at.depth ? ` → <b>${tr.new}</b> at ${tr.depth}`
+        : !at.new_ppm && lm.new_from !== null ? ` · from depth ${lm.new_from}` : ""}`;
+    }
+    const other = betterPlace(m, lm, here);
+    if (other) html += `<br><span class="go">Try ${esc(other.name)}: <b>${other.rows[0].new}</b> new</span>`;
+    return `<div class="finds" title="New: the chance an encounter is a wild species you don't own yet.${
+      tiers ? ` Left here: ${esc(leftText(lm))}.` : ""}${other ? ` ${esc(other.name)} is Lv ${other.rows[0].level} at depth 0, with a fresh chain.` : ""}">${html}</div>`;
+  }
+
+  function drawRail(v) {
+    const el = document.querySelector("#depthRail .rail-in");
+    if (!el) return;
+    const m = v.tools && v.tools.map;
+    const lm = m && m.current !== null ? m.locations.find((x) => x.id === m.current) : null;
+    if (!lm) {
+      el.innerHTML = `<p class="muted small">${v.phase === "setup" ? "Choose a starter first." : "In town. Head out and this shows every depth of where you are."}</p>`;
+      P.railKey = null;
+      return;
+    }
+    const here = m.here;
+    const rows = lm.rows.filter((r) => r.depth <= lm.useful_depth);
+    const at = rows.find((r) => r.depth === Math.min(here, lm.useful_depth));
+    const next = here < lm.useful_depth ? rows.find((r) => r.depth === here + 1) : null;
+    const rare = (r) => r.tiers.slice(2).reduce((a, t) => a + t.ppm, 0);
+    const go = !inBattle(v) && window.game && window.game.travelReady && window.game.travelTarget === null;
+    const turn = turnFor(v, lm);
+    let html = `<div class="head">${railGuide(v, lm, here)}
+      ${railFinds(m, lm, here, rows, turn)}
+      <div class="sub">Wild Lv ${at.level} here · your best Lv ${m.best_level}<br>${next
+        ? `Next step: Lv ${next.level}, rare+ ${pctOf(rare(at))} → ${pctOf(rare(next))}`
+        : `Same from here to the bottom, ${lm.max_depth}`}</div></div><div class="rows" role="list">`;
+    for (const r of rows) {
+      const mix = r.tiers.map((t, k) => t.ppm ? `<i class="t${k}" style="width:${t.ppm / 10000}%"></i>` : "").join("");
+      const isHere = r.depth === Math.min(here, lm.useful_depth);
+      html += `<button class="rrow ${isHere ? "here" : ""} ${turn && r.depth === turn.depth && !turn.capped ? "turn" : ""}" data-rail="${r.depth}" role="listitem" ${go && !isHere ? "" : "disabled"}
+          title="Depth ${r.depth}: wild Lv ${r.level}, rare or better ${pctOf(rare(r))}${go && !isHere ? `. Click to walk there.` : ""}">
+        <span class="n">${r.depth}</span><span class="mix">${mix}</span><span class="lv ${danger(v, r.level).cls}">${r.level}</span></button>`;
+    }
+    html += `</div><div class="bottom" title="${lm.useful_depth + 1}–${lm.max_depth - 1} are the same as ${lm.useful_depth}. The bottom, ${lm.max_depth}, has a rarity bonus.">${
+      here > lm.useful_depth ? `you: ${here} · ` : ""}${lm.useful_depth + 1}+ same · ${lm.max_depth} bonus</div>
+      <div class="legend">${lm.tiers.map((t) => `<span title="${esc(t.name)}"><i class="t${t.tier}"></i>${esc(t.name.slice(0, 3).toLowerCase())}</span>`).join("")}</div>`;
+    el.innerHTML = html;
+    // Keep your row in view when you move, without fighting the player's own scrolling.
+    const key = `${lm.id}/${here}`;
+    if (P.railKey !== key) {
+      P.railKey = key;
+      const list = el.querySelector(".rows"), row = el.querySelector(".rrow.here");
+      if (list && row && list.scrollHeight > list.clientHeight) list.scrollTop = row.offsetTop - list.offsetTop - list.clientHeight / 2;
+    }
+  }
+
   function drawAll() {
     const v = P.view;
     if (!v) return;
+    drawRail(v);
     drawTop(v);
     drawTrainer(v);
     drawParty(v);
@@ -449,6 +568,18 @@
     }
   });
 
+  $("depthRail")?.addEventListener("change", (e) => {
+    if (e.target.id === "riskPick") window.game?.setRisk(Number(e.target.value));
+  });
+  $("depthRail")?.addEventListener("click", (e) => {
+    const row = e.target.closest("[data-rail]");
+    const m = P.view && P.view.tools.map;
+    if (row && !row.disabled && m && m.current !== null) {
+      row.disabled = true;
+      window.game.travel(m.current, Number(row.dataset.rail));
+    }
+  });
+
   $("clearLog").addEventListener("click", () => { P.log = []; renderLog(); try { sessionStorage.removeItem("cd-log"); } catch (e) {} });
 
   $("soundBtn").addEventListener("pointerdown", () => setTimeout(() => {
@@ -462,6 +593,7 @@
   try { $("soundBtn").classList.toggle("off", localStorage.getItem("cd-sound") === "0"); } catch (e) {}
 
   window.gameHooks = {
+    turnaround() { if (P.view) drawRail(P.view); },
     view(v) {
       // A shorter log than the last line we wrote means another save (a new game): start a fresh log.
       if (P.log.length && v.log_len < P.log[P.log.length - 1].n) { P.log = []; renderLog(); try { sessionStorage.removeItem("cd-log"); } catch (e) {} }
