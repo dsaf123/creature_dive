@@ -16,8 +16,13 @@ is the same replayable action log.
 
 log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
+
+With a password set (python -m web --password-env NAME), every request but
+GET /healthz needs HTTP basic auth with that password; the user name is ignored.
 """
 
+import base64
+import hmac
 import json
 import mimetypes
 import threading
@@ -205,9 +210,31 @@ def _static_file(root: Path, rel: str) -> Path | None:
     return path
 
 
-def make_handler(app: App, quiet: bool = True):
+def _authorized(header: str | None, password: str) -> bool:
+    """Whether a basic-auth header carries the password (any user name)."""
+    kind, _, encoded = (header or "").partition(" ")
+    if kind.lower() != "basic":
+        return False
+    try:
+        given = base64.b64decode(encoded, validate=True).decode().partition(":")[2]
+    except ValueError:
+        return False
+    return hmac.compare_digest(given.encode(), password.encode())
+
+
+def make_handler(app: App, quiet: bool = True, password: str | None = None):
     class Handler(BaseHTTPRequestHandler):
         server_version = "creature_dive"
+
+        def _gate(self) -> bool:
+            """True when the request may go on; otherwise it has been answered."""
+            if password is None or _authorized(self.headers.get("Authorization"), password):
+                return True
+            self.send_response(HTTPStatus.UNAUTHORIZED)
+            self.send_header("WWW-Authenticate", 'Basic realm="creature_dive", charset="UTF-8"')
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return False
 
         def log_message(self, fmt, *args):
             if not quiet:
@@ -226,6 +253,11 @@ def make_handler(app: App, quiet: bool = True):
 
         def do_GET(self):
             path, _, qs = self.path.partition("?")
+            if path == "/healthz":
+                self._send(200, b"ok", "text/plain")
+                return
+            if not self._gate():
+                return
             if path.startswith("/api/"):
                 query = {k: v[-1] for k, v in parse_qs(qs).items()}
                 self._json(*app.handle("GET", path, None, query))
@@ -241,6 +273,8 @@ def make_handler(app: App, quiet: bool = True):
             self._send(200, f.read_bytes(), kind)
 
         def do_POST(self):
+            if not self._gate():
+                return
             path = self.path.split("?", 1)[0]
             length = int(self.headers.get("Content-Length") or 0)
             try:
@@ -253,5 +287,7 @@ def make_handler(app: App, quiet: bool = True):
     return Handler
 
 
-def serve(app: App, host: str, port: int, quiet: bool = True) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer((host, port), make_handler(app, quiet))
+def serve(app: App, host: str, port: int, quiet: bool = True, password: str | None = None) -> ThreadingHTTPServer:
+    if password is not None and not password:
+        raise ValueError("the password is empty")
+    return ThreadingHTTPServer((host, port), make_handler(app, quiet, password))

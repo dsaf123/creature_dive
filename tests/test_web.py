@@ -1,5 +1,6 @@
 """The handheld server: its API, its view, and that it plays through the real save path."""
 
+import base64
 import json
 import random
 import threading
@@ -464,3 +465,37 @@ def test_wild_dex_status_marks_new_seen_and_caught(app, config):
         if len(set(statuses)) == 3:
             break
     assert {"new", "seen", "caught"} <= set(statuses)
+
+
+def test_a_password_gates_every_request_but_the_health_check(app):
+    server = serve(app, "127.0.0.1", 0, password="hunter22")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+
+    def get(path, password=None, user="me"):
+        req = urllib.request.Request(base + path)
+        if password is not None:
+            token = base64.b64encode(f"{user}:{password}".encode()).decode()
+            req.add_header("Authorization", f"Basic {token}")
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    try:
+        assert get("/healthz") == 200
+        assert get("/") == 401
+        assert get("/api/view") == 401
+        assert get("/api/view", "wrong") == 401
+        assert get("/api/view", "hunter22") == 200
+        assert get("/", "hunter22", user="") == 200
+        post = urllib.request.Request(base + "/api/verify", data=b"{}", method="POST")
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(post)
+        assert e.value.code == 401
+    finally:
+        server.shutdown()
+        server.server_close()
+    with pytest.raises(ValueError):
+        serve(app, "127.0.0.1", 0, password="")

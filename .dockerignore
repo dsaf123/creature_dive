@@ -1,0 +1,10 @@
+.git
+.venv
+.claude
+.hypothesis
+.pytest_cache
+**/__pycache__
+saves
+sim_out
+docs
+tests

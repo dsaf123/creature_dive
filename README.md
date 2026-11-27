@@ -27,6 +27,7 @@ then activate `.venv` (or prefix commands with `.venv/bin/`).
 
 - Rules: [`docs/prototype-spec.md`](docs/prototype-spec.md), including Appendix A (clarifications)
 - Byte formats for ports: [`docs/engine-format.md`](docs/engine-format.md)
+- Hosting it to play from a phone: [`deploy/README.md`](deploy/README.md)
 
 ## The web client and the skin
 
