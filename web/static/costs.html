@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature Dive · running costs</title>
+<style>
+  :root { --bg: #15132a; --panel: #1f1c3a; --line: #34305e; --text: #e8e6ff; --dim: #a29fcc; --accent: #ff6f9f; --good: #8ff0a4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  p { margin: 6px 0; color: var(--dim); }
+  a { color: var(--accent); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .card b { display: block; font-size: 22px; margin-top: 2px; }
+  .card span { color: var(--dim); font-size: 13px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--dim); font-weight: 500; }
+  tr.decided td:first-child::after { content: " · decided"; color: var(--good); font-size: 12px; }
+  .mono { font-family: ui-monospace, monospace; font-size: 13px; }
+  .empty { background: var(--panel); border: 1px dashed var(--line); border-radius: 12px; padding: 18px; margin-top: 16px; }
+</style></head>
+<body><main>
+  <h1>Running costs</h1>
+  <p>Every random action in Creature Dive (a step, a search, a move, a catch) is timestamped on a public ledger
+     before its public dice are read. This page records what that costs: measured on Base's test network, and
+     priced as if the same postings had been made on Base's real network at the time.</p>
+  <div id="out"><p>Loading…</p></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function usd(micro) {
+  if (micro === null || micro === undefined) return "?";
+  if (micro === 0) return "$0";
+  if (micro >= 10_000_000) return "$" + Math.round(micro / 1e6).toLocaleString();
+  if (micro >= 10_000) return "$" + (micro / 1e6).toFixed(2);
+  return "$" + (micro / 1e6).toFixed(6).replace(/0+$/, "");
+}
+const hours = (s) => (s / 3600).toFixed(s < 3600 ? 2 : 1);
+const when = (t) => new Date(t * 1000).toLocaleString();
+
+function render(r) {
+  if (!r.enabled) {
+    $("out").innerHTML = `<div class="empty">This server plays with mock dice, so nothing is timestamped and there's nothing to record.
+      Start it with <span class="mono">--dice public</span>.</div>`;
+    return;
+  }
+  const relay = r.relay;
+  let html = `<p>Relay <a class="mono" href="${esc(relay.address_url)}">${esc(relay.address.slice(0, 10))}…</a>
+    on ${esc(relay.network)}, posting mode <b>${esc(relay.mode)}</b>${relay.error ? ` · <span style="color:var(--accent)">last error: ${esc(relay.error)}</span>` : ""}</p>`;
+  if (!r.postings) {
+    $("out").innerHTML = html + `<div class="empty">No postings yet. Play a random action and the first one appears here.</div>`;
+    return;
+  }
+  const real = r.real;
+  html += `<div class="cards">
+    <div class="card"><span>So far, on the real network</span><b>${usd(real.total_usd_micro)}</b><span>${r.postings} postings · ${r.commitments} timestamps</span></div>
+    <div class="card"><span>Per hour of play</span><b>${usd(real.per_play_hour_usd_micro)}</b><span>${hours(r.play_seconds)} h played</span></div>
+    <div class="card"><span>Per timestamp</span><b>${usd(real.per_commitment_usd_micro)}</b><span>${usd(real.per_posting_usd_micro)} a posting today</span></div>
+    <div class="card"><span>Hosting (Fly.io)</span><b>${usd(r.hosting_usd_micro_month)}</b><span>a month, estimated</span></div>
+  </div>
+  <p>Median wait for a posting to land: ${r.wait_s.median} s (longest ${r.wait_s.max} s). Gas per posting: ${r.gas_per_posting.toLocaleString()}.
+     ETH/USD ${real.eth_usd_e8 ? (real.eth_usd_e8 / 1e8).toFixed(2) : "?"} (Chainlink on Base); real-network gas price ${real.gas_price_wei ? (real.gas_price_wei / 1e9).toFixed(4) : "?"} gwei.</p>
+
+  <h2>The same play, posted other ways</h2>
+  <p>One root covers every timestamp in its slot, so the cost per player falls as more people play at once.
+     These rows replay your timestamps' times under each posting period, at today's price per posting.</p>
+  <div class="scroll"><table>
+    <tr><th>Posting</th><th>Per hour of play</th><th>10 playing</th><th>100 playing</th><th>1,000 playing</th><th>Always on, a month</th></tr>
+    ${r.projections.map((p, i) => `<tr class="${i === 0 ? "decided" : ""}"><td>${esc(p.name)}</td><td>${usd(p.per_hour_usd_micro)}</td>
+      ${p.shared.slice(1).map((s) => `<td>${usd(s.per_player_hour_usd_micro)}</td>`).join("")}
+      <td>${usd(p.always_on_month_usd_micro)}</td></tr>`).join("")}
+  </table></div>
+  <p>The "playing" columns are per player-hour. "Always on" is the ceiling: a root in every slot, all month.</p>
+
+  <h2>Recent postings</h2>
+  <div class="scroll"><table>
+    <tr><th>When</th><th>Mode</th><th>Timestamps</th><th>Gas</th><th>Real network</th><th>Posting</th></tr>
+    ${r.recent.map((p) => `<tr><td>${esc(when(p.time))}</td><td>${esc(p.mode)}</td><td>${p.commitments}</td>
+      <td>${p.gas_used.toLocaleString()}</td><td>${usd(p.real_usd_micro)}</td>
+      <td><a class="mono" href="${esc(p.url)}">${esc(p.tx.slice(0, 10))}…</a></td></tr>`).join("")}
+  </table></div>
+  <p>Test-network fees are paid in test coins, which are worth nothing; the real-network column is an estimate from the
+     same gas and bytes, read from Base's real network without sending anything to it.</p>`;
+  $("out").innerHTML = html;
+}
+
+fetch("/api/costs").then((r) => r.json()).then(render)
+  .catch((e) => { $("out").innerHTML = `<div class="empty">Couldn't load the cost record: ${esc(e)}</div>`; });
+</script>
+</body></html>

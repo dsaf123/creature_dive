@@ -14,7 +14,7 @@ from engine import canonical
 from engine.actions import action_obj
 from engine.battle import catch_chance, damage, player_moves, wild_moves
 from engine.config import Config, Move
-from engine.dice import MockDice
+from engine.dice import IndexRounds, MockDice
 from engine.errors import EngineError
 from engine.encounter import encounter_level, rarity_weights, shiny_ppm
 from engine.intmath import PPM
@@ -58,12 +58,13 @@ class History:
         self.best_chain = max(self.best_chain, after.chain)
 
     @classmethod
-    def from_log(cls, config: Config, seed: bytes, log) -> "History":
+    def from_log(cls, config: Config, seed: bytes, log, dice=None, rounds=None) -> "History":
         h = cls()
         state, head = initial_state(), genesis_hash(config.ruleset_hash, seed)
-        dice = MockDice()
+        dice = dice or MockDice()
+        rounds = rounds or IndexRounds()
         for i, entry in enumerate(log):
-            played = append(config, seed, state, head, i, entry.action, dice)
+            played = append(config, seed, state, head, i, entry.action, dice, rounds)
             h.observe(state, played.state)
             state, head = played.state, played.head
         return h
@@ -427,13 +428,23 @@ def save_log(labels: Labels, session, before: int | None = None, count: int = 25
 
 def verify(config: Config, session) -> dict:
     """Replay the save file from disk, from the first action, and compare."""
+    stamps = None
     try:
         save = save_from_obj(canonical.parse(session.path.read_text()))
-        state, head = load_save(config, save, MockDice())
+        if session.public:
+            data = session.public.load_stamps(session.path)
+            data["stamps"] = [x for x in data["stamps"] if x["index"] < len(save.log)]
+            state, head = load_save(config, save, session.dice, session.public.rounds(data))
+            problems = session.public.check(data, save.log, genesis_hash(config.ruleset_hash, bytes.fromhex(save.seed)))
+            if problems:
+                raise EngineError("the timestamps don't check out: " + "; ".join(problems[:3]))
+            stamps = len(data["stamps"]) + 1
+        else:
+            state, head = load_save(config, save, MockDice())
     except (EngineError, OSError) as e:
         return {"ok": False, "error": f"the save doesn't replay: {e}", "replayed": 0, "head": "", "state_hash": ""}
     ok = head == session.head and state_hash(state) == state_hash(session.state)
-    return {"ok": ok, "replayed": len(save.log), "head": head, "state_hash": state_hash(state)}
+    return {"ok": ok, "replayed": len(save.log), "head": head, "state_hash": state_hash(state), "stamps": stamps}
 
 
 def type_chart(config: Config, labels: Labels) -> dict:

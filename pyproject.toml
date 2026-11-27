@@ -6,7 +6,8 @@ requires-python = ">=3.12"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest", "hypothesis"]
+ledger = ["eth-account==0.14.0"]
+dev = ["pytest", "hypothesis", "eth-account==0.14.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

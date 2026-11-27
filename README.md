@@ -19,6 +19,8 @@ python -m web --open        # play in your browser, with tools beside the game (
 python -m skin.make_assets  # regenerate the sprites and backgrounds
 python -m sim --help        # the simulator; writes CSVs to sim_out/ (--locations all for every place)
 python -m sim.playtest      # replay your saves and report on push/bank, party roles, chains and timestamps
+python -m web --dice public # public dice: random actions timestamped on Base Sepolia first
+python -m ledger costs      # what those timestamps cost, and would cost on Base's real network
 python -m tests.make_vectors  # check the frozen golden vectors
 ```
 
@@ -28,6 +30,22 @@ then activate `.venv` (or prefix commands with `.venv/bin/`).
 - Rules: [`docs/prototype-spec.md`](docs/prototype-spec.md), including Appendix A (clarifications)
 - Byte formats for ports: [`docs/engine-format.md`](docs/engine-format.md)
 - Hosting it to play from a phone: [`deploy/README.md`](deploy/README.md)
+
+## Public dice and test-network timestamps
+
+`ledger/` plays the release's way on a free test network (Base Sepolia),
+outside the engine. Before a random action resolves, a relay timestamps a
+hash of its log entry on the ledger, and the action then takes the first
+drand round at least `k` seconds later. The proofs are kept beside the save
+in `<save>.stamps.json`, and `python -m ledger check SAVE` reads every posting
+back from the network. Every posting goes into a cost record, priced as if
+it had been made on Base's real network, and `/costs` shows it to anyone:
+the total so far, per hour of play, per timestamp, and what the same play
+would cost under other posting intervals and with more players. The relay
+can post every block (the decided rule), every few seconds, or hand out
+signed receipts and post hourly (an experiment); see `config/ledger.json`
+and [`docs/proposals/anchoring-cost.md`](docs/proposals/anchoring-cost.md).
+Saves with mock dice still need only the standard library.
 
 ## The web client and the skin
 

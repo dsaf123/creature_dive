@@ -143,7 +143,7 @@ Because the inputs to future outcomes aren't known yet, no one can simulate a wa
 
 **Goal:** find out whether the game is fun, and measure it. The prototype has to answer four questions. Does the choice between pushing deeper and banking feel tense, or does one strategy always win? Do party roles matter? What do depth, chains, and wear add up to in practice? How many random actions does a session produce, which determines ledger cost?
 
-**In scope:** a few locations, single-player dives, battles, catching, chains, banking, leveling. **Out of scope for now:** co-op, PvP, cards, eggs, the ledger itself, skins, and social rooms.
+**In scope:** a few locations, single-player dives, battles, catching, chains, banking, leveling. **Out of scope for now:** co-op, PvP, cards, eggs, the ledger itself, skins, and social rooms. *(Owner, 2026-11-27: a test-network timestamp layer is now in scope, to measure the ledger cost of real play. See `docs/proposals/anchoring-cost.md`. No release-network ledger yet.)*
 
 **Built like the release engine**
 

@@ -5,6 +5,9 @@
     python -m web --port 9000 --open   # pick a port and open the browser
     python -m web --host 0.0.0.0 --password-env CD_PASSWORD --archive-stale
                                        # a hosted server (see deploy/README.md)
+    python -m web --dice public        # public dice: every random action is timestamped
+                                       # on the test network first (config/ledger.json,
+                                       # the relay key in $RELAY_KEY); costs at /costs
 
 Controls: arrow keys move, Z or Enter is A, X or Backspace is B, and
 Shift is Select (sound on or off). The save is the same action log as the
@@ -38,6 +41,12 @@ def main(argv=None) -> None:
     ap.add_argument("--open", action="store_true", help="open the page in a browser")
     ap.add_argument("--verbose", action="store_true", help="log every request")
     ap.add_argument("--password-env", metavar="NAME", help="ask for the password held in this environment variable")
+    ap.add_argument("--dice", choices=("mock", "public"), default="mock",
+                    help="mock dice, or drand's public dice with test-network timestamps")
+    ap.add_argument("--ledger-config", type=Path, default=ROOT / "config" / "ledger.json")
+    ap.add_argument("--ledger-dir", type=Path, help="relay log, cost record and drand cache (default saves/ledger)")
+    ap.add_argument("--relay-key-env", default="RELAY_KEY", metavar="NAME",
+                    help="environment variable holding the relay account's key (public dice)")
     ap.add_argument(
         "--archive-stale", action="store_true",
         help="if the save was made with another ruleset, move it to <account>-ruleset-<hash>.json and start afresh",
@@ -51,7 +60,11 @@ def main(argv=None) -> None:
         password = os.environ.get(args.password_env)
         if not password:
             raise SystemExit(f"--password-env {args.password_env}: that environment variable is empty or unset.")
-    path = args.save or ROOT / "saves" / f"{args.account}.json"
+    public, costs = None, None
+    if args.dice == "public":
+        public, costs = _public_dice(args)
+    suffix = "-public" if public else ""
+    path = args.save or ROOT / "saves" / f"{args.account}{suffix}.json"
     if path.exists() and args.archive_stale:
         old = json.loads(path.read_text()).get("ruleset_hash")
         if old != config.ruleset_hash:
@@ -59,10 +72,13 @@ def main(argv=None) -> None:
             if moved.exists():
                 raise SystemExit(f"Can't archive {path}: {moved} already exists.")
             path.rename(moved)
+            stamps = path.with_name(path.stem + ".stamps.json")
+            if stamps.exists():
+                stamps.rename(moved.with_name(moved.stem + ".stamps.json"))
             print(f"The save was made with ruleset {str(old)[:8]}; archived it as {moved}.")
     if path.exists():
         try:
-            session = Session.load(config, path)
+            session = Session.load(config, path, public)
         except LogError as e:
             raise SystemExit(
                 f"Can't load {path}: {e}.\nSaves are tied to the ruleset they were made with, and the config "
@@ -70,10 +86,10 @@ def main(argv=None) -> None:
             ) from None
         print(f"Loaded and replayed {len(session.log)} actions from {path}.")
     else:
-        session = Session.new(config, path, args.account)
+        session = Session.new(config, path, args.account, public)
         print(f"New save for account {args.account!r} at {path}.")
 
-    server = serve(App(session, labels), args.host, args.port, quiet=not args.verbose, password=password)
+    server = serve(App(session, labels, costs), args.host, args.port, quiet=not args.verbose, password=password)
     url = f"http://{args.host}:{server.server_address[1]}/"
     print(f"Playing at {url}  (Ctrl+C to stop; the game saves after every action)")
     if args.open:
@@ -84,6 +100,42 @@ def main(argv=None) -> None:
         print()
     finally:
         server.server_close()
+
+
+def _public_dice(args):
+    """The relay, drand and cost record for --dice public."""
+    try:
+        from ledger import costs as cost_record
+        from ledger.chain import Chain
+        from ledger.drand import Drand
+        from ledger.poster import Poster
+        from ledger.prices import RealNetwork
+        from ledger.relay import Relay
+        from ledger.stamps import PublicDice
+    except ImportError as e:
+        raise SystemExit(f"--dice public needs eth-account (pip install eth-account): {e}") from None
+    settings = json.loads(args.ledger_config.read_text())
+    key = os.environ.get(args.relay_key_env)
+    if not key:
+        raise SystemExit(f"--dice public: set ${args.relay_key_env} to the relay's key (python -m ledger keygen).")
+    folder = args.ledger_dir or ROOT / "saves" / "ledger"
+    chain = Chain(settings["network"])
+    chain.check_chain()
+    record = cost_record.CostRecord(folder / "costs.jsonl")
+    relay = Relay(
+        Poster(chain, key), settings["mode"], settings["interval_seconds"], settings["receipt_window_seconds"],
+        record, RealNetwork(), folder / "relay-log.jsonl",
+    )
+    dice = Drand(folder / "drand.jsonl")
+    print(f"Public dice: relay {relay.poster.address} on {chain.network}, mode {relay.mode}; costs at /costs")
+
+    def report() -> dict:
+        out = cost_record.report(record.rows(), settings["hosting_usd_micro_per_month"], chain.explorer)
+        out["relay"] = relay.status()
+        out["relay"]["address_url"] = f"{chain.explorer}/address/{relay.poster.address}"
+        return out
+
+    return PublicDice(relay, dice, settings["k_seconds"]), report
 
 
 if __name__ == "__main__":

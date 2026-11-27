@@ -13,13 +13,14 @@ is the same replayable action log.
     GET  /api/log?before=N&count=M          a page of the save file's raw log entries
     GET  /api/turnaround?risk=5             the turnaround depth at that loss risk, and
                                             the chance to get home from here
+    GET  /api/costs                         the cost record's report (public; see /costs)
 
 log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
 
 With a password set (python -m web --password-env NAME), every request but
-GET /healthz and the sign-in page needs a session cookie (from POST /login) or
-HTTP basic auth with that password (any user name). Pages without either are
+GET /healthz, /costs, /api/costs and the sign-in page needs a session cookie
+(from POST /login) or HTTP basic auth with that password (any user name). Pages without either are
 sent to /login; API calls get 401 and the page goes there itself.
 """
 
@@ -94,11 +95,12 @@ def _int_list(value, what: str) -> tuple[int, ...]:
 class App:
     """The game behind the API. One session; calls are serialized by a lock."""
 
-    def __init__(self, session: Session, labels: Labels):
+    def __init__(self, session: Session, labels: Labels, costs=None):
         self.session = session
         self.labels = labels
+        self.costs = costs  # with public dice: a callable that returns the cost report
         self.lock = threading.Lock()
-        self.history = tools.History.from_log(session.config, session.seed, session.log)
+        self.history = tools.History.from_log(session.config, session.seed, session.log, session.dice, session.rounds())
         self.estimates = Estimates()
 
     def view(self) -> dict:
@@ -165,6 +167,11 @@ class App:
                 out["status"] = "working"
         return out
 
+    def cost_report(self) -> dict:
+        if self.costs is None:
+            return {"ok": True, "enabled": False}
+        return {"ok": True, "enabled": True, **self.costs()}
+
     def verify(self) -> dict:
         return {"ok": True, "verify": tools.verify(self.session.config, self.session)}
 
@@ -178,6 +185,8 @@ class App:
             s.play(action)
         except EngineError as e:
             raise ApiError(400, f"not allowed: {e}") from None
+        except (RuntimeError, TimeoutError, OSError) as e:  # the relay or drand, with public dice
+            raise ApiError(503, f"Couldn't get a timestamp for that, so nothing happened. Try again. ({e})") from None
         self.history.observe(before, s.state)
         notes = action_notes(s.config, self.labels, before, s.state, action)
         notes += describe_change(s.config, self.labels, before, s.state)
@@ -346,6 +355,15 @@ def make_handler(app: App, quiet: bool = True, password: str | None = None):
                 return
             if path == "/login":
                 self._login_page(parse_qs(qs).get("next", ["/"])[-1])
+                return
+            if path == "/costs":  # the cost record is public, like a hosting bill
+                self._send(200, (STATIC / "costs.html").read_bytes(), "text/html; charset=utf-8")
+                return
+            if path == "/api/costs":
+                try:
+                    self._json(200, app.cost_report())
+                except Exception as e:  # a bad record line mustn't take the page down
+                    self._json(500, {"ok": False, "error": str(e)})
                 return
             if not self._gate(path):
                 return

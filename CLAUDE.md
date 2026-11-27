@@ -38,24 +38,34 @@ can be tuned in the config.
    `config/prototype.json`, so modders can change any value without
    touching code.
 8. **Standard library only** in `engine/`. The dev dependencies are
-   `pytest` and `hypothesis`.
+   `pytest` and `hypothesis`; `ledger/` also uses `eth-account`.
 
 ## Scope
 
 Build: the engine, mock dice, the save log and replay, the CLI you can
 play, the simulator with its report, the tests, and the golden vectors.
 
-Don't build: co-op, PvP, cards, eggs, any blockchain or ledger code,
-social features. (Multiple locations were added on 2026-11-25 with the
-owner's go-ahead; see spec A.4. A procedural skin and web client exist
-outside `engine/` at the owner's request.)
+Don't build: co-op, PvP, cards, eggs, social features. (Multiple
+locations were added on 2026-11-25 with the owner's go-ahead; see spec A.4.
+A procedural skin and web client exist outside `engine/` at the owner's
+request.)
+
+**Test-network timestamps (owner, 2026-11-27).** `ledger/` timestamps random
+actions on a public **test network** (Base Sepolia) through a relay, with
+drand's public dice, and records what every posting costs. It lives outside
+`engine/`, which stays unchanged and standard library only; `ledger/` may use
+`eth-account`. Test networks only: no real-network transactions, no contracts
+holding value. See `docs/proposals/anchoring-cost.md`.
 
 ## Tone
 
 The project is built by someone who loves math and systems. It isn't a
 crypto project. In code, comments, docs, and CLI text, use: account (not
 wallet), public dice (not beacon), timestamp (not anchor), card (not NFT),
-and print a card (not mint). Don't mention prices, tokens, or speculation.
+and print a card (not mint). Don't mention prices, tokens, or speculation in
+the game. The one exception is the cost record (`/costs`, `python -m ledger
+costs`): it shows what running the game costs, in dollars, like a hosting
+bill (owner, 2026-11-27).
 
 ## Working style
 

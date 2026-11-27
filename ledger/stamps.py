@@ -1,0 +1,158 @@
+"""Timestamped public dice for a save, and checking them.
+
+A random action's commitment is SHA-256 of the canonical JSON of its entry
+without the dice round: {"index", "prev_hash", "action"}. prev_hash chains
+back to the save's genesis, which names the ruleset and the account seed,
+so commitments form one linear chain per save.
+
+Once the relay has timestamped the commitment at time t, the action's dice
+round is assigned, never chosen: the first drand round published at or after
+t + k. The stamps (one per random action, plus one for the genesis) are kept
+beside the save in <save>.stamps.json.
+"""
+
+import os
+from pathlib import Path
+
+from engine import canonical
+from engine.actions import action_obj
+from engine.errors import LogError
+
+from . import drand, merkle
+from .relay import check_receipt
+
+
+def commitment(index: int, prev_hash: str, action) -> str:
+    return canonical.hash_obj({"index": index, "prev_hash": prev_hash, "action": action_obj(action)})
+
+
+def stamps_path(save_path: Path) -> Path:
+    return save_path.with_name(save_path.stem + ".stamps.json")
+
+
+def dice_round(time: int, k: int) -> int:
+    return drand.first_round_at_or_after(time + k)
+
+
+class FixedRounds:
+    """A RoundAssigner from stamps: index -> the round its stamp assigned."""
+
+    def __init__(self, rounds: dict[int, int]):
+        self.rounds = rounds
+
+    def assign(self, entry_index: int) -> int:
+        if entry_index not in self.rounds:
+            raise LogError(f"random entry {entry_index} has no timestamp")
+        return self.rounds[entry_index]
+
+
+class PublicDice:
+    """What a Session needs to play with public dice: drand, the relay, and k."""
+
+    def __init__(self, relay, dice: drand.Drand, k: int):
+        self.relay = relay
+        self.dice = dice
+        self.k = k
+
+    def stamp(self, index: int, prev_hash: str, action) -> dict:
+        c = commitment(index, prev_hash, action)
+        s = self.relay.timestamp(bytes.fromhex(c))
+        return {"index": index, "dice_round": dice_round(s["time"], self.k), "k": self.k, **s}
+
+    def stamp_genesis(self, genesis: str) -> dict:
+        return self.relay.timestamp(bytes.fromhex(genesis))
+
+    # What cli.savefile.Session asks of it, so that module never imports ledger/.
+    def has_stamps(self, path: Path) -> bool:
+        return stamps_path(path).exists()
+
+    def load_stamps(self, path: Path) -> dict:
+        return load(path)
+
+    def write_stamps(self, path: Path, data: dict) -> None:
+        write(path, data)
+
+    def rounds(self, data: dict) -> "FixedRounds":
+        return rounds_of(data)
+
+    def check(self, data: dict, log, genesis: str) -> list[str]:
+        return check(data, log, genesis, self.k)
+
+
+def load(path: Path) -> dict:
+    p = stamps_path(path)
+    if not p.exists():
+        return {}
+    return canonical.parse(p.read_text())
+
+
+def write(path: Path, data: dict) -> None:
+    p = stamps_path(path)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_bytes(canonical.encode(data) + b"\n")
+    os.replace(tmp, p)
+
+
+def rounds_of(data: dict) -> FixedRounds:
+    return FixedRounds({s["index"]: s["dice_round"] for s in data.get("stamps", [])})
+
+
+def check(data: dict, log, genesis: str, k: int, chain=None) -> list[str]:
+    """Problems with a save's stamps (empty when all is well).
+
+    Offline it checks that every random entry has a stamp whose commitment
+    matches the entry, whose dice round is the one assigned from its time, and
+    whose proof holds: a Merkle path to the posted root, or a relay
+    signature. With `chain` (a ledger.chain.Chain) it also reads each posting
+    back from the test network and checks its bytes and block time.
+    """
+    problems = []
+    by_index = {s["index"]: s for s in data.get("stamps", [])}
+    g = data.get("genesis")
+    if not g or g.get("commitment") != genesis:
+        problems.append("the genesis isn't timestamped")
+    first_time = g["time"] if g else None
+    for entry in log:
+        s = by_index.pop(entry.index, None)
+        if entry.dice_round is None:
+            if s is not None:
+                problems.append(f"entry {entry.index} isn't random but has a stamp")
+            continue
+        if s is None:
+            problems.append(f"entry {entry.index} has no stamp")
+            continue
+        if s["commitment"] != commitment(entry.index, entry.prev_hash, entry.action):
+            problems.append(f"entry {entry.index}: the stamp is for another commitment")
+        if s.get("k") != k:
+            problems.append(f"entry {entry.index}: stamped with k = {s.get('k')}, not {k}")
+        if s["dice_round"] != dice_round(s["time"], k) or entry.dice_round != s["dice_round"]:
+            problems.append(f"entry {entry.index}: the dice round isn't the one assigned by its timestamp")
+        if first_time is not None and s["time"] < first_time:
+            problems.append(f"entry {entry.index} is timestamped before the save began")
+        problems += [f"entry {entry.index}: {p}" for p in _proof_problems(s, chain)]
+    for index in by_index:
+        problems.append(f"a stamp for entry {index}, which isn't in the log")
+    if g:
+        problems += [f"genesis: {p}" for p in _proof_problems(g, chain)]
+    return problems
+
+
+def _proof_problems(s: dict, chain) -> list[str]:
+    c = bytes.fromhex(s["commitment"])
+    if s["mode"] == "receipts":
+        if not check_receipt(s, s["relay"]):
+            return ["the relay's receipt doesn't check out"]
+        return []
+    if not merkle.verify(c, s["proof"], bytes.fromhex(s["root"])):
+        return ["the Merkle proof doesn't reach the posted root"]
+    if chain is None:
+        return []
+    tx = chain.call("eth_getTransactionByHash", s["tx"])
+    if tx is None:
+        return [f"posting {s['tx']} isn't on {chain.network}"]
+    if tx["input"][2:] != (b"cdv1" + bytes.fromhex(s["root"])).hex():
+        return [f"posting {s['tx']} doesn't carry the root"]
+    block = chain.block(int(tx["blockNumber"], 16))
+    if int(block["timestamp"], 16) != s["time"]:
+        return [f"posting {s['tx']} landed at another time"]
+    return []
