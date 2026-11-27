@@ -2,15 +2,16 @@
 
 Three modes, so their costs can be compared (docs/proposals/anchoring-cost.md):
 
-- "block" (the decided rule): post as soon as anything is waiting, one
-  posting in flight at a time, so at most one root per block. A commitment's
-  time is the block's timestamp.
+- "block" (the decided rule until 2026-11-27): post as soon as anything is
+  waiting, one posting in flight at a time, so at most one root per block.
+  A commitment's time is the block's timestamp.
 - "interval": post every `interval` seconds when anything is waiting. Same
   proof as "block", fewer postings, longer waits.
-- "receipts" (option C, an experiment that changes a decided rule): the
-  relay signs a receipt at once and appends it to its own hash-chained log;
-  every `window` seconds it posts that log's head. A commitment's time is
-  the receipt's time, and the relay is trusted until the next posting.
+- "receipts" (option C; the owner chose it on 2026-11-27 so play feels
+  quicker): the relay signs a receipt at once and appends it to its own
+  hash-chained log, and posts that log's head every `window` seconds, at
+  start-up and at shutdown. A commitment's time is the receipt's time, and
+  the relay is trusted until the next posting.
 
 Every posting is written to the cost record.
 """
@@ -74,6 +75,7 @@ class Relay:
         self.receipts: list[dict] = []  # receipts mode: the relay's own log
         self.posted_upto = 0
         self.error: str | None = None
+        self.post_lock = threading.Lock()  # one posting of the receipt log at a time
         self._load_log()
         threading.Thread(target=self._work, daemon=True).start()
 
@@ -94,6 +96,20 @@ class Relay:
         if "error" in slot:
             raise RuntimeError(f"the relay couldn't post: {slot['error']}")
         return slot["stamp"]
+
+    @property
+    def address(self) -> str:
+        return self.poster.address
+
+    def flush(self) -> None:
+        """Receipts mode: post the log's head now if any receipt isn't posted
+        yet (at shutdown, so a stopped server doesn't leave them unposted)."""
+        if self.mode != "receipts":
+            return
+        with self.cond:
+            new = self.receipts[self.posted_upto :]
+        if new:
+            self._post_receipts(new)
 
     def status(self) -> dict:
         with self.cond:
@@ -145,6 +161,8 @@ class Relay:
 
     def _work(self) -> None:
         last_post = self.clock()
+        if self.mode == "receipts" and len(self.receipts) > self.posted_upto:
+            last_post -= self.window  # left unposted when the server last stopped: post them now
         while True:
             with self.cond:
                 if self.mode == "block":
@@ -192,6 +210,13 @@ class Relay:
         self._note(posting, [s["arrived"] for s in batch])
 
     def _post_receipts(self, new: list[dict]) -> None:
+        with self.post_lock:
+            with self.cond:
+                new = [r for r in new if r["seq"] >= self.posted_upto]
+            if new:
+                self._post_head(new)
+
+    def _post_head(self, new: list[dict]) -> None:
         head = bytes.fromhex(new[-1]["entry"])
         posting = self.poster.post(head)
         upto = new[-1]["seq"] + 1

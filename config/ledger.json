@@ -1,7 +1,7 @@
 {
-  "note": "Test-network timestamps (ledger/). Not part of the ruleset hash: these settings decide how random actions are timestamped, not the game's rules. Every value here is a placeholder. mode is block (the decided rule), interval, or receipts (option C, an experiment). k_schedule sets k, the margin in seconds between a timestamp and its dice round: each stamp uses the k for its own time. To change k, add an entry from a future time and never edit past entries, or older saves stop checking. hosting_usd_micro_per_month is the Fly.io bill estimate shown on /costs. daily_timestamps_per_account caps how many random actions one signed-in account can take a day (UTC) when anyone can sign up; the owner's account has no cap.",
+  "note": "Test-network timestamps (ledger/). Not part of the ruleset hash: these settings decide how random actions are timestamped, not the game's rules. Every value here is a placeholder. mode is receipts (option C, chosen by the owner on 2026-11-27 so play feels quicker; block was the rule before), block, or interval. k_schedule sets k, the margin in seconds between a timestamp and its dice round: each stamp uses the k for its own time. To change k, add an entry from a future time and never edit past entries, or older saves stop checking. k is at least 2 for block or interval timestamps and at least 1 for receipts. relay_addresses lists every relay whose receipts count. hosting_usd_micro_per_month is the Fly.io bill estimate shown on /costs. daily_timestamps_per_account caps how many random actions one signed-in account can take a day (UTC) when anyone can sign up; the owner's account has no cap.",
   "network": "base-sepolia",
-  "mode": "block",
+  "mode": "receipts",
   "interval_seconds": 12,
   "receipt_window_seconds": 3600,
   "k_schedule": [
@@ -12,8 +12,15 @@
     {
       "from": 1795824000,
       "k": 2
+    },
+    {
+      "from": 1795827600,
+      "k": 1
     }
   ],
   "hosting_usd_micro_per_month": 3600000,
-  "daily_timestamps_per_account": 300
+  "daily_timestamps_per_account": 300,
+  "relay_addresses": [
+    "0x34313e60dC788b7b7dAC9830824394B4EF9f15C1"
+  ]
 }

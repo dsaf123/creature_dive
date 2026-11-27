@@ -20,6 +20,7 @@ text client's, so `python -m cli` can pick up the same game.
 import argparse
 import json
 import os
+import signal
 import webbrowser
 from pathlib import Path
 
@@ -115,12 +116,20 @@ def main(argv=None) -> None:
     print(f"Playing at {url}  (Ctrl+C to stop; the game saves after every action)")
     if args.open:
         webbrowser.open(url)
+    def stop(signum, frame):  # Fly stops an idle machine with a signal
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, stop)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         print()
     finally:
         server.server_close()
+        if public is not None:
+            try:
+                public.relay.flush()  # receipts mode: post what's unposted before stopping
+            except Exception as e:
+                print(f"Couldn't post the relay's receipts before stopping: {e}")
 
 
 def open_session(config, path: Path, account_id: str, public=None, archive_stale: bool = False) -> Session:
@@ -185,7 +194,7 @@ def _public_dice(args):
         out["relay"]["address_url"] = f"{chain.explorer}/address/{relay.poster.address}"
         return out
 
-    return PublicDice(relay, dice, settings["k_schedule"]), report, settings
+    return PublicDice(relay, dice, settings["k_schedule"], settings.get("relay_addresses", ())), report, settings
 
 
 if __name__ == "__main__":

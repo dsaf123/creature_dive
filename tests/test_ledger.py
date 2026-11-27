@@ -435,3 +435,50 @@ def test_a_random_action_reports_where_its_wait_went(config, tmp_path):
             assert "timing" not in out
             seen_plain = True
     assert seen_random and seen_plain
+
+
+def test_receipts_are_posted_at_start_up_and_shutdown_and_only_once(tmp_path):
+    fake = FakeChain()
+    poster = Poster(Chain("base-sepolia", transport=fake), KEY, sleep=lambda s: None)
+    log = tmp_path / "relay.jsonl"
+    relay = Relay(poster, "receipts", window=3600, log_path=log)
+    relay.timestamp(b"\x01" * 32)
+    last = relay.timestamp(b"\x02" * 32)
+    assert not fake.txs
+    relay.flush()  # what the server does when it stops
+    relay.flush()  # nothing new: no second posting
+    assert len(fake.txs) == 1 and next(iter(fake.txs.values()))["input"].endswith(last["entry"])
+    # Left unposted when the server stopped: a restarted relay posts it at once.
+    relay.timestamp(b"\x03" * 32)
+    again = Relay(poster, "receipts", window=3600, log_path=log)
+    deadline = time.time() + 5
+    while len(fake.txs) < 2 and time.time() < deadline:
+        time.sleep(0.05)
+    assert len(fake.txs) == 2 and again.status()["waiting"] == 0
+
+
+def test_receipts_must_come_from_this_games_relay_and_k_has_a_floor(config, tmp_path):
+    fake = FakeChain()
+    ours = Relay(Poster(Chain("base-sepolia", transport=fake), KEY, sleep=lambda s: None), "receipts", window=3600)
+    other = Relay(Poster(Chain("base-sepolia", transport=fake), "0x" + "77" * 32, sleep=lambda s: None),
+                  "receipts", window=3600)
+    path = tmp_path / "r-public.json"
+    s = Session.new(config, path, "alice", public_dice(tmp_path, ours))
+    _play(s, 10)
+    data = load(path)
+    assert check(data, s.log, s.genesis, 3, relays={ours.address}) == []
+    assert Session.load(config, path, public_dice(tmp_path, ours)).head == s.head
+    # The same save checked as if another relay were the game's: every receipt is refused.
+    assert any("not this game's relay" in p for p in check(data, s.log, s.genesis, 3, relays={other.address}))
+    with pytest.raises(LogError):
+        Session.load(config, path, public_dice(tmp_path, other))
+    # Receipts allow k = 1; block timestamps don't.
+    assert check(data, s.log, s.genesis, 3) == []
+    blocky = public_dice(tmp_path)
+    b = tmp_path / "b-public.json"
+    bs = Session.new(config, b, "bob", blocky)
+    _play(bs, 10)
+    bad = json.loads(json.dumps(load(b)))
+    for st in bad["stamps"]:
+        st["k"], st["dice_round"] = 1, dice_round(st["time"], 1)
+    assert any("too small for block" in p for p in check(bad, bs.log, bs.genesis, 1))

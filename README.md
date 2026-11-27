@@ -42,8 +42,9 @@ back from the network. Every posting goes into a cost record, priced as if
 it had been made on Base's real network, and `/costs` shows it to anyone:
 the total so far, per hour of play, per timestamp, and what the same play
 would cost under other posting intervals and with more players. The relay
-can post every block (the decided rule), every few seconds, or hand out
-signed receipts and post hourly (an experiment); see `config/ledger.json`
+hands out signed receipts at once and posts its log's head hourly (the
+owner's choice on 2026-11-27, so a random action takes about 2 s), or can
+post every block or every few seconds instead; see `config/ledger.json`
 and [`docs/proposals/anchoring-cost.md`](docs/proposals/anchoring-cost.md).
 Saves with mock dice still need only the standard library.
 

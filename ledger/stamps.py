@@ -36,6 +36,13 @@ def dice_round(time: int, k: int) -> int:
     return drand.first_round_at_or_after(time + k)
 
 
+# The smallest safe k for each way of timestamping. A block's time can trail
+# the moment its posting was sent by up to a block (2 s on Base), so a round
+# k = 1 s after it might already be public. A receipt's time is the second
+# the relay signed it, so the round 1 s later can't be out yet.
+MIN_K = {"block": 2, "interval": 2, "receipts": 1}
+
+
 def schedule_of(k) -> tuple[tuple[int, int], ...]:
     """The k schedule: ((from_time, k), ...), sorted by time, starting at 0.
 
@@ -78,9 +85,10 @@ class FixedRounds:
 class PublicDice:
     """What a Session needs to play with public dice: drand, the relay, and k."""
 
-    def __init__(self, relay, dice: drand.Drand, k):
+    def __init__(self, relay, dice: drand.Drand, k, relays=()):
         self.relay = relay
         self.dice = dice
+        self.relays = set(relays)  # earlier relay addresses whose receipts still count
         self.schedule = schedule_of(k)
         self.timing = threading.local()  # how long this thread's last stamp took (not saved)
 
@@ -109,7 +117,9 @@ class PublicDice:
         return rounds_of(data)
 
     def check(self, data: dict, log, genesis: str) -> list[str]:
-        return check(data, log, genesis, self.schedule)
+        relay = getattr(self.relay, "address", None)
+        relays = self.relays | {relay} if relay else None
+        return check(data, log, genesis, self.schedule, relays=relays)
 
 
 def load(path: Path) -> dict:
@@ -130,7 +140,7 @@ def rounds_of(data: dict) -> FixedRounds:
     return FixedRounds({s["index"]: s["dice_round"] for s in data.get("stamps", [])})
 
 
-def check(data: dict, log, genesis: str, k, chain=None) -> list[str]:
+def check(data: dict, log, genesis: str, k, chain=None, relays: set[str] | None = None) -> list[str]:
     """Problems with a save's stamps (empty when all is well).
 
     Offline it checks that every random entry has a stamp whose commitment
@@ -138,7 +148,8 @@ def check(data: dict, log, genesis: str, k, chain=None) -> list[str]:
     (with the k the schedule sets for that time), and
     whose proof holds: a Merkle path to the posted root, or a relay
     signature. With `chain` (a ledger.chain.Chain) it also reads each posting
-    back from the test network and checks its bytes and block time.
+    back from the test network and checks its bytes and block time. With
+    `relays`, a receipt must be signed by one of those relay addresses.
     """
     schedule = schedule_of(k) if type(k) is not tuple else k
     problems = []
@@ -161,21 +172,25 @@ def check(data: dict, log, genesis: str, k, chain=None) -> list[str]:
         want = k_at(schedule, s["time"])
         if s.get("k") != want:
             problems.append(f"entry {entry.index}: stamped with k = {s.get('k')}, not {want}")
+        elif want < MIN_K.get(s["mode"], max(MIN_K.values())):
+            problems.append(f"entry {entry.index}: k = {want} is too small for {s['mode']} timestamps")
         if s["dice_round"] != dice_round(s["time"], want) or entry.dice_round != s["dice_round"]:
             problems.append(f"entry {entry.index}: the dice round isn't the one assigned by its timestamp")
         if first_time is not None and s["time"] < first_time:
             problems.append(f"entry {entry.index} is timestamped before the save began")
-        problems += [f"entry {entry.index}: {p}" for p in _proof_problems(s, chain)]
+        problems += [f"entry {entry.index}: {p}" for p in _proof_problems(s, chain, relays)]
     for index in by_index:
         problems.append(f"a stamp for entry {index}, which isn't in the log")
     if g:
-        problems += [f"genesis: {p}" for p in _proof_problems(g, chain)]
+        problems += [f"genesis: {p}" for p in _proof_problems(g, chain, relays)]
     return problems
 
 
-def _proof_problems(s: dict, chain) -> list[str]:
+def _proof_problems(s: dict, chain, relays: set[str] | None = None) -> list[str]:
     c = bytes.fromhex(s["commitment"])
     if s["mode"] == "receipts":
+        if relays is not None and s["relay"] not in relays:
+            return [f"the receipt is signed by {s['relay']}, not this game's relay"]
         if not check_receipt(s, s["relay"]):
             return ["the relay's receipt doesn't check out"]
         return []

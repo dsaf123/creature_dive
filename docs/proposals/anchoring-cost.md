@@ -4,6 +4,15 @@
 built. Options C and D change a rule marked decided, so they need the
 owner's explicit approval.*
 
+*Update (owner, 2026-11-27): **option C is chosen** for the hosted
+prototype, because waiting for a block and then a dice round made play
+feel slow (about 5.5 s per random action, measured). The relay signs a
+receipt at once and posts its log head every hour, at start-up and at
+shutdown. k is 1 for receipts from 2026-11-28 01:00 UTC (a receipt's time
+is the second it was signed, so the round a second later can't be out
+yet). Measured with live drand rounds: about 2 s per random action
+(0.2 to 3.2 s). That's the floor while drand makes a round every 3 s.*
+
 ## The question
 
 The design doc's time anchoring (decided) says every random action's

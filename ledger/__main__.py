@@ -110,7 +110,8 @@ def main(argv=None) -> None:
         if not data:
             raise SystemExit(f"{args.save} has no timestamps (it plays with mock dice).")
         genesis = genesis_hash(save.ruleset_hash, bytes.fromhex(save.seed))
-        problems = stamps.check(data, save.log, genesis, settings["k_schedule"], chain)
+        relays = set(settings["relay_addresses"]) if settings.get("relay_addresses") else None
+        problems = stamps.check(data, save.log, genesis, settings["k_schedule"], chain, relays)
         n = len(data["stamps"])
         if problems:
             print(f"{len(problems)} problem(s) in {n} timestamps:")
