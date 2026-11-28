@@ -151,8 +151,8 @@ kbd { background: #2a2766; border-radius: 3px; padding: 0 4px; color: #d6d3ff; f
 .gauge .g-fill { position: absolute; left: 0; right: 0; top: 0; height: 0; background: #8e7fd0; }
 .gauge .g-mark { position: absolute; left: 50%; top: 0; width: 14px; height: 6px; translate: -50% -50%; background: #ffd34d;
                  border: 2px solid #1a1530; border-radius: 2px; }
-.charge { animation: charge .5s ease-in-out infinite alternate; }
-@keyframes charge { from { translate: 0 0; } to { translate: 10px -4px; filter: brightness(1.25); } }
+.sprite.charging { animation: charging .5s ease-in-out infinite alternate; }
+@keyframes charging { from { translate: 0 0; } to { translate: 10px -4px; filter: brightness(1.25); } }
 .wobble { animation: wobble .6s steps(4) infinite; }
 @keyframes wobble { 25% { rotate: -6deg; } 75% { rotate: 6deg; } }
 .searching { animation: searching .8s steps(2) infinite; }

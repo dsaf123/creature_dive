@@ -279,7 +279,7 @@ function searchFx() {
 
 function chargeFx(type) {
   const me = $("me"), wild = $("wild");
-  me?.classList.add("charge");
+  me?.classList.add("charging");
   const spark = setInterval(() => {
     const img = document.createElement("img");
     img.className = "spark";
@@ -292,7 +292,7 @@ function chargeFx(type) {
       { duration: 650, easing: "ease-in" }).onfinish = () => img.remove();
   }, 120);
   const brace = setInterval(() => wild?.animate([{ translate: "0 0" }, { translate: "2px 0" }, { translate: "-2px 0" }, { translate: "0 0" }], { duration: 200 }), 900);
-  return { async end() { clearInterval(spark); clearInterval(brace); me?.classList.remove("charge"); } };
+  return { async end() { clearInterval(spark); clearInterval(brace); me?.classList.remove("charging"); } };
 }
 
 function catchFx() {
