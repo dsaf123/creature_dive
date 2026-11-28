@@ -51,7 +51,7 @@ from engine.rules import is_random
 from engine.state import state_hash
 from sim.turnaround import home_chance, trip_start, turnaround
 
-from . import account, tools
+from . import account, profile, tools
 from .accounts import sign, unsign
 from .estimates import Estimates
 from .view import action_notes, battle_outcome, view
@@ -110,6 +110,7 @@ class App:
         self.daily_limit: int | None = None  # timestamps a day, for open sign-up
         self.identity: dict | None = None  # who signed in, on a multi-account server
         self.clock = time.time
+        self.avatar = profile.load(session.path, account.account_id(session.path))
 
     def view(self) -> dict:
         s, c, lb = self.session, self.session.config, self.labels
@@ -125,7 +126,15 @@ class App:
         if out["battle"]:
             out["battle"]["wild"]["dex"] = tools.wild_dex_status(s.state, self.history)
         out["account"] = s.path.stem
+        out["avatar"] = self.avatar
         return out
+
+    def set_avatar(self, body: dict) -> dict:
+        try:
+            self.avatar = profile.save(self.session.path, body.get("avatar"))
+        except ValueError as e:
+            raise ApiError(400, str(e)) from None
+        return {"ok": True, "avatar": self.avatar}
 
     def save_log(self, query: dict) -> dict:
         def num(key):
@@ -277,6 +286,8 @@ class App:
             ("POST", "/api/party"): lambda: self.set_party(body),
             ("POST", "/api/prepare"): lambda: self.prepare(body),
             ("POST", "/api/verify"): lambda: self.verify(),
+            ("GET", "/api/profile"): lambda: {"ok": True, "avatar": self.avatar, "parts": dict(profile.FIELDS)},
+            ("POST", "/api/profile"): lambda: self.set_avatar(body),
         }
         route = routes.get((method, path))
         if route is None:

@@ -50,16 +50,39 @@
   pre { background: #0f0d20; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 0;
         overflow: auto; max-height: 70vh; font: 12.5px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }
   .empty { color: var(--dim); }
+  .avatar-card { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; margin-top: 14px; }
+  .avatar-card canvas { width: 128px; height: 128px; image-rendering: pixelated; background: #2a2650; border-radius: 10px; flex: none; }
+  .parts { flex: 1; min-width: 240px; display: grid; gap: 4px; }
+  .part { display: grid; grid-template-columns: 96px 30px 1fr 30px; max-width: 360px; align-items: center; gap: 6px; font-size: 14px; }
+  .part span:first-child { color: var(--dim); }
+  .part b { text-align: center; font-weight: 500; }
+  .part button, .avatar-actions button { font: inherit; border: 1px solid var(--line); background: #2a2650; color: var(--text);
+                 border-radius: 8px; cursor: pointer; padding: 3px 0; }
+  .avatar-actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  .avatar-actions button { padding: 6px 14px; }
+  .avatar-actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .avatar-actions button:disabled { opacity: .45; cursor: default; }
   .signout { background: none; border: 1px solid var(--line); color: inherit; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
 </style></head>
 <body><main>
   <a class="back" href="handheld.html">← Back to the game</a>
   <h1>Your account</h1>
   <p>Everything stored for this account: what it owns, how each random action was timestamped, and where every piece of data lives.</p>
+  <section id="avatar" class="card avatar-card" hidden>
+    <canvas id="avatarCanvas" width="128" height="128" aria-label="Your avatar"></canvas>
+    <div class="parts"><b style="font-size:16px">Your avatar</b>
+      <p style="margin:0 0 4px">How you look in town, on dives and in battle. It's only a look: it isn't part of your save and changes nothing in the game.</p>
+      <div id="avatarParts"></div>
+      <div class="avatar-actions"><button id="avatarSave" class="primary" disabled>Save</button>
+        <button id="avatarRandom">Surprise me</button><button id="avatarUndo" disabled>Undo changes</button>
+        <span id="avatarNote" class="empty"></span></div>
+    </div>
+  </section>
   <div class="tabs"><button id="tabFriendly" class="on">Friendly</button><button id="tabRaw">Raw</button></div>
   <div id="friendly"><p>Loading…</p></div>
   <div id="raw" hidden></div>
 </main>
+<script src="avatar.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -134,6 +157,9 @@ function friendly(a) {
       kept: your creatures, items and record above are worked out by replaying it.</p></div>`;
   if (stamps) h += `<div class="card"><b>On this server: your timestamps (${esc(size(stamps.bytes))})</b>
       <p>For each random action, the proof it was posted before its dice: the posting, its time and the dice round it was given.</p></div>`;
+  const prof = a.files.find((f) => f.kind === "profile");
+  if (prof) h += `<div class="card"><b>On this server: your profile (${esc(size(prof.bytes))})</b>
+      <p>How your avatar looks. Kept beside your save, not in it: it changes nothing in the game.</p></div>`;
   if (archived.length) h += `<div class="card"><b>On this server: ${archived.length} archived file${archived.length > 1 ? "s" : ""}</b>
       <p>Saves from earlier rulesets, kept as they were.</p></div>`;
   if (pub && a.relay) h += `<div class="card"><b>On the public ledger (${esc(a.relay.network)})</b>
@@ -189,6 +215,51 @@ function tab(name) {
 }
 $("tabFriendly").addEventListener("click", () => tab("friendly"));
 $("tabRaw").addEventListener("click", () => tab("raw"));
+
+// ------------------------------------------------------------------ the avatar editor
+const AV = { saved: null, now: null };
+
+function drawAvatar() {
+  Avatar.draw($("avatarCanvas"), AV.now, 8, true);
+  $("avatarParts").innerHTML = Avatar.PARTS.map((p) => `<div class="part"><span>${esc(p.label)}</span>
+    <button data-part="${p.key}" data-step="-1" aria-label="Previous ${esc(p.label)}">◀</button>
+    <b>${esc(p.options[AV.now[p.key]])}</b>
+    <button data-part="${p.key}" data-step="1" aria-label="Next ${esc(p.label)}">▶</button></div>`).join("");
+  const changed = JSON.stringify(AV.now) !== JSON.stringify(AV.saved);
+  $("avatarSave").disabled = !changed;
+  $("avatarUndo").disabled = !changed;
+}
+
+$("avatarParts").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-part]");
+  if (!b) return;
+  const part = Avatar.PARTS.find((p) => p.key === b.dataset.part), n = part.options.length;
+  AV.now = { ...AV.now, [part.key]: (AV.now[part.key] + Number(b.dataset.step) + n) % n };
+  $("avatarNote").textContent = "";
+  drawAvatar();
+});
+$("avatarRandom").addEventListener("click", () => {
+  AV.now = Object.fromEntries(Avatar.PARTS.map((p) => [p.key, Math.floor(Math.random() * p.options.length)]));
+  $("avatarNote").textContent = "";
+  drawAvatar();
+});
+$("avatarUndo").addEventListener("click", () => { AV.now = { ...AV.saved }; $("avatarNote").textContent = ""; drawAvatar(); });
+$("avatarSave").addEventListener("click", async () => {
+  $("avatarSave").disabled = true;
+  const r = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ avatar: AV.now }) });
+  if (r.status === 401) { location.href = "/login?next=" + encodeURIComponent("/account.html"); return; }
+  const out = await r.json();
+  if (!out.ok) { $("avatarNote").textContent = out.error; drawAvatar(); return; }
+  AV.saved = { ...out.avatar }; AV.now = { ...out.avatar };
+  $("avatarNote").textContent = "Saved.";
+  drawAvatar();
+});
+
+get("/api/profile").then((r) => r.json()).then((p) => {
+  AV.saved = { ...p.avatar }; AV.now = { ...p.avatar };
+  $("avatar").hidden = false;
+  drawAvatar();
+}).catch(() => {});
 
 get("/api/account").then((r) => r.json()).then((a) => {
   A = a;

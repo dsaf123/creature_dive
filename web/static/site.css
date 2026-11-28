@@ -157,6 +157,8 @@ button.link:hover { color: #fff; }
 .slot { aspect-ratio: 1; border: 1px dashed var(--line); border-radius: 8px; display: grid; place-items: center; position: relative; }
 .slot img { width: 85%; image-rendering: pixelated; }
 .slot .lv { position: absolute; right: 3px; bottom: 1px; font-size: 10px; color: var(--dim); }
+.trainer-avatar { display: block; width: 64px; margin: 0 auto 8px; }
+.trainer-avatar img { display: block; width: 64px; height: 64px; image-rendering: pixelated; }
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
 .stat-grid div { display: flex; justify-content: space-between; }
 .stat-grid b { font-variant-numeric: tabular-nums; }

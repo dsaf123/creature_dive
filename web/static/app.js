@@ -68,6 +68,11 @@ function sprite(c, { x, y, size, mirror = false, cls = "", id = "" }) {
   return `<img ${id ? `id="${id}"` : ""} class="sprite ${mirror ? "mirror" : ""} ${cls}" src="${c.sprite}" style="${style}" alt="">`;
 }
 
+// The player's avatar (web/static/avatar.js), facing right into the scene.
+function avatarImg(a, { x, y, size, cls = "" }) {
+  return `<img id="avatar" class="sprite ${cls}" src="${window.Avatar.url(a, true)}" style="left:${x}px;top:${y}px;width:${size}px;height:${size}px" alt="">`;
+}
+
 function band(v) { return v.band; }
 
 // The turnaround depth: the deepest depth your party gets back from at least
@@ -913,6 +918,7 @@ function drawScene(v) {
   if (inBattle(v)) {
     const w = v.battle.wild, me = v.party[v.battle.active], tr = v.battle.trainer;
     if (tr) html += `<img src="${tr.sprite}" alt="" style="position:absolute;left:404px;top:56px;width:64px;height:64px;image-rendering:pixelated">`;
+    if (v.avatar && window.Avatar) html += avatarImg(v.avatar, { x: 4, y: 148, size: 64 });
     html += sprite(w, { x: 304, y: 40, size: 96, id: "wild", cls: "bob" });
     html += sprite(me, { x: 64, y: 84, size: 128, mirror: true, id: "me" });
     // The top row is laid out by flexbox, so the place tag shrinks (and cuts
@@ -928,12 +934,14 @@ function drawScene(v) {
       ${hpBar(`p-hp-${me.id}`, me)}
       <div class="statline"><span>HP ${me.hp}/${me.max_hp}</span><span>charges ${me.pool}/${me.pool_max}</span></div></div>`;
   } else {
-    // Town or diving: the party stands in a row.
-    const n = v.party.length;
+    // Town or diving: the party stands in a row, led by your avatar.
+    const lead = v.avatar && window.Avatar ? 1 : 0;
+    const n = v.party.length + lead;
     const step = Math.min(56, Math.floor(440 / Math.max(1, n)));
     const x0 = Math.floor((480 - step * n) / 2) + Math.floor((step - 64) / 2);
+    if (lead) html += avatarImg(v.avatar, { x: x0, y: 158, size: 64, cls: "bob" });
     v.party.forEach((c, k) => {
-      const x = x0 + k * step;
+      const x = x0 + (k + lead) * step;
       html += sprite(c, { x, y: 158, size: 64, cls: c.fainted ? "" : "bob" });
       html += `<div style="position:absolute;left:${x + 12}px;top:150px;width:40px">${hpBar(`row-hp-${c.id}`, c)}</div>`;
     });

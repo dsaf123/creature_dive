@@ -37,6 +37,7 @@
     const seen = dex.filter((d) => d.status !== "unknown").length;
     $("trainerCard").querySelector("h2").textContent = v.account;
     $("trainerCard").querySelector(".body").innerHTML = `
+      ${v.avatar && window.Avatar ? `<a href="account.html#avatar" title="Change your avatar" class="trainer-avatar"><img src="${window.Avatar.url(v.avatar)}" alt="Your avatar"></a>` : ""}
       <div class="stat-grid">
         <div><span class="muted">Banked</span><b>${t.banked}</b></div>
         <div><span class="muted">Dex</span><b>${owned}/${dex.length}</b></div>

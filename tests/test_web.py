@@ -572,3 +572,57 @@ def test_the_account_page_and_files_over_http(app):
     finally:
         server.shutdown()
         server.server_close()
+
+
+# --------------------------------------------------------------------------- the avatar
+
+
+def test_the_avatar_is_kept_beside_the_save_and_checked_strictly(app, tmp_path):
+    from web import account, profile
+
+    first = app.view()["avatar"]
+    assert first == profile.default("save") == profile.default("save")  # the same account, the same start
+    assert profile.default("someone-else") != first
+    assert app.handle("GET", "/api/profile", None)[1]["parts"] == dict(profile.FIELDS)
+    mine = {name: n - 1 for name, n in profile.FIELDS}
+    status, out = app.handle("POST", "/api/profile", {"avatar": mine})
+    assert status == 200 and out["avatar"] == mine and app.view()["avatar"] == mine
+    path = tmp_path / "save.profile.json"
+    assert json.loads(path.read_text()) == {"avatar": mine}
+    # A fresh server reads it back; it isn't part of the save.
+    again = App(Session.load(app.session.config, tmp_path / "save.json"), LABELS)
+    assert again.view()["avatar"] == mine
+    assert "avatar" not in (tmp_path / "save.json").read_text()
+    # Shown with the account's other files, and served raw.
+    kinds = {f["name"]: f["kind"] for f in app.account()["files"]}
+    assert kinds["save.profile.json"] == "profile"
+    assert account.raw_file(app.session, "save.profile.json")[0] == path.read_bytes()
+    # Refused, not clamped: out of range, missing, extra, wrong type.
+    bad = [
+        {**mine, "skin": 6}, {**mine, "hair": -1}, {k: v for k, v in mine.items() if k != "hat"},
+        {**mine, "wings": 1}, {**mine, "jacket": True}, {**mine, "jacket": "1"}, None, [],
+    ]
+    for b in bad:
+        status, out = app.handle("POST", "/api/profile", {"avatar": b})
+        assert status == 400 and not out["ok"], b
+    assert app.view()["avatar"] == mine
+
+
+def test_the_client_draws_the_same_avatar_parts_the_server_keeps():
+    import shutil
+    import subprocess
+
+    from web import profile
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node isn't installed")
+    script = (ROOT / "web" / "static" / "avatar.js").read_text() + """
+    const a = {}; for (const p of Avatar.PARTS) a[p.key] = 0;
+    const px = Avatar.pixels(a);
+    console.log(JSON.stringify({parts: Avatar.PARTS.map((p) => [p.key, p.options.length]), size: [px.length, px[0].length]}));
+    """
+    out = subprocess.run([node, "-e", "const window = globalThis;\n" + script], capture_output=True, text=True, check=True)
+    got = json.loads(out.stdout)
+    assert [tuple(p) for p in got["parts"]] == list(profile.FIELDS)
+    assert got["size"] == [16, 16]

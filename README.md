@@ -55,6 +55,13 @@ data lives. *Raw* shows the exact bytes of each stored file (the save, its
 timestamps and any archived saves) with their SHA-256, plus the state the
 save replays to, and lets you copy or download them.
 
+It's also where you change your **avatar**: a 16×16 figure in the trainers'
+style (skin tone, hair, hat, jacket, trousers, a scarf or backpack) that leads
+your party in town and on dives and stands behind your creature in battle.
+It's presentation only: it lives in `<save>.profile.json` beside the save,
+never in the action log, and changes nothing in the game
+(`web/profile.py`, drawn by `web/static/avatar.js`).
+
 ## The web client and the skin
 
 `python -m web` serves the game at http://127.0.0.1:8765/: the game screen in

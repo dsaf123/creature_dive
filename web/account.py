@@ -5,7 +5,8 @@ piece of data lives. Raw: the exact bytes of each stored file, plus the
 state the log replays to (computed, not stored), so anyone can check them.
 
 Only files that belong to this account are ever served: the save, its
-timestamps, and archived saves for older rulesets beside them.
+timestamps, its profile (the avatar), and archived saves for older rulesets
+beside them.
 """
 
 import hashlib
@@ -30,9 +31,10 @@ def account_id(path: Path) -> str:
 
 
 def files(path: Path) -> list[Path]:
-    """This account's stored files: the save, its timestamps, archived saves."""
+    """This account's stored files: the save, its timestamps, its profile
+    (the avatar, presentation only), archived saves."""
     stem = path.stem
-    out = [path, path.with_name(stem + ".stamps.json")]
+    out = [path, path.with_name(stem + ".stamps.json"), path.with_name(stem + ".profile.json")]
     out += sorted(path.parent.glob(f"{stem}-ruleset-*.json"))
     return [p for p in out if p.is_file()]
 
@@ -95,7 +97,7 @@ def account(labels: Labels, session, history: tools.History, relay: dict | None 
     stamps_file = s.path.with_name(s.path.stem + ".stamps.json")
     stored = []
     for p in files(s.path):
-        kind = ("save" if p == s.path else "timestamps" if p == stamps_file
+        kind = ("save" if p == s.path else "timestamps" if p == stamps_file else "profile" if p.name.endswith(".profile.json")
                 else "archived timestamps" if p.name.endswith(".stamps.json") else "archived save")
         data = p.read_bytes()
         stored.append({"name": p.name, "kind": kind, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
