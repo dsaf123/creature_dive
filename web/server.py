@@ -21,6 +21,7 @@ is the same replayable action log.
     GET  /api/chat?room=R&since=N&wait=S    your room's chat lines after N, waiting up to S seconds (web/chat.py)
     POST /api/chat     {"text"}             say a line, or /me, /nick NAME, /mute NAME, /unmute NAME
     POST /api/chat/leave {}                 the page is closing: leave the room now
+    POST /api/chat/friend {"name", "on"}    star (or unstar) a player by chat name; only you see it
 
 log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
@@ -138,7 +139,7 @@ class App:
         if out["battle"]:
             out["battle"]["wild"]["dex"] = tools.wild_dex_status(s.state, self.history)
         out["account"] = s.path.stem
-        out.update(self.profile)  # avatar, teams, favourites
+        out.update({k: v for k, v in self.profile.items() if k != "friends"})  # avatar, teams, favourites, name
         out["profile_limits"] = {"teams": profile.MAX_TEAMS, "team_name": profile.TEAM_NAME_CHARS}
         return out
 
@@ -149,7 +150,8 @@ class App:
     def set_profile(self, body: dict) -> dict:
         """Change any of the profile's parts: {"avatar"?, "teams"?, "favourites"?}.
         Teams and favourites may only name creatures you have banked."""
-        settable = [k for k in profile.KEYS if k != "name"]  # the chat name changes with /nick, which checks it's free
+        # The chat name changes with /nick, which checks it's free; friends with a star in chat.
+        settable = [k for k in profile.KEYS if k not in ("name", "friends")]
         unknown = sorted(set(body) - set(settable))
         if unknown or not body:
             raise ApiError(400, f"send any of: {', '.join(settable)}")
@@ -169,6 +171,27 @@ class App:
     def set_name(self, name: str) -> None:
         """Keep the chat name (already claimed in the hub) in the profile."""
         self.profile = profile.save(self.session.path, {**self.profile, "name": name}, self.session.config.party.fighter_slots)
+
+    def set_friend(self, account_id: str, on: bool) -> list[str]:
+        """Star or unstar an account in chat. Refuses a star that's already
+        there, or one that isn't, rather than doing nothing."""
+        friends = self.profile["friends"]
+        if (account_id in friends) == on:
+            raise ApiError(400, "Already one of your friends." if on else "Not one of your friends.")
+        friends = friends + [account_id] if on else [f for f in friends if f != account_id]
+        try:
+            self.profile = profile.save(self.session.path, {**self.profile, "friends": friends},
+                                        self.session.config.party.fighter_slots)
+        except ValueError as e:
+            raise ApiError(400, str(e)) from None
+        return friends
+
+    def prune_friends(self, exists) -> None:
+        """Drop stars on accounts that no longer exist."""
+        kept = [f for f in self.profile["friends"] if exists(f)]
+        if kept != self.profile["friends"] and not self.closed:
+            self.profile = profile.save(self.session.path, {**self.profile, "friends": kept},
+                                        self.session.config.party.fighter_slots)
 
     def chat_room(self) -> str:
         """The chat room for where the player is: town, or the place they're in."""
@@ -424,6 +447,9 @@ class Games:
                     app.daily_limit = self.daily_limit
                 app.on_move = lambda room, a=account_id: self.chat.moved(a, room)
                 app.deletable = self.store is not None and account_id not in self.exempt
+                if self.store is not None:  # stars on accounts deleted while this one was closed
+                    with app.lock:
+                        app.prune_friends(lambda f: self.store.get(f) is not None)
                 self.apps[account_id] = app
         if self.store is not None:
             acct = self.store.get(account_id) or {}
@@ -450,6 +476,11 @@ class Games:
         with app.lock:
             gone = app.delete_files()
         self.chat.forget(account_id)
+        with self.lock:
+            others = list(self.apps.values())
+        for other in others:  # nobody keeps a star on it (closed accounts drop it when next opened)
+            with other.lock:
+                other.prune_friends(lambda f: f != account_id)
         return gone
 
     def cost_report(self) -> dict:
@@ -735,6 +766,9 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
             if path == "/api/account/delete":
                 self._delete_account(body)
                 return
+            if path == "/api/chat/friend":
+                self._chat_friend(app, body)
+                return
             if path == "/api/chat/leave":
                 games.chat.leave(self._account())
                 self._json(200, {"ok": True})
@@ -775,10 +809,33 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
                 room = app.chat_room()
             if query.get("room") != room:
                 since = 0  # the page thought it was elsewhere: send this room's lines from the start
-            out = games.chat.poll(self._account(), room, since, wait)
+            # The profile is replaced whole on each change, so reading it needs no lock.
+            out = games.chat.poll(self._account(), room, since, wait, friends=lambda: frozenset(app.profile["friends"]))
             with app.lock:
                 out["room_name"] = app.room_name(out["room"])
             self._json(200, {"ok": True, **out})
+
+        def _chat_friend(self, app: App, body) -> None:
+            if type(body) is not dict or set(body) != {"name", "on"} or type(body["on"]) is not bool:
+                self._json(400, {"ok": False, "error": 'send {"name": ..., "on": true or false}'})
+                return
+            account_id = self._account()
+            try:
+                target = games.chat.lookup(body["name"])
+            except chat.ChatError as e:
+                self._json(400, {"ok": False, "error": str(e)})
+                return
+            if target == account_id:
+                self._json(400, {"ok": False, "error": "That's you."})
+                return
+            try:
+                with app.lock:
+                    friends = app.set_friend(target, body["on"])
+            except ApiError as e:
+                self._json(e.status, {"ok": False, "error": str(e)})
+                return
+            names = sorted((n for n in map(games.chat.name, friends) if n is not None), key=str.lower)
+            self._json(200, {"ok": True, "friends": names})
 
         def _chat_say(self, app: App, body) -> None:
             account_id = self._account()

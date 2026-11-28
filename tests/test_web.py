@@ -588,7 +588,7 @@ def test_the_avatar_is_kept_beside_the_save_and_checked_strictly(app, tmp_path):
     status, out = app.handle("POST", "/api/profile", {"avatar": mine})
     assert status == 200 and out["avatar"] == mine and app.view()["avatar"] == mine
     path = tmp_path / "save.profile.json"
-    assert json.loads(path.read_text()) == {"avatar": mine, "teams": [], "favourites": [], "name": None}
+    assert json.loads(path.read_text()) == {"avatar": mine, "teams": [], "favourites": [], "name": None, "friends": []}
     # A fresh server reads it back; it isn't part of the save.
     again = App(Session.load(app.session.config, tmp_path / "save.json"), LABELS)
     assert again.view()["avatar"] == mine

@@ -49,7 +49,9 @@ Don't build: co-op, PvP, cards, eggs, social features. (Multiple
 locations were added on 2026-11-25 with the owner's go-ahead; see spec A.4.
 A procedural skin and web client exist outside `engine/` at the owner's
 request. Chat rooms, one per place plus town, were added on 2026-11-27 at the
-owner's request, outside `engine/`; see `web/chat.py`. Nothing else social.)
+owner's request, outside `engine/`; see `web/chat.py`. Friends as a private
+star on a chat name, seen only by the player who stars, were added on
+2026-11-28 at the owner's request. Nothing else social.)
 
 **Test-network timestamps (owner, 2026-11-27).** `ledger/` timestamps random
 actions on a public **test network** (Base Sepolia) through a relay, with

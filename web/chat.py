@@ -6,6 +6,13 @@ going back to town does the reverse. Diving deeper keeps you in the same
 room. A page that stops asking (closed, or hidden for a while) leaves after
 IDLE_SECONDS.
 
+Joins and parts are kept apart from what people say, each in its own short
+history, so a busy room's comings and goings never push real lines out.
+Pages hide them unless the player asks to see them, and show who's here as a
+list instead, with the player's friends first. A friend is a private star:
+you mark a name, it's kept in your profile by account id (so it survives a
+/nick), and nobody is told. (Owner decisions, 2026-11-27.)
+
 Chat is outside the game. The engine never sees it, nothing of it goes in
 a save, and it changes no outcome. Rooms keep their last HISTORY lines in
 memory only, so a restart clears them. You need a display name to speak
@@ -37,6 +44,7 @@ WAIT_SECONDS = 25     # how long a poll waits for something new
 TEXT_CHARS = 200      # longest line
 BURST = 5             # at most BURST lines ...
 BURST_SECONDS = 10    # ... in this many seconds
+PRESENCE = ("join", "part")  # kinds kept apart from what people say
 
 
 class ChatError(ValueError):
@@ -65,7 +73,8 @@ class Hub:
         self.clock = clock            # for the time on each line
         self.wait_clock = wait_clock  # for waits and idling, which mustn't jump
         self.seq = 0
-        self.rooms: dict[str, deque] = {}
+        self.rooms: dict[str, deque] = {}     # what people say, per room
+        self.presence: dict[str, deque] = {}  # joins and parts, per room
         self.here: dict[str, dict] = {}  # account -> {"room", "seen"}
         self.name_of: dict[str, str] = {}
         self.owner_of: dict[str, str] = {}  # lower-case name -> account
@@ -91,6 +100,14 @@ class Hub:
     def name(self, account_id: str) -> str | None:
         with self.cond:
             return self.name_of.get(account_id)
+
+    def lookup(self, name) -> str:
+        """The account that has a display name (ignoring case); raises ChatError."""
+        with self.cond:
+            target = self.owner_of.get(name.lower()) if type(name) is str else None
+            if target is None:
+                raise ChatError(f"Nobody is called {name or '(nobody)'}.")
+            return target
 
     def claim(self, account_id: str, name) -> str:
         """Take a display name for an account, if it's valid and nobody else
@@ -125,7 +142,8 @@ class Hub:
         ev = {"seq": self.seq, "kind": kind, "name": name, "time": int(self.clock()), **extra}
         if account_id in self.owners:
             ev["op"] = True
-        self.rooms.setdefault(room, deque(maxlen=HISTORY)).append(ev)
+        kept = self.presence if kind in PRESENCE else self.rooms
+        kept.setdefault(room, deque(maxlen=HISTORY)).append(ev)
         self.cond.notify_all()
         return ev
 
@@ -188,23 +206,32 @@ class Hub:
         with self.cond:
             self._part(account_id, "quit")
 
-    def _snapshot(self, account_id: str, room: str, since: int) -> dict:
-        members = sorted(
-            (self.name_of[a] for a, h in self.here.items() if h["room"] == room and a in self.name_of), key=str.lower)
+    def _events(self, room: str, since: int) -> list[dict]:
+        new = [e for kept in (self.rooms, self.presence) for e in kept.get(room, ()) if e["seq"] > since]
+        return sorted(new, key=lambda e: e["seq"])
+
+    def _snapshot(self, account_id: str, room: str, since: int, friends) -> dict:
+        friends = friends()
+        here = [a for a, h in self.here.items() if h["room"] == room and a in self.name_of]
+        members = [self.name_of[a] for a in sorted(here, key=lambda a: (a not in friends, self.name_of[a].lower()))]
         return {
             "room": room,
-            "events": [e for e in self.rooms.get(room, ()) if e["seq"] > since],
+            "events": self._events(room, since),
             "seq": self.seq,
-            "members": members,
+            "members": members,  # your friends first, then everyone else, each by name
+            "friends": sorted((self.name_of[a] for a in friends if a in self.name_of), key=str.lower),
             "name": self.name_of.get(account_id),
             "muted": account_id in self.muted,
             "owner": account_id in self.owners,
         }
 
-    def poll(self, account_id: str, room: str, since: int, wait: float = WAIT_SECONDS) -> dict:
+    def poll(self, account_id: str, room: str, since: int, wait: float = WAIT_SECONDS, friends=frozenset) -> dict:
         """What's new in the account's room after line `since`, waiting up to
         `wait` seconds for something. If the player moves while waiting, it
-        returns at once with the new room's lines."""
+        returns at once with the new room's lines. `friends()` gives the
+        player's starred account ids, which sort first in the list of who's
+        here; it's asked when the poll returns, so a star made while the poll
+        waited shows at once."""
         deadline = self.wait_clock() + wait
         with self.cond:
             self._sweep()
@@ -214,13 +241,13 @@ class Hub:
                 if h is not None and h["room"] != room:
                     room, since = h["room"], 0
                     break
-                if any(e["seq"] > since for e in self.rooms.get(room, ())):
+                if self._events(room, since):
                     break
                 left = deadline - self.wait_clock()
                 if left <= 0:
                     break
                 self.cond.wait(left)
-            return self._snapshot(account_id, room, since)
+            return self._snapshot(account_id, room, since, friends)
 
     # ---------------------------------------------------------------- speaking
 

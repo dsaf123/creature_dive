@@ -78,8 +78,13 @@ There is a room for town and one for each place, and the game moves you
 between them like IRC channels: entering a place parts town and joins that
 place's room, and diving deeper keeps you there. Pick a name with
 `/nick YourName` (kept in your profile, unique across the server). `/me`,
-`/who` and `/help` work too, and the owner can `/mute` and `/unmute`. Rooms
-keep their last 50 lines in memory only, so a restart clears them. A page
+`/who` and `/help` work too, and the owner can `/mute` and `/unmute`. Joins
+and leaves are hidden unless you turn them on (`/joins`, or the box in the
+player list); "N here" opens the list of who's in your room, with your friends
+first. A friend is a private star (tap ☆, or `/friend NAME`): kept in your
+profile, seen only by you. Rooms keep their last 50 lines in memory only, with
+joins and leaves kept apart so they never push lines out, and a restart clears
+them. A page
 that's closed or hidden leaves after a minute. Chat is outside the engine and
 the save (`web/chat.py`, `web/static/chat.js`).
 

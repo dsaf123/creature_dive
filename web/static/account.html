@@ -188,7 +188,7 @@ function friendly(a) {
       <p>For each random action, the proof it was posted before its dice: the posting, its time and the dice round it was given.</p></div>`;
   const prof = a.files.find((f) => f.kind === "profile");
   if (prof) h += `<div class="card"><b>On this server: your profile (${esc(size(prof.bytes))})</b>
-      <p>How your avatar looks, your saved teams, your favourite creatures and your chat name. Kept beside your save, not in it: it changes nothing in the game.</p></div>`;
+      <p>How your avatar looks, your saved teams, your favourite creatures, your chat name and the players you've starred. Kept beside your save, not in it: it changes nothing in the game.</p></div>`;
   if (archived.length) h += `<div class="card"><b>On this server: ${archived.length} archived file${archived.length > 1 ? "s" : ""}</b>
       <p>Saves from earlier rulesets, kept as they were.</p></div>`;
   if (pub && a.relay) h += `<div class="card"><b>On the public ledger (${esc(a.relay.network)})</b>

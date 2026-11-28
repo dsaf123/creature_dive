@@ -13,7 +13,7 @@ from cli.render import Labels
 from cli.savefile import Session
 from web import chat
 from web.chat import ChatError, Hub
-from web.server import App, serve
+from web.server import App, Games, serve
 
 ROOT = Path(__file__).resolve().parent.parent
 LABELS = Labels.load(ROOT / "labels" / "prototype-labels.json")
@@ -123,8 +123,38 @@ def test_rooms_keep_only_recent_lines():
     for k in range(chat.HISTORY + 5):
         clock.t += chat.BURST_SECONDS
         h.say("a", "town", f"line {k}")
-    lines = h.poll("a", "town", 0, wait=0)["events"]
+    events = h.poll("a", "town", 0, wait=0)["events"]
+    lines = [e for e in events if e["kind"] == "say"]
     assert len(lines) == chat.HISTORY and lines[-1]["text"] == f"line {chat.HISTORY + 4}"
+    assert kinds(events)[0] == ("join", "Ann")  # kept apart, so the lines didn't push it out
+
+
+def test_comings_and_goings_never_push_lines_out():
+    names = {f"p{k}": f"Player{k}" for k in range(chat.HISTORY + 10)}
+    h, clock = hub(names={"a": "Ann", **names})
+    h.poll("a", "town", 0, wait=0)
+    h.say("a", "town", "still here?")
+    for k in range(chat.HISTORY + 10):  # a busy town: many join and leave
+        h.poll(f"p{k}", "town", 0, wait=0)
+        h.leave(f"p{k}")
+    events = h.poll("a", "town", 0, wait=0)["events"]
+    assert ("say", "Ann", "still here?") in kinds(events)
+    assert len([e for e in events if e["kind"] in chat.PRESENCE]) == chat.HISTORY
+    assert [e["seq"] for e in events] == sorted(e["seq"] for e in events)  # one timeline
+
+
+def test_friends_sort_first_and_are_looked_up_by_name():
+    h, _ = hub(names={"a": "Ann", "b": "bo", "c": "Cy", "d": "Dee"})
+    for a in "abcd":
+        h.poll(a, "town", 0, wait=0)
+    assert h.poll("a", "town", 0, wait=0)["members"] == ["Ann", "bo", "Cy", "Dee"]
+    out = h.poll("a", "town", 0, wait=0, friends=lambda: frozenset({"d", "b", "gone", "x"}))
+    assert out["members"] == ["bo", "Dee", "Ann", "Cy"]  # friends first, each part by name
+    assert out["friends"] == ["bo", "Dee"]  # unknown or nameless accounts aren't listed
+    assert h.lookup("DEE") == "d"
+    for bad in ["Zed", "", None, 5]:
+        with pytest.raises(ChatError, match="Nobody"):
+            h.lookup(bad)
 
 
 def test_only_the_owner_mutes_and_mutes_are_kept(tmp_path):
@@ -161,6 +191,20 @@ def test_a_poll_waits_for_a_line_and_wakes_when_one_comes():
     t.join(2)
     assert not t.is_alive() and time.monotonic() - started < 1
     assert kinds(got["events"]) == [("say", "Bo", "ping")]
+
+
+def test_a_waiting_poll_reports_friends_as_they_are_when_it_returns():
+    h = Hub(names={"a": "Ann", "b": "Bob"})
+    seq = h.poll("a", "town", 0, wait=0)["seq"]
+    friends = set()
+    got = {}
+    t = threading.Thread(target=lambda: got.update(h.poll("a", "town", seq, wait=5, friends=lambda: frozenset(friends))))
+    t.start()
+    time.sleep(0.1)
+    friends.add("b")  # starred while the poll waits
+    h.poll("b", "town", 0, wait=0)  # Bob joins, which wakes it
+    t.join(2)
+    assert not t.is_alive() and got["friends"] == ["Bob"] and got["members"] == ["Bob", "Ann"]
 
 
 def test_a_waiting_poll_follows_its_player_to_a_new_room():
@@ -217,3 +261,86 @@ def test_chat_over_http_follows_the_game(config, tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_starring_a_friend_over_http(config, tmp_path):
+    app = App(Session.new(config, tmp_path / "save.json", "chat-test"), LABELS)
+    games = Games.single(app, "me")
+    games.chat.claim("me", "Ann")
+    games.chat.claim("a-0123456789ab", "Bob")  # another player, known to the chat
+    server = serve(games, "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+
+    def post(body):
+        req = urllib.request.Request(base + "/api/chat/friend", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json"})
+        try:
+            return json.loads(urllib.request.urlopen(req).read())
+        except urllib.error.HTTPError as e:
+            return json.loads(e.read())
+
+    def stored():
+        return json.loads((tmp_path / "save.profile.json").read_text())["friends"]
+
+    try:
+        assert post({"name": "bob", "on": True}) == {"ok": True, "friends": ["Bob"]}
+        assert stored() == ["a-0123456789ab"]  # by account id, so a new name keeps the star
+        assert "Already" in post({"name": "Bob", "on": True})["error"]
+        assert "friends" not in app.view()  # nobody else's account id goes to the page
+        out = json.loads(urllib.request.urlopen(base + "/api/chat?wait=0").read())
+        assert out["friends"] == ["Bob"]
+        games.chat.claim("a-0123456789ab", "Bobby")
+        out = json.loads(urllib.request.urlopen(base + "/api/chat?wait=0").read())
+        assert out["friends"] == ["Bobby"]
+        assert post({"name": "Bobby", "on": False}) == {"ok": True, "friends": []}
+        assert stored() == []
+        assert "Not one" in post({"name": "Bobby", "on": False})["error"]
+        assert post({"name": "ann", "on": True})["error"] == "That's you."
+        assert "Nobody" in post({"name": "Zed", "on": True})["error"]
+        for bad in [{"name": "Bobby"}, {"name": "Bobby", "on": 1}, {"name": "Bobby", "on": True, "x": 1}, []]:
+            assert not post(bad)["ok"], bad
+        # Only the star endpoint changes friends; /api/profile refuses them.
+        assert app.handle("POST", "/api/profile", {"friends": ["x"]})[0] == 400
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_friends_in_the_profile_are_checked_strictly():
+    from web import profile
+    assert profile.check_friends(["a-0123456789ab", "player"]) == ["a-0123456789ab", "player"]
+    for bad in [None, "a-1", ["a-1", "a-1"], [""], ["has space"], [5], ["x" * 65],
+                [f"a-{k}" for k in range(profile.MAX_FRIENDS + 1)]]:
+        with pytest.raises(ValueError):
+            profile.check_friends(bad)
+
+
+def test_deleting_an_account_drops_it_from_everyones_stars(config, tmp_path):
+    class Store:
+        def __init__(self):
+            self.accounts = {"a-1": {}, "a-2": {}, "a-3": {}}
+
+        def get(self, account_id):
+            return self.accounts.get(account_id)
+
+        def remove(self, account_id):
+            del self.accounts[account_id]
+
+    def opener(account_id):
+        path = tmp_path / f"{account_id}.json"
+        session = Session.load(config, path) if path.exists() else Session.new(config, path, account_id)
+        return App(session, LABELS)
+
+    store = Store()
+    games = Games(opener, store=store)
+    one, two = games.get("a-1"), games.get("a-2")
+    one.set_friend("a-3", True)
+    two.set_friend("a-3", True)
+    two.set_friend("a-1", True)
+    del games.apps["a-2"]  # a-2 isn't open when a-3 goes
+    games.delete("a-3")
+    assert one.profile["friends"] == []  # open: dropped at once
+    assert json.loads((tmp_path / "a-2.profile.json").read_text())["friends"] == ["a-3", "a-1"]
+    assert games.get("a-2").profile["friends"] == ["a-1"]  # closed: dropped when next opened
+    assert json.loads((tmp_path / "a-2.profile.json").read_text())["friends"] == ["a-1"]

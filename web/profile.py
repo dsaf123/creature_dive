@@ -1,5 +1,5 @@
-"""A player's profile: their avatar, saved teams, favourite creatures and
-chat name. Presentation only.
+"""A player's profile: their avatar, saved teams, favourite creatures, chat
+name and friends. Presentation only.
 
 None of it is part of the game: it isn't in the save's action log, the
 engine never sees it, and it changes no outcome. Loading a team into your
@@ -12,6 +12,8 @@ An avatar is a handful of small integers, one per part, each an index into
 the options the client draws (web/static/avatar.js). A team is a name and
 an ordered list of creature ids; favourites are a list of creature ids. The
 name is what others see in chat (web/chat.py), or null until you pick one.
+Friends are the accounts you've starred in chat, by account id so a star
+survives a change of name; only you see them.
 Anything out of range, missing or extra is refused, never clamped. Whether
 the ids are creatures you own is checked by the server, which knows the save.
 """
@@ -42,11 +44,13 @@ FIELDS = (
 MAX_TEAMS = 8
 TEAM_NAME_CHARS = 24
 MAX_FAVOURITES = 1000
+MAX_FRIENDS = 200
+ACCOUNT_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 NAME_CHARS = (3, 16)
 NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 # Names that would read as the game or its staff speaking.
 RESERVED_NAMES = {"admin", "owner", "server", "system", "creaturedive", "creature_dive", "moderator", "mod"}
-KEYS = ("avatar", "teams", "favourites", "name")
+KEYS = ("avatar", "teams", "favourites", "name", "friends")
 
 
 def path_for(save_path: Path) -> Path:
@@ -126,6 +130,20 @@ def check_name(name) -> str:
     return name
 
 
+def check_friends(friends) -> list[str]:
+    """Starred accounts: up to MAX_FRIENDS distinct account ids."""
+    if type(friends) is not list:
+        raise ValueError("friends is a list of account ids")
+    if len(friends) > MAX_FRIENDS:
+        raise ValueError(f"you can star at most {MAX_FRIENDS} friends")
+    for f in friends:
+        if type(f) is not str or not ACCOUNT_RE.fullmatch(f):
+            raise ValueError("friends: an account id is 1 to 64 letters, digits, _ or -")
+    if len(set(friends)) != len(friends):
+        raise ValueError("friends lists an account twice")
+    return list(friends)
+
+
 def check(prof, fighter_slots: int) -> dict:
     """The whole profile, if every part is valid; otherwise ValueError."""
     if type(prof) is not dict or set(prof) != set(KEYS):
@@ -135,13 +153,14 @@ def check(prof, fighter_slots: int) -> dict:
         "teams": check_teams(prof["teams"], fighter_slots),
         "favourites": check_favourites(prof["favourites"]),
         "name": None if prof["name"] is None else check_name(prof["name"]),
+        "friends": check_friends(prof["friends"]),
     }
 
 
 def load(save_path: Path, account_id: str, fighter_slots: int) -> dict:
     """The stored profile. A new account starts with its default avatar, and
-    an older file (just an avatar) with no teams or favourites."""
-    fresh = {"avatar": default(account_id), "teams": [], "favourites": [], "name": None}
+    an older file starts with whatever parts it lacks empty."""
+    fresh = {"avatar": default(account_id), "teams": [], "favourites": [], "name": None, "friends": []}
     p = path_for(save_path)
     if not p.exists():
         return fresh
