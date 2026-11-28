@@ -64,6 +64,8 @@ def main(argv=None) -> None:
     ap.add_argument("--accounts-dir", type=Path,
                     help="with --auth github: where each account's save, and the account list, live (default saves)")
     ap.add_argument("--public-url", help="the server's public address, for sign-in links (e.g. https://creature-dive.fly.dev)")
+    ap.add_argument("--contact", metavar="EMAIL",
+                    help="the address the public privacy and terms pages give for questions and requests")
     ap.add_argument("--owner", action="append", default=[], metavar="IDENTITY",
                     help="with --auth github: this sign-in (e.g. github:1638422) plays --account's existing save, "
                          "and has no daily limit")
@@ -129,7 +131,10 @@ def main(argv=None) -> None:
     else:
         target = open_game(args.account, args.save or ROOT / "saves" / f"{args.account}{suffix}.json")
 
-    server = serve(target, args.host, args.port, quiet=not args.verbose, password=password, oauth=oauth)
+    if args.contact is not None and ("@" not in args.contact or any(c.isspace() for c in args.contact)):
+        raise SystemExit("--contact: give an email address.")
+    server = serve(target, args.host, args.port, quiet=not args.verbose, password=password, oauth=oauth,
+                   contact=args.contact)
     url = f"http://{args.host}:{server.server_address[1]}/"
     print(f"Playing at {url}  (Ctrl+C to stop; the game saves after every action)")
     if args.open:

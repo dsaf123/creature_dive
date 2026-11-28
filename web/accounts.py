@@ -80,6 +80,14 @@ class AccountStore:
         with self.lock:
             return len(self.data["accounts"])
 
+    def remove(self, account_id: str) -> None:
+        """Forget an account and every sign-in linked to it (its owner deleted it)."""
+        with self.lock:
+            if self.data["accounts"].pop(account_id, None) is None:
+                raise ValueError("no such account")
+            self.data["links"] = {who: a for who, a in self.data["links"].items() if a != account_id}
+            self._write()
+
     def link(self, account_id: str, provider: str, provider_id: str, login: str, name: str | None) -> dict:
         """Add another sign-in to an existing account, so either one opens it.
         A sign-in that already opens another account is refused (ValueError):

@@ -26,7 +26,7 @@ log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
 
 With a password set (python -m web --password-env NAME), every request but
-GET /healthz, /costs, /api/costs and the sign-in page needs a session cookie
+GET /healthz, /costs, /api/costs, /about, /privacy, /terms and the sign-in page needs a session cookie
 (from POST /login) or HTTP basic auth with that password (any user name). Pages without either are
 sent to /login; API calls get 401 and the page goes there itself.
 """
@@ -80,6 +80,8 @@ LOGIN_PAGE = """<!doctype html>
   input { background: #221f40; color: inherit; }
   button { background: #e0457b; color: #fff; border: 0; font-weight: 600; }
   .bad { color: #ff8fa3; margin: 0; }
+  .links { margin: 4px 0 0; font-size: 14px; color: #a29fcc; text-align: center; }
+  .links a { color: #c9c6f5; }
 </style></head>
 <body><form method="post" action="/login">
   <h1>Creature Dive</h1>
@@ -87,6 +89,7 @@ LOGIN_PAGE = """<!doctype html>
   <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required>
   {error}
   <button type="submit">Sign in</button>
+  <p class="links"><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
 </form></body></html>
 """
 
@@ -118,6 +121,8 @@ class App:
         self.clock = time.time
         self.profile = profile.load(session.path, account.account_id(session.path), session.config.party.fighter_slots)
         self.on_move = None  # told the chat room after each action, on a server with chat
+        self.closed = False  # the account was deleted; nothing more is written
+        self.deletable = False  # can its player delete it (a signed-in account, not the owner's)
 
     def view(self) -> dict:
         s, c, lb = self.session, self.session.config, self.labels
@@ -230,6 +235,7 @@ class App:
         out["identity"] = self.identity
         out["daily_limit"] = self.daily_limit
         out["used_today"] = self.used_today()
+        out["deletable"] = self.deletable
         return out
 
     def used_today(self) -> int:
@@ -315,7 +321,18 @@ class App:
         out["notes"] = ["Moves prepared."]
         return out
 
+    def delete_files(self) -> list[str]:
+        """Delete every file this account has on the server (call with the lock held)."""
+        self.closed = True
+        gone = []
+        for f in account.files(self.session.path):
+            f.unlink()
+            gone.append(f.name)
+        return gone
+
     def handle(self, method: str, path: str, body: dict | None, query: dict | None = None) -> tuple[int, dict]:
+        if self.closed:
+            return 410, {"ok": False, "error": "This account was deleted.", "login": True}
         routes = {
             ("GET", "/api/view"): lambda: self.view(),
             ("GET", "/api/log"): lambda: self.save_log(query or {}),
@@ -406,12 +423,34 @@ class Games:
                 if account_id not in self.exempt and self.store is not None:
                     app.daily_limit = self.daily_limit
                 app.on_move = lambda room, a=account_id: self.chat.moved(a, room)
+                app.deletable = self.store is not None and account_id not in self.exempt
                 self.apps[account_id] = app
         if self.store is not None:
             acct = self.store.get(account_id) or {}
             app.identity = {"identities": list(acct.get("identities", {}).values()), "created": acct.get("created"),
                             "providers": self.providers}
         return app
+
+    def delete(self, account_id: str) -> list[str]:
+        """Delete an account: its sign-in links first (so no new request gets
+        in), then its files, chat name and open game. The owner's account
+        can't be deleted this way. Returns the names of the deleted files."""
+        if self.store is None:
+            raise ApiError(400, "This server has no accounts: it's one local game.")
+        if account_id in self.exempt:
+            raise ApiError(400, "The owner's account can't be deleted from here.")
+        try:
+            self.store.remove(account_id)
+        except ValueError:
+            raise ApiError(404, "That account is already gone.") from None
+        with self.lock:
+            app = self.apps.pop(account_id, None)
+        if app is None:
+            app = self.opener(account_id)
+        with app.lock:
+            gone = app.delete_files()
+        self.chat.forget(account_id)
+        return gone
 
     def cost_report(self) -> dict:
         if self.costs is None:
@@ -457,13 +496,26 @@ OAUTH_PAGE = LOGIN_PAGE.split("<body>")[0] + """<body><div class="signin">
   <p style="margin:0;color:#a29fcc">Sign in to play. A new account is made the first time you sign in.</p>
   {error}
   {buttons}
+  <p class="links"><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
 </div></body></html>
 """
 OAUTH_BUTTON = """<form method="get" action="/auth/{provider}"><input type="hidden" name="next" value="{next}">
   <button type="submit">Sign in with {label}</button></form>"""
 
 
-def make_handler(games: Games, quiet: bool = True, password: str | None = None, oauth: OAuthSignIn | None = None):
+# Pages anyone can read, signed in or not: what the game is, its privacy
+# policy and terms (with the server's contact address filled in).
+PUBLIC_PAGES = {"/about": "about.html", "/privacy": "privacy.html", "/terms": "terms.html"}
+
+
+def contact_html(contact: str | None) -> str:
+    if not contact:
+        return "the owner (this server has no contact address set yet)"
+    return f'<a href="mailto:{_html_escape(contact)}">{_html_escape(contact)}</a>'
+
+
+def make_handler(games: Games, quiet: bool = True, password: str | None = None, oauth: OAuthSignIn | None = None,
+                 contact: str | None = None):
     token = session_token(password) if password is not None else None
 
     class Handler(BaseHTTPRequestHandler):
@@ -610,6 +662,10 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
             if provider is not None:
                 (self._oauth_finish if callback else self._oauth_start)(provider, qs)
                 return
+            if path in PUBLIC_PAGES:
+                page = (STATIC / PUBLIC_PAGES[path]).read_text().replace("{contact}", contact_html(contact))
+                self._send(200, page.encode(), "text/html; charset=utf-8")
+                return
             if path == "/costs":  # the cost record is public, like a hosting bill
                 self._send(200, (STATIC / "costs.html").read_bytes(), "text/html; charset=utf-8")
                 return
@@ -676,11 +732,32 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
             if path == "/api/chat":
                 self._chat_say(app, body)
                 return
+            if path == "/api/account/delete":
+                self._delete_account(body)
+                return
             if path == "/api/chat/leave":
                 games.chat.leave(self._account())
                 self._json(200, {"ok": True})
                 return
             self._json(*app.handle("POST", path, body))
+
+        def _delete_account(self, body) -> None:
+            if type(body) is not dict or body != {"confirm": "delete"}:
+                self._json(400, {"ok": False, "error": 'send {"confirm": "delete"}'})
+                return
+            try:
+                gone = games.delete(self._account())
+            except ApiError as e:
+                self._json(e.status, {"ok": False, "error": str(e)})
+                return
+            data = json.dumps({"ok": True, "deleted": gone}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Set-Cookie", f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{self._secure()}")
+            self.end_headers()
+            self.wfile.write(data)
 
         # Chat runs outside the game's lock: a poll can wait for a while, and
         # the game must stay playable meanwhile.
@@ -732,10 +809,10 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
 
 
 def serve(app: "App | Games", host: str, port: int, quiet: bool = True, password: str | None = None,
-          oauth: OAuthSignIn | None = None) -> ThreadingHTTPServer:
+          oauth: OAuthSignIn | None = None, contact: str | None = None) -> ThreadingHTTPServer:
     if password is not None and not password:
         raise ValueError("the password is empty")
     games = app if isinstance(app, Games) else Games.single(app)
     if oauth is not None:
         games.providers = [{"name": p.name, "label": p.label} for p in oauth.providers.values()]
-    return ThreadingHTTPServer((host, port), make_handler(games, quiet, password, oauth))
+    return ThreadingHTTPServer((host, port), make_handler(games, quiet, password, oauth, contact))

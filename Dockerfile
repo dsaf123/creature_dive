@@ -10,5 +10,5 @@ EXPOSE 8080
 CMD ["python", "-m", "web", "--host", "0.0.0.0", "--port", "8080", \
      "--save", "/data/player-public.json", "--archive-stale", \
      "--auth", "github,google", "--accounts-dir", "/data/accounts", "--owner", "github:1638422", \
-     "--public-url", "https://creature-dive.fly.dev", \
+     "--public-url", "https://creature-dive.fly.dev", "--contact", "henningsenandrew@gmail.com", \
      "--dice", "public", "--ledger-dir", "/data/ledger"]

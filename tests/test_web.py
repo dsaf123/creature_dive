@@ -668,3 +668,18 @@ def test_the_client_draws_the_same_avatar_parts_the_server_keeps():
     got = json.loads(out.stdout)
     assert [tuple(p) for p in got["parts"]] == list(profile.FIELDS)
     assert got["size"] == [16, 16]
+
+
+def test_a_single_local_game_has_no_account_to_delete(app, tmp_path):
+    server = serve(app, "127.0.0.1", 0)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_address[1]}/api/account/delete"
+    req = urllib.request.Request(url, json.dumps({"confirm": "delete"}).encode(), {"Content-Type": "application/json"})
+    try:
+        with pytest.raises(urllib.error.HTTPError) as e:
+            urllib.request.urlopen(req)
+        assert e.value.code == 400 and "one local game" in json.loads(e.value.read())["error"]
+        assert json.loads(urllib.request.urlopen(url.replace("/api/account/delete", "/api/account")).read())["deletable"] is False
+    finally:
+        server.shutdown()
+        server.server_close()

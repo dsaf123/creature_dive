@@ -65,6 +65,11 @@
   .avatar-actions button { padding: 6px 14px; }
   .avatar-actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   .avatar-actions button:disabled { opacity: .45; cursor: default; }
+  .danger { border-color: #7a3050; margin-top: 28px; }
+  .danger input { font: inherit; background: #15132a; color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; width: 7em; }
+  .danger-btn:not(:disabled) { border-color: #e0457b; color: #ff9bb8; }
+  .danger-btn:disabled { opacity: .45; cursor: default; }
+  .foot { margin-top: 24px; color: var(--dim); }
   .signout { background: none; border: 1px solid var(--line); color: inherit; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
 </style></head>
 <body><main>
@@ -84,6 +89,16 @@
   <div class="tabs"><button id="tabFriendly" class="on">Friendly</button><button id="tabRaw">Raw</button></div>
   <div id="friendly"><p>Loading…</p></div>
   <div id="raw" hidden></div>
+  <section id="deleteCard" class="card danger" hidden>
+    <b>Delete my account</b>
+    <p>Removes this account and its sign-ins, your save, timestamps, profile and older saves, and your chat name,
+      straight away. It can't be undone. The public timestamps stay: they're hashes that don't identify you.
+      Download anything you want to keep from the Raw tab first.</p>
+    <p><label>Type <b>delete</b> to confirm: <input id="deleteConfirm" autocomplete="off" spellcheck="false"></label>
+      <button id="deleteBtn" class="signout danger-btn" disabled>Delete my account</button></p>
+    <p id="deleteNote" class="bad" hidden></p>
+  </section>
+  <p class="foot"><a href="/about">About</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/costs">Running costs</a></p>
 </main>
 <script src="avatar.js"></script>
 <script>
@@ -275,8 +290,20 @@ get("/api/profile").then((r) => r.json()).then((p) => {
   drawAvatar();
 }).catch(() => {});
 
+$("deleteConfirm").addEventListener("input", (e) => { $("deleteBtn").disabled = e.target.value.trim().toLowerCase() !== "delete"; });
+$("deleteBtn").addEventListener("click", async () => {
+  $("deleteBtn").disabled = true;
+  const r = await fetch("/api/account/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "delete" }) });
+  const out = await r.json().catch(() => ({ ok: false, error: "Couldn't reach the server." }));
+  if (out.ok) { location.href = "/login?next=/handheld.html"; return; }
+  $("deleteNote").hidden = false;
+  $("deleteNote").textContent = out.error;
+  $("deleteBtn").disabled = false;
+});
+
 get("/api/account").then((r) => r.json()).then((a) => {
   A = a;
+  $("deleteCard").hidden = !a.deletable;
   friendly(a);
   raw(a);
   let saved = null;

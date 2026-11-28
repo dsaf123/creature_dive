@@ -289,6 +289,56 @@ def test_google_sign_in_and_linking_from_the_account_page(server):
     assert store.count() == 3 and "google:g5" not in json.dumps(store.data)
 
 
+def test_players_can_delete_their_account_and_everything_in_it(server, tmp_path):
+    srv, games, store = server
+    req, sign_in, cookies = _client(srv)
+    owner = sign_in("1", "owner")
+    alice = sign_in("2", "alice")
+    json_headers = {**alice, "Content-Type": "application/json"}
+    a = json.loads(req("GET", "/api/account", alice)[2])
+    me = a["account"]
+    assert a["deletable"] is True and json.loads(req("GET", "/api/account", owner)[2])["deletable"] is False
+    req("POST", "/api/act", json_headers, json.dumps({"log_len": 0, "i": 0}))
+    req("POST", "/api/chat", json_headers, json.dumps({"text": "/nick Alice"}))
+    assert sorted(f.name for f in tmp_path.glob(f"{me}*")) == [f"{me}.json", f"{me}.profile.json"]
+    # It takes the word "delete", exactly.
+    assert req("POST", "/api/account/delete", json_headers, json.dumps({"confirm": "yes"}))[0] == 400
+    status, h, data = req("POST", "/api/account/delete", json_headers, json.dumps({"confirm": "delete"}))
+    out = json.loads(data)
+    assert status == 200 and sorted(out["deleted"]) == [f"{me}.json", f"{me}.profile.json"]
+    assert cookies(h)[COOKIE] == ""  # signed out
+    assert list(tmp_path.glob(f"{me}*")) == [] and store.get(me) is None
+    assert "github:2" not in json.dumps(store.data)
+    assert games.chat.name(me) is None  # the chat name is free again
+    assert req("GET", "/api/view", alice)[0] == 401  # the old cookie opens nothing
+    # Signing in again starts a new account; the name can be taken again.
+    again = json.loads(req("GET", "/api/account", sign_in("2", "alice"))[2])["account"]
+    assert again != me and again.startswith("a-")
+    # The owner's account can't be deleted from the page.
+    status, _, data = req("POST", "/api/account/delete", {**owner, "Content-Type": "application/json"}, json.dumps({"confirm": "delete"}))
+    assert status == 400 and "owner" in json.loads(data)["error"] and store.get("player")
+
+
+def test_the_public_pages_need_no_sign_in_and_show_the_contact(config, tmp_path):
+    store = AccountStore(tmp_path / "accounts.json")
+    games = Games(lambda a: App(Session.new(config, tmp_path / f"{a}.json", a), LABELS), store=store)
+    for contact, want in [("game@example.org", b'href="mailto:game@example.org"'), (None, b"no contact address set")]:
+        srv = serve(games, "127.0.0.1", 0, oauth=OAuthSignIn(FakeGitHub(), store, SECRET), contact=contact)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        req, _, _ = _client(srv)
+        try:
+            for path in ("/privacy", "/terms"):
+                status, _, page = req("GET", path)
+                assert status == 200 and want in page and b"{contact}" not in page
+            status, _, page = req("GET", "/about")
+            assert status == 200 and b'href="/privacy"' in page and b'href="/terms"' in page
+            status, _, page = req("GET", "/login")
+            assert b'href="/privacy"' in page and b'href="/terms"' in page
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
 def test_the_sign_in_state_must_match(server):
     srv, _, _ = server
     req, _, cookies = _client(srv)

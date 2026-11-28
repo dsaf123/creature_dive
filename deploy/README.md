@@ -24,6 +24,12 @@ extra flags (see the `Dockerfile`):
   signed in can link the other provider on the Account page, so either sign-in
   opens the same account. A sign-in that already has its own account isn't
   linked: accounts are never merged.
+- `/about`, `/privacy` and `/terms` are public, like `/costs`, for Google's
+  consent screen (home page, privacy policy, terms of service). `--contact
+  EMAIL` is the address they give for questions and deletion requests.
+  Players can also delete their own account from the Account page, which
+  removes its files, sign-in links and chat name straight away. The owner's
+  account can't be deleted that way.
 - `--owner github:1638422` gives that GitHub account the existing
   `/data/player-public.json` save, and exempts it from the daily limit.
 - Every other account can take `daily_timestamps_per_account` random actions

@@ -165,6 +165,24 @@ class Hub:
             if account_id in self.here:
                 self._place(account_id, room)
 
+    def forget(self, account_id: str) -> None:
+        """The account was deleted: it leaves, and its name and any mute go."""
+        with self.cond:
+            self._part(account_id, "quit")
+            old = self.name_of.pop(account_id, None)
+            if old is not None:
+                self.owner_of.pop(old.lower(), None)
+            self.sent.pop(account_id, None)
+            if account_id in self.muted:
+                self.muted.discard(account_id)
+                self._save_mutes()
+
+    def _save_mutes(self) -> None:
+        if self.mutes_path is not None:
+            tmp = self.mutes_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"muted": sorted(self.muted)}) + "\n")
+            os.replace(tmp, self.mutes_path)
+
     def leave(self, account_id: str) -> None:
         """The page closed."""
         with self.cond:
@@ -247,8 +265,5 @@ class Hub:
         if (target in self.muted) == on:
             raise ChatError(f"{self.name_of[target]} is already {'muted' if on else 'not muted'}.")
         (self.muted.add if on else self.muted.discard)(target)
-        if self.mutes_path is not None:
-            tmp = self.mutes_path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"muted": sorted(self.muted)}) + "\n")
-            os.replace(tmp, self.mutes_path)
+        self._save_mutes()
         return self._emit(room, "mute" if on else "unmute", self.name_of[account_id], account_id, text=self.name_of[target])
