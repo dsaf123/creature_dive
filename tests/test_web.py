@@ -588,7 +588,7 @@ def test_the_avatar_is_kept_beside_the_save_and_checked_strictly(app, tmp_path):
     status, out = app.handle("POST", "/api/profile", {"avatar": mine})
     assert status == 200 and out["avatar"] == mine and app.view()["avatar"] == mine
     path = tmp_path / "save.profile.json"
-    assert json.loads(path.read_text()) == {"avatar": mine}
+    assert json.loads(path.read_text()) == {"avatar": mine, "teams": [], "favourites": []}
     # A fresh server reads it back; it isn't part of the save.
     again = App(Session.load(app.session.config, tmp_path / "save.json"), LABELS)
     assert again.view()["avatar"] == mine
@@ -606,6 +606,47 @@ def test_the_avatar_is_kept_beside_the_save_and_checked_strictly(app, tmp_path):
         status, out = app.handle("POST", "/api/profile", {"avatar": b})
         assert status == 400 and not out["ok"], b
     assert app.view()["avatar"] == mine
+
+
+def test_teams_and_favourites_are_kept_in_the_profile_and_checked_strictly(app, tmp_path):
+    from web import profile
+
+    act(app, 0)  # the starter, creature 0, is banked and in the party
+    v = app.view()
+    assert v["teams"] == [] and v["favourites"] == []
+    log_len = v["log_len"]
+    team = {"name": "Day one", "ids": [0]}
+    status, out = app.handle("POST", "/api/profile", {"teams": [team], "favourites": [0]})
+    assert status == 200 and out["teams"] == [team] and out["favourites"] == [0]
+    assert app.view()["log_len"] == log_len  # not an action: the save is untouched
+    # Each part changes on its own; the others stay.
+    status, out = app.handle("POST", "/api/profile", {"favourites": []})
+    assert out["teams"] == [team] and out["favourites"] == []
+    # An older profile file, with just an avatar, still loads.
+    path = tmp_path / "save.profile.json"
+    path.write_text(json.dumps({"avatar": v["avatar"]}))
+    again = App(Session.load(app.session.config, tmp_path / "save.json"), LABELS)
+    assert again.view()["teams"] == [] and again.view()["avatar"] == v["avatar"]
+    # Refused, not fixed up.
+    slots = app.session.config.party.fighter_slots
+    bad = [
+        {"teams": [{"name": "Ghosts", "ids": [7]}]},  # a creature you don't own
+        {"favourites": [0, 0]}, {"favourites": [99]}, {"favourites": [-1]}, {"favourites": "0"},
+        {"teams": [{"name": "", "ids": [0]}]}, {"teams": [{"name": " A", "ids": [0]}]},
+        {"teams": [{"name": "x" * (profile.TEAM_NAME_CHARS + 1), "ids": [0]}]},
+        {"teams": [{"name": "A", "ids": []}]}, {"teams": [{"name": "A", "ids": [0], "lead": 0}]},
+        {"teams": [{"name": "A", "ids": [0]}, {"name": "A", "ids": [0]}]},
+        {"teams": [{"name": f"T{k}", "ids": [0]} for k in range(profile.MAX_TEAMS + 1)]},
+        {"teams": [{"name": "Big", "ids": list(range(slots + 1))}]},
+        {"pets": []}, {},
+    ]
+    for b in bad:
+        status, out = app.handle("POST", "/api/profile", b)
+        assert status == 400 and not out["ok"], b
+    assert app.view()["teams"] == [team] and app.view()["favourites"] == []
+    with pytest.raises(ValueError):  # more fighters than a party holds, even if you owned them all
+        profile.check_teams([{"name": "Big", "ids": list(range(slots + 1))}], slots)
+    assert app.view()["profile_limits"] == {"teams": profile.MAX_TEAMS, "team_name": profile.TEAM_NAME_CHARS}
 
 
 def test_the_client_draws_the_same_avatar_parts_the_server_keeps():

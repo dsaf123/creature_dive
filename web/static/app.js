@@ -673,6 +673,7 @@ function toMain() {
   hooks.view?.(S.view);
   S.stack = [];
   S.data = {};
+  S.draft = null;
   S.mode = S.view.phase === "setup" ? "starter" : "main";
   S.cursor = 0;
   render();
@@ -695,6 +696,193 @@ function pop() {
 
 const actionsOf = (kind) => S.view.actions.filter((a) => a.kind === kind);
 const play = (a) => send("/api/act", { i: a.i }, a.kind);
+
+// Back down the stack to `mode` (the party editor, say), with the cursor there.
+function popTo(mode, cursor) {
+  while (S.stack.length && S.mode !== mode) {
+    const p = S.stack.pop();
+    S.mode = p.mode; S.cursor = p.cursor; S.data = p.data;
+  }
+  if (cursor !== undefined) S.cursor = cursor;
+  clampCursor();
+  render();
+}
+
+function clampCursor() {
+  const n = menu().items.length;
+  S.cursor = Math.max(0, Math.min(S.cursor, n - 1));
+}
+
+// ------------------------------------------------------------------ your creatures: sort, filter, group
+
+// How lists of your creatures are ordered and narrowed. A per-browser choice
+// (localStorage), never sent to the server and never part of the game.
+const SORTS = [
+  ["level", "Level, high first", (a, b) => b.level - a.level || a.species - b.species || a.id - b.id],
+  ["level_up", "Level, low first", (a, b) => a.level - b.level || a.species - b.species || a.id - b.id],
+  ["dex", "Dex number", (a, b) => a.species - b.species || b.level - a.level || a.id - b.id],
+  ["type", "Type", (a, b) => a.type - b.type || a.species - b.species || b.level - a.level || a.id - b.id],
+  ["rarity", "Rarest first", (a, b) => b.rarity - a.rarity || a.species - b.species || b.level - a.level || a.id - b.id],
+  ["newest", "Newest first", (a, b) => b.id - a.id],
+  ["oldest", "Oldest first", (a, b) => a.id - b.id],
+  ["name", "Name", (a, b) => a.name.localeCompare(b.name) || b.level - a.level || a.id - b.id],
+];
+const SHOWS = [["all", "Everyone"], ["fav", "Favourites"], ["shiny", "Shiny"], ["out", "Not in party"], ["in", "In party"]];
+const SORT0 = { by: "level", show: "all", type: null, rarity: null, group: false };
+S.sort = { ...SORT0 };
+try { Object.assign(S.sort, JSON.parse(localStorage.getItem("cd-sort") || "{}")); } catch (e) {}
+if (!SORTS.some((s) => s[0] === S.sort.by)) S.sort.by = SORT0.by;
+if (!SHOWS.some((s) => s[0] === S.sort.show)) S.sort.show = SORT0.show;
+
+function saveSort() {
+  try { localStorage.setItem("cd-sort", JSON.stringify(S.sort)); } catch (e) {}
+}
+
+const isFav = (id) => (S.view.favourites || []).includes(id);
+const byId = (id) => S.view.bank.find((c) => c.id === id);
+const sameIds = (a, b) => a.length === b.length && a.every((x, k) => x === b[k]);
+const sortBy = (list) => list.slice().sort(SORTS.find((s) => s[0] === S.sort.by)[2]);
+const typeNames = () => S.view.tools?.types?.names || [];
+const rarityName = (r) => ([...S.view.bank, ...S.view.party].find((c) => c.rarity === r) || {}).rarity_name || `Tier ${r}`;
+
+// The creatures that pass the filter, in the chosen order. `party` is the
+// party being judged (the draft, while you edit one).
+function arrange(list, party) {
+  const o = S.sort, inParty = new Set(party);
+  const keep = (c) => (o.type === null || c.type === o.type) && (o.rarity === null || c.rarity === o.rarity) &&
+    (o.show === "all" || (o.show === "fav" && isFav(c.id)) || (o.show === "shiny" && c.shiny) ||
+     (o.show === "out" && !inParty.has(c.id)) || (o.show === "in" && inParty.has(c.id)));
+  return sortBy(list.filter(keep));
+}
+
+// One group per species, in the order its first member comes.
+function bySpecies(list) {
+  const m = new Map();
+  for (const c of list) (m.get(c.species) || m.set(c.species, []).get(c.species)).push(c);
+  return [...m.values()];
+}
+
+function sortSummary() {
+  const o = S.sort, bits = [SORTS.find((s) => s[0] === o.by)[1]];
+  if (o.show !== "all") bits.push(SHOWS.find((s) => s[0] === o.show)[1]);
+  if (o.type !== null) bits.push(typeNames()[o.type] || `Type ${o.type}`);
+  if (o.rarity !== null) bits.push(rarityName(o.rarity));
+  return bits.join(", ");
+}
+
+const sortRow = (shown, total) => ({ label: `Sort: ${sortSummary()}`, right: shown < total ? `${shown}/${total}` : "", sortrow: true, a: () => push("sortfilter") });
+
+const creatureLabel = (c) => c.name + (c.shiny ? " *" : "") + (isFav(c.id) ? " ★" : "");
+
+function creatureRow(c, party, a) {
+  const k = party.indexOf(c.id);
+  return { label: creatureLabel(c), mark: k >= 0 ? String(k + 1) : "", right: `Lv${c.level}`, creature: c, a };
+}
+
+function sortDetail(shown, total) {
+  return `<p>Showing ${shown} of ${total}.</p><p class="small">${esc(sortSummary())}${S.sort.group ? ", grouped by species" : ""}.</p>
+    <p class="small muted">A number on the left is a party slot. ★ is a favourite, * a shiny.</p>`;
+}
+
+// ------------------------------------------------------------------ the party draft
+
+// The party editor changes a draft. Saving it plays one set_party action, the
+// same as any party change; until then nothing is sent.
+function startDraft() {
+  const ids = S.view.party.map((c) => c.id);
+  S.draft = { sel: ids.slice(), orig: ids };
+}
+const draftChanged = () => !!S.draft && !sameIds(S.draft.sel, S.draft.orig);
+const saveDraft = () => S.draft.sel.length && send("/api/party", { ids: S.draft.sel }, "party");
+
+// Put creature `id` in party slot k: into an empty slot at the end, swapped
+// with another party slot, or replacing whoever is there. Returns its slot.
+function placeAt(k, id) {
+  const sel = S.draft.sel, j = sel.indexOf(id);
+  if (j === k) return k;
+  if (k >= sel.length) { if (j >= 0) sel.splice(j, 1); sel.push(id); }
+  else if (j >= 0) [sel[j], sel[k]] = [sel[k], sel[j]];
+  else sel[k] = id;
+  sfx.move();
+  return sel.indexOf(id);
+}
+
+function partySummary(ids) {
+  const cs = ids.map(byId).filter(Boolean);
+  if (!cs.length) return `<p>Your party is empty. Add a fighter.</p>`;
+  const names = typeNames(), have = [...new Set(cs.map((c) => c.type))].sort((a, b) => a - b);
+  const missing = names.map((_, t) => t).filter((t) => !have.includes(t));
+  const lv = cs.map((c) => c.level), avg = Math.floor(lv.reduce((a, b) => a + b, 0) / lv.length);
+  const catchers = cs.filter((c) => c.catcher).length;
+  return `<div><b>This party</b></div>
+    <div class="statline"><span>Fighters</span><span>${cs.length}/${S.view.fighter_slots}</span></div>
+    <div class="statline"><span>Levels</span><span>${Math.min(...lv)} to ${Math.max(...lv)}, avg ${avg}</span></div>
+    <div class="statline"><span>Catchers</span><span>${catchers}</span></div>
+    <div class="statline"><span>Types</span><span>${have.map(ticon).join(" ")}</span></div>
+    ${missing.length ? `<div class="small muted">No ${missing.map((t) => esc(names[t])).join(", ")}</div>` : ""}
+    <p class="small muted" style="margin-top:6px">Slot 1 leads. Save plays one party action; START also saves.</p>`;
+}
+
+function teamDetail(t) {
+  const cs = t.ids.map(byId), gone = cs.filter((c) => !c).length;
+  return `<div><b>${esc(t.name)}</b></div>` +
+    cs.filter(Boolean).map((c, k) => `<div class="statline small"><span>${k + 1}. ${ticon(c.type)} ${esc(c.name)}</span><span>Lv${c.level}</span></div>`).join("") +
+    (gone ? `<p class="small muted">${gone} of them aren't in your collection now.</p>` : "");
+}
+
+function groupDetail(g) {
+  const c = g[0];
+  return `<div class="list-row"><img src="${c.sprite.replace("_shiny", "")}" style="width:64px;height:64px" alt="">
+      <div><div><b>${esc(c.name)}</b> x${g.length}</div><div class="small">${ticon(c.type)} ${esc(c.type_name)} ${rarityTag(c)}${c.catcher ? '<span class="tag catcher">catcher</span>' : ""}</div></div></div>` +
+    g.slice(0, 9).map((x) => `<div class="statline small"><span>Lv${x.level}${x.shiny ? " shiny" : ""}${isFav(x.id) ? " ★" : ""}</span><span>${S.view.party.some((p) => p.id === x.id) ? "in party" : ""}</span></div>`).join("") +
+    (g.length > 9 ? `<div class="small muted">and ${g.length - 9} more</div>` : "");
+}
+
+// ------------------------------------------------------------------ the profile: favourites and teams
+
+// Favourites and teams live in the account's profile beside the avatar
+// (web/profile.py), not in the save: changing them plays no action.
+async function saveProfile(part) {
+  if (S.busy) return false;
+  S.busy = true;
+  let res;
+  try { res = await api("/api/profile", part); } catch (e) { res = { ok: false, error: "Can't reach the game server." }; }
+  S.busy = false;
+  if (!res.ok) {
+    sfx.bump();
+    const keep = { mode: S.mode, cursor: S.cursor, data: S.data };
+    say([res.error], () => { Object.assign(S, keep); render(); });
+    return false;
+  }
+  for (const k of ["avatar", "teams", "favourites"]) S.view[k] = res[k];
+  sfx.ok();
+  hooks.view?.(S.view);
+  render();
+  return true;
+}
+
+// Ids that are no longer yours (after a ruleset change starts a new save) are
+// left out of what's sent; the server refuses them.
+const owned = () => new Set(S.view.bank.map((c) => c.id));
+
+function toggleFav(id) {
+  const mine = owned(), on = isFav(id);
+  const f = S.view.favourites.filter((x) => x !== id && mine.has(x));
+  if (!on) f.push(id);
+  return saveProfile({ favourites: f });
+}
+
+function setTeams(teams) {
+  const mine = owned();
+  return saveProfile({ teams: teams.map((t) => ({ name: t.name, ids: t.ids.filter((i) => mine.has(i)) })).filter((t) => t.ids.length) });
+}
+
+function askName(start) {
+  const most = S.view.profile_limits?.team_name || 24;
+  const raw = window.prompt(`Name this team (up to ${most} characters)`, start);
+  if (raw === null) return null;
+  return raw.trim() || null;
+}
 
 function menu() {
   const v = S.view;
@@ -719,7 +907,7 @@ function menu() {
           prompt: `Town. ${v.banked} creature${v.banked === 1 ? "" : "s"} banked, ${v.party.length} in your party.`,
           items: [
             { label: "Travel", off: !enters.length, a: () => push("travel_pick") },
-            { label: "Party", a: () => push("party_edit", { sel: v.party.map((c) => c.id) }) },
+            { label: "Party", a: () => { startDraft(); push("party"); } },
             { label: "Moves", a: () => push("moves_pick") },
             { label: "Collection", a: () => push("collection") },
           ],
@@ -785,42 +973,181 @@ function menu() {
     case "roster":
       return {
         layout: "full", title: `Party, and ${v.carry.length}/${v.carry_slots} carried`,
-        items: v.party.map((c) => ({ label: c.name, right: `Lv${c.level}`, creature: c }))
+        items: v.party.map((c, k) => ({ label: creatureLabel(c), mark: String(k + 1), right: `Lv${c.level}`, creature: c }))
           .concat(v.carry.map((c) => ({ label: `${c.name} (carried)`, right: `Lv${c.level}`, creature: c }))),
         detail: (it) => creatureDetail(it.creature),
       };
-    case "collection":
+    case "collection": {
+      const party = v.party.map((c) => c.id), list = arrange(v.bank, party);
+      const open = (c) => () => push("creature", { id: c.id });
+      const rows = S.sort.group
+        ? bySpecies(list).map((g) => (g.length === 1 ? creatureRow(g[0], party, open(g[0]))
+          : { label: `${g[0].name} x${g.length}`, mark: "", right: `Lv${g[0].level}`, group: g, a: () => push("species", { species: g[0].species }) }))
+        : list.map((c) => creatureRow(c, party, open(c)));
       return {
-        layout: "full", title: `Collection: ${v.bank.length} banked`,
-        items: v.bank.map((c) => ({ label: c.name + (c.shiny ? " *" : ""), right: `Lv${c.level}`, creature: c })),
+        layout: "full", title: `Collection: ${v.bank.length} banked, ${bySpecies(v.bank).length} species`,
+        items: [sortRow(list.length, v.bank.length)].concat(rows),
+        detail: (it) => (it.group ? groupDetail(it.group) : it.creature ? creatureDetail(it.creature) : sortDetail(list.length, v.bank.length)),
+      };
+    }
+    case "species": {
+      const party = v.party.map((c) => c.id), list = arrange(v.bank.filter((c) => c.species === S.data.species), party);
+      return {
+        layout: "full", title: `${list[0] ? list[0].name : "Species"}: ${list.length} banked`,
+        items: list.map((c) => creatureRow(c, party, () => push("creature", { id: c.id }))),
         detail: (it) => creatureDetail(it.creature),
       };
-    case "party_edit": {
-      const sel = S.data.sel;
-      const done = { label: `Done (${sel.length}/${v.fighter_slots})`, off: !sel.length, a: () => send("/api/party", { ids: sel }, "party") };
+    }
+    case "creature": {
+      const c = byId(S.data.id), k = v.party.findIndex((p) => p.id === c.id);
       return {
-        layout: "full", title: "Choose your party, in order",
-        items: [done].concat(v.bank.map((c) => {
-          const k = sel.indexOf(c.id);
-          return {
-            label: c.name, mark: k >= 0 ? String(k + 1) : "", right: `Lv${c.level}`, creature: c,
-            a: () => {
-              if (k >= 0) sel.splice(k, 1);
-              else if (sel.length < v.fighter_slots) sel.push(c.id);
-              else { sfx.bump(); return; }
-              sfx.move(); render();
-            },
-          };
-        })),
-        detail: (it) => (it.creature ? creatureDetail(it.creature) : `<p>Pick up to ${v.fighter_slots} fighters. The first one leads.</p><p class="small muted">START also confirms.</p>`),
-        start: () => sel.length && send("/api/party", { ids: sel }, "party"),
+        layout: "full", title: `${creatureLabel(c)}, Lv${c.level}${k >= 0 ? `, party slot ${k + 1}` : ""}`,
+        items: [
+          { label: isFav(c.id) ? "Unfavourite" : "Favourite", right: isFav(c.id) ? "★" : "", a: () => toggleFav(c.id) },
+          { label: k >= 0 ? "Move in party…" : "Put in party…", a: () => { startDraft(); push("place", { id: c.id }); } },
+          { label: "Prepare moves", a: () => push("moves_edit", { creature: c, sel: c.prepared.slice() }) },
+        ],
+        detail: () => creatureDetail(c),
+      };
+    }
+    case "place": {
+      const d = S.draft, c = byId(S.data.id), j = d.sel.indexOf(c.id), rows = [];
+      for (let k = 0; k < Math.min(v.fighter_slots, d.sel.length + 1); k++) {
+        const o = k < d.sel.length ? byId(d.sel[k]) : null;
+        rows.push({
+          label: o ? creatureLabel(o) : "Empty slot", mark: String(k + 1), right: o ? `Lv${o.level}` : "", creature: o, off: k === j,
+          a: () => { const at = placeAt(k, c.id); S.mode = "party"; S.data = {}; S.cursor = at; render(); },
+        });
+      }
+      return {
+        layout: "full", title: `Put ${c.name} in which slot?`, items: rows,
+        detail: (it) => (it.creature ? `<p class="small">${j >= 0 ? "Trade places with" : "Replaces"}:</p>` + creatureDetail(it.creature, false) : `<p>Adds ${esc(c.name)} at the end of your party.</p>`),
+      };
+    }
+    case "party": {
+      const d = S.draft, changed = draftChanged(), rows = [];
+      for (let k = 0; k < v.fighter_slots; k++) {
+        const c = k < d.sel.length ? byId(d.sel[k]) : null;
+        rows.push(c
+          ? { label: creatureLabel(c), mark: String(k + 1), right: `Lv${c.level}`, creature: c, a: () => push("slot", { k }) }
+          : { label: k === d.sel.length ? "+ Add a fighter" : "-", mark: String(k + 1), off: k > d.sel.length, a: () => push("pick", { k }) });
+      }
+      rows.push({ label: changed ? "Save party" : "Saved", off: !changed || !d.sel.length, a: saveDraft });
+      rows.push({ label: "Teams", right: v.teams.length ? String(v.teams.length) : "", a: () => push("teams") });
+      return {
+        layout: "full", title: `Party ${d.sel.length}/${v.fighter_slots}${changed ? " (not saved yet)" : ""}`,
+        items: rows,
+        detail: (it) => (it.creature ? creatureDetail(it.creature) : partySummary(d.sel)),
+        start: () => changed && saveDraft(),
+        back: () => (changed ? push("discard") : pop()),
+      };
+    }
+    case "discard":
+      return {
+        layout: "box", prompt: "Your party changes aren't saved yet.",
+        items: [
+          { label: "Save", off: !S.draft.sel.length, a: saveDraft },
+          { label: "Discard", a: () => { S.draft = null; S.stack.pop(); pop(); } },
+          { label: "Keep editing", a: pop },
+        ],
+      };
+    case "slot": {
+      const d = S.draft, k = S.data.k, c = byId(d.sel[k]), last = d.sel.length - 1;
+      const move = (to) => { const [x] = d.sel.splice(k, 1); d.sel.splice(to, 0, x); sfx.move(); popTo("party", to); };
+      return {
+        layout: "full", title: `Slot ${k + 1}: ${c.name}`,
+        items: [
+          { label: "Swap with…", a: () => push("pick", { k }) },
+          { label: "Move up", off: k === 0, a: () => move(k - 1) },
+          { label: "Move down", off: k === last, a: () => move(k + 1) },
+          { label: "Make leader", off: k === 0, a: () => move(0) },
+          { label: "Take out", off: d.sel.length === 1, a: () => { d.sel.splice(k, 1); sfx.move(); popTo("party", Math.min(k, d.sel.length - 1)); } },
+          { label: isFav(c.id) ? "Unfavourite" : "Favourite", right: isFav(c.id) ? "★" : "", a: () => toggleFav(c.id) },
+        ],
+        detail: () => creatureDetail(c),
+      };
+    }
+    case "pick": {
+      const d = S.draft, k = S.data.k, list = arrange(v.bank, d.sel), here = k < d.sel.length ? byId(d.sel[k]) : null;
+      return {
+        layout: "full", title: here ? `Swap slot ${k + 1} (${here.name}) with…` : `Add to slot ${k + 1}`,
+        items: [sortRow(list.length, v.bank.length)].concat(list.map((c) => creatureRow(c, d.sel, () => popTo("party", placeAt(k, c.id))))),
+        detail: (it) => (it.creature ? creatureDetail(it.creature) : sortDetail(list.length, v.bank.length)),
+      };
+    }
+    case "sortfilter": {
+      const o = S.sort, names = typeNames();
+      const rars = [...new Set(v.bank.map((c) => c.rarity))].sort((a, b) => a - b);
+      if (o.rarity !== null && !rars.includes(o.rarity)) rars.push(o.rarity);
+      const row = (label, key, opts, name) => {
+        const cycle = (dir) => { const i = opts.indexOf(o[key]); o[key] = opts[(i + dir + opts.length) % opts.length]; saveSort(); sfx.move(); render(); };
+        return { label: `${label}: ${name(o[key])}`, lr: cycle, a: () => cycle(1) };
+      };
+      const shown = arrange(v.bank, S.draft ? S.draft.sel : v.party.map((c) => c.id)).length;
+      return {
+        layout: "full", title: "Sort and filter",
+        items: [
+          row("Sort", "by", SORTS.map((x) => x[0]), (x) => SORTS.find((y) => y[0] === x)[1]),
+          row("Show", "show", SHOWS.map((x) => x[0]), (x) => SHOWS.find((y) => y[0] === x)[1]),
+          row("Type", "type", [null, ...names.map((_, t) => t)], (t) => (t === null ? "Any" : names[t])),
+          row("Rarity", "rarity", [null, ...rars], (r) => (r === null ? "Any" : rarityName(r))),
+          row("Group by species", "group", [false, true], (g) => (g ? "On" : "Off")),
+          { label: "Reset", a: () => { S.sort = { ...SORT0 }; saveSort(); sfx.move(); render(); } },
+          { label: "Done", a: pop },
+        ],
+        detail: () => `<p>◀ ▶ or A to change a row.</p><p>Showing ${shown} of ${v.bank.length}.</p>
+          <p class="small muted">Group by species folds your collection into one row per species. These choices are kept in this browser only.</p>`,
+      };
+    }
+    case "teams": {
+      const d = S.draft, ts = v.teams, most = v.profile_limits?.teams || 8;
+      const rows = ts.map((t, k) => ({ label: t.name, right: String(t.ids.length), team: t, a: () => push("team", { k }) }));
+      const saveNew = async () => {
+        const name = askName(`Team ${ts.length + 1}`);
+        if (name && await setTeams([...ts, { name, ids: d.sel.slice() }])) { S.cursor = S.view.teams.length - 1; render(); }
+      };
+      rows.push({ label: "Save as a team", off: ts.length >= most || !d.sel.length, a: saveNew });
+      return {
+        layout: "full", title: `Teams ${ts.length}/${most}`, items: rows,
+        detail: (it) => (it.team ? teamDetail(it.team)
+          : `<p>Keep a party line-up under a name, and load it back later in one go.</p><p class="small muted">Teams live in your profile, beside your avatar, not in your save. Loading one fills the party editor; saving the party plays one party action as usual.</p>`),
+      };
+    }
+    case "team": {
+      const k = S.data.k, t = v.teams[k], d = S.draft;
+      if (!t) return { layout: "full", title: "Team", items: [{ label: "Back", a: pop }] };
+      const ready = t.ids.filter((id) => byId(id));
+      const swap = async (to) => { const ts = v.teams.slice(); [ts[k], ts[to]] = [ts[to], ts[k]]; if (await setTeams(ts)) { S.data.k = to; render(); } };
+      return {
+        layout: "full", title: `Team: ${t.name}`,
+        items: [
+          { label: "Load into party", off: !ready.length, a: () => { d.sel = ready.slice(0, v.fighter_slots); sfx.ok(); popTo("party", 0); } },
+          { label: "Replace with this party", off: !d.sel.length || sameIds(d.sel, t.ids), a: () => setTeams(v.teams.map((x, j) => (j === k ? { name: x.name, ids: d.sel.slice() } : x))) },
+          { label: "Rename", a: () => { const name = askName(t.name); if (name) setTeams(v.teams.map((x, j) => (j === k ? { ...x, name } : x))); } },
+          { label: "Move up", off: k === 0, a: () => swap(k - 1) },
+          { label: "Move down", off: k === v.teams.length - 1, a: () => swap(k + 1) },
+          { label: "Delete", a: () => push("team_delete", { k }) },
+        ],
+        detail: () => teamDetail(t),
+      };
+    }
+    case "team_delete": {
+      const t = v.teams[S.data.k];
+      return {
+        layout: "box", prompt: `Delete the team ${t ? t.name : ""}? Your creatures stay.`,
+        items: [
+          { label: "Delete", a: async () => { if (await setTeams(v.teams.filter((_, j) => j !== S.data.k))) popTo("teams"); } },
+          { label: "Keep it", a: pop },
+        ],
       };
     }
     case "moves_pick": {
-      const pool = v.phase === "town" ? v.bank : v.party;
+      // In town, your party first (in order), then everyone else in your sort order.
+      const party = v.party.map((c) => c.id);
+      const pool = v.phase === "town" ? v.party.concat(sortBy(v.bank.filter((c) => !party.includes(c.id)))) : v.party;
       return {
         layout: "full", title: "Prepare moves: whose?",
-        items: pool.map((c) => ({ label: c.name, right: `Lv${c.level}`, creature: c, a: () => push("moves_edit", { creature: c, sel: c.prepared.slice() }) })),
+        items: pool.map((c) => creatureRow(c, party, () => push("moves_edit", { creature: c, sel: c.prepared.slice() }))),
         detail: (it) => creatureDetail(it.creature),
       };
     }
@@ -1119,11 +1446,13 @@ function press(key) {
   if (key === "down") c += horizontal ? 0 : cols;
   if (key === "left") c -= horizontal || cols === 2 ? 1 : 0;
   if (key === "right") c += horizontal || cols === 2 ? 1 : 0;
+  const lr = !m.grid && !horizontal && m.items[S.cursor]?.lr;
+  if (lr && (key === "left" || key === "right")) { lr(key === "left" ? -1 : 1); return; }
   if (["up", "down", "left", "right"].includes(key)) {
     if (c >= 0 && c < n && c !== S.cursor) { S.cursor = c; sfx.move(); render(); }
     return;
   }
-  if (key === "b") { if (S.stack.length) pop(); return; }
+  if (key === "b") { if (m.back) m.back(); else if (S.stack.length) pop(); return; }
   if (key === "start" && m.start) { m.start(); return; }
   if (key === "a" || key === "start") {
     const it = m.items[S.cursor];

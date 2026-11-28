@@ -62,6 +62,17 @@ It's presentation only: it lives in `<save>.profile.json` beside the save,
 never in the action log, and changes nothing in the game
 (`web/profile.py`, drawn by `web/static/avatar.js`).
 
+**Party and collection.** In town, *Party* shows your 8 fighter slots: swap a
+slot with anyone in your collection, move fighters up or down, make one the
+leader, or take one out, with a summary of the party's levels, catchers and
+types. Nothing is sent until you save, and saving plays one `set_party`
+action. *Teams* keeps up to 8 named line-ups to load back in one go, and you
+can star favourites. Teams and favourites live in the same profile file as
+the avatar, not in the save. *Collection* and the party picker sort by level,
+dex number, type, rarity, age or name, filter by type, rarity, favourites,
+shiny or party, and can fold the collection into one row per species. The
+sort is kept in your browser only.
+
 ## The web client and the skin
 
 `python -m web` serves the game at http://127.0.0.1:8765/: the game screen in

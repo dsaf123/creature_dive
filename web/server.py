@@ -16,6 +16,8 @@ is the same replayable action log.
     GET  /api/account                       everything stored for the account (see /account.html)
     GET  /api/account/file?name=F           one of its files, byte for byte (&download=1 to save it)
     GET  /api/costs                         the cost record's report (public; see /costs)
+    GET  /api/profile                       the avatar, saved teams and favourites, and the avatar's parts
+    POST /api/profile  {"avatar"?, "teams"?, "favourites"?}   change any of them (presentation only)
 
 log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
@@ -110,7 +112,7 @@ class App:
         self.daily_limit: int | None = None  # timestamps a day, for open sign-up
         self.identity: dict | None = None  # who signed in, on a multi-account server
         self.clock = time.time
-        self.avatar = profile.load(session.path, account.account_id(session.path))
+        self.profile = profile.load(session.path, account.account_id(session.path), session.config.party.fighter_slots)
 
     def view(self) -> dict:
         s, c, lb = self.session, self.session.config, self.labels
@@ -126,15 +128,32 @@ class App:
         if out["battle"]:
             out["battle"]["wild"]["dex"] = tools.wild_dex_status(s.state, self.history)
         out["account"] = s.path.stem
-        out["avatar"] = self.avatar
+        out.update(self.profile)  # avatar, teams, favourites
+        out["profile_limits"] = {"teams": profile.MAX_TEAMS, "team_name": profile.TEAM_NAME_CHARS}
         return out
 
-    def set_avatar(self, body: dict) -> dict:
+    @property
+    def avatar(self) -> dict:
+        return self.profile["avatar"]
+
+    def set_profile(self, body: dict) -> dict:
+        """Change any of the profile's parts: {"avatar"?, "teams"?, "favourites"?}.
+        Teams and favourites may only name creatures you have banked."""
+        unknown = sorted(set(body) - set(profile.KEYS))
+        if unknown or not body:
+            raise ApiError(400, f"send any of: {', '.join(profile.KEYS)}")
+        owned = {c.id for c in self.session.state.bank}
+        named = [i for t in body.get("teams", []) if type(t) is dict and type(t.get("ids")) is list for i in t["ids"]]
+        if type(body.get("favourites")) is list:
+            named += body["favourites"]
+        stray = sorted({i for i in named if type(i) is int and i not in owned})
+        if stray:
+            raise ApiError(400, f"not a creature you've banked: {', '.join(map(str, stray))}")
         try:
-            self.avatar = profile.save(self.session.path, body.get("avatar"))
+            self.profile = profile.save(self.session.path, {**self.profile, **body}, self.session.config.party.fighter_slots)
         except ValueError as e:
             raise ApiError(400, str(e)) from None
-        return {"ok": True, "avatar": self.avatar}
+        return {"ok": True, **self.profile}
 
     def save_log(self, query: dict) -> dict:
         def num(key):
@@ -286,8 +305,8 @@ class App:
             ("POST", "/api/party"): lambda: self.set_party(body),
             ("POST", "/api/prepare"): lambda: self.prepare(body),
             ("POST", "/api/verify"): lambda: self.verify(),
-            ("GET", "/api/profile"): lambda: {"ok": True, "avatar": self.avatar, "parts": dict(profile.FIELDS)},
-            ("POST", "/api/profile"): lambda: self.set_avatar(body),
+            ("GET", "/api/profile"): lambda: {"ok": True, **self.profile, "parts": dict(profile.FIELDS)},
+            ("POST", "/api/profile"): lambda: self.set_profile(body),
         }
         route = routes.get((method, path))
         if route is None:
