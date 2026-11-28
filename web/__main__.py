@@ -86,7 +86,9 @@ def main(argv=None) -> None:
 
     oauth = None
     if auth == "github":
+        from . import profile
         from .accounts import AccountStore, load_secret
+        from .chat import Hub
         from .oauth import OAuthError, from_env
         from .server import Games, OAuthSignIn
 
@@ -98,12 +100,22 @@ def main(argv=None) -> None:
         store = AccountStore(folder / "accounts.json", claims={who: args.account for who in args.owner})
         secret = load_secret(folder / "session-secret")
 
-        def opener(account_id: str) -> App:
-            path = args.save if (account_id == args.account and args.save) else folder / f"{account_id}{suffix}.json"
-            return open_game(account_id, path)
+        def save_path(account_id: str) -> Path:
+            return args.save if (account_id == args.account and args.save) else folder / f"{account_id}{suffix}.json"
 
+        def opener(account_id: str) -> App:
+            return open_game(account_id, save_path(account_id))
+
+        # Chat names are kept in each account's profile; the hub indexes them
+        # all at start-up so a name can't be taken twice.
+        names = {}
+        for account_id in store.ids():
+            kept = profile.path_for(save_path(account_id))
+            if kept.exists():
+                names[account_id] = json.loads(kept.read_text()).get("name")
+        hub = Hub(names=names, owners=(args.account,), mutes_path=folder / "chat-mutes.json")
         limit = settings.get("daily_timestamps_per_account")
-        games = Games(opener, costs=costs, store=store, daily_limit=limit, exempt=(args.account,))
+        games = Games(opener, costs=costs, store=store, daily_limit=limit, exempt=(args.account,), chat_hub=hub)
         oauth = OAuthSignIn(provider, store, secret, args.public_url)
         print(f"Sign in with GitHub: {store.count()} accounts; saves in {folder}"
               + (f"; {limit} timestamps a day each" if limit and public else ""))

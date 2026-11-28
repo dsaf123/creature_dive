@@ -63,6 +63,7 @@
       <h2>Event log <button class="link" id="clearLog">clear</button></h2>
       <ol class="body event-log" id="eventLog"></ol>
     </section>
+    <section class="card chat-card" id="chatCard" aria-label="Chat"></section>
   </main>
 
   <aside class="col right">
@@ -84,5 +85,7 @@
 <script src="panels.js"></script>
 <script src="avatar.js"></script>
 <script src="app.js"></script>
+<script src="chat.js"></script>
+<script>Chat.mount(document.getElementById("chatCard"));</script>
 </body>
 </html>

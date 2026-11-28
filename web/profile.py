@@ -1,5 +1,5 @@
-"""A player's profile: their avatar, saved teams and favourite creatures.
-Presentation only.
+"""A player's profile: their avatar, saved teams, favourite creatures and
+chat name. Presentation only.
 
 None of it is part of the game: it isn't in the save's action log, the
 engine never sees it, and it changes no outcome. Loading a team into your
@@ -10,7 +10,8 @@ Account page with the account's other files.
 
 An avatar is a handful of small integers, one per part, each an index into
 the options the client draws (web/static/avatar.js). A team is a name and
-an ordered list of creature ids; favourites are a list of creature ids.
+an ordered list of creature ids; favourites are a list of creature ids. The
+name is what others see in chat (web/chat.py), or null until you pick one.
 Anything out of range, missing or extra is refused, never clamped. Whether
 the ids are creatures you own is checked by the server, which knows the save.
 """
@@ -18,6 +19,7 @@ the ids are creatures you own is checked by the server, which knows the save.
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 # Each part and how many options it has. web/static/avatar.js draws them, in
@@ -40,7 +42,11 @@ FIELDS = (
 MAX_TEAMS = 8
 TEAM_NAME_CHARS = 24
 MAX_FAVOURITES = 1000
-KEYS = ("avatar", "teams", "favourites")
+NAME_CHARS = (3, 16)
+NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
+# Names that would read as the game or its staff speaking.
+RESERVED_NAMES = {"admin", "owner", "server", "system", "creaturedive", "creature_dive", "moderator", "mod"}
+KEYS = ("avatar", "teams", "favourites", "name")
 
 
 def path_for(save_path: Path) -> Path:
@@ -110,6 +116,16 @@ def check_favourites(favourites) -> list[int]:
     return _ids(favourites, "favourites", MAX_FAVOURITES)
 
 
+def check_name(name) -> str:
+    """A chat name: 3 to 16 letters, digits, _ or -, starting with a letter."""
+    lo, hi = NAME_CHARS
+    if type(name) is not str or not lo <= len(name) <= hi or not NAME_RE.fullmatch(name):
+        raise ValueError(f"A name is {lo} to {hi} letters, digits, _ or -, starting with a letter.")
+    if name.lower() in RESERVED_NAMES:
+        raise ValueError(f"{name} is reserved. Pick another name.")
+    return name
+
+
 def check(prof, fighter_slots: int) -> dict:
     """The whole profile, if every part is valid; otherwise ValueError."""
     if type(prof) is not dict or set(prof) != set(KEYS):
@@ -118,13 +134,14 @@ def check(prof, fighter_slots: int) -> dict:
         "avatar": check_avatar(prof["avatar"]),
         "teams": check_teams(prof["teams"], fighter_slots),
         "favourites": check_favourites(prof["favourites"]),
+        "name": None if prof["name"] is None else check_name(prof["name"]),
     }
 
 
 def load(save_path: Path, account_id: str, fighter_slots: int) -> dict:
     """The stored profile. A new account starts with its default avatar, and
     an older file (just an avatar) with no teams or favourites."""
-    fresh = {"avatar": default(account_id), "teams": [], "favourites": []}
+    fresh = {"avatar": default(account_id), "teams": [], "favourites": [], "name": None}
     p = path_for(save_path)
     if not p.exists():
         return fresh

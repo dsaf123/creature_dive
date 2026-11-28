@@ -588,7 +588,7 @@ def test_the_avatar_is_kept_beside_the_save_and_checked_strictly(app, tmp_path):
     status, out = app.handle("POST", "/api/profile", {"avatar": mine})
     assert status == 200 and out["avatar"] == mine and app.view()["avatar"] == mine
     path = tmp_path / "save.profile.json"
-    assert json.loads(path.read_text()) == {"avatar": mine, "teams": [], "favourites": []}
+    assert json.loads(path.read_text()) == {"avatar": mine, "teams": [], "favourites": [], "name": None}
     # A fresh server reads it back; it isn't part of the save.
     again = App(Session.load(app.session.config, tmp_path / "save.json"), LABELS)
     assert again.view()["avatar"] == mine
@@ -639,6 +639,7 @@ def test_teams_and_favourites_are_kept_in_the_profile_and_checked_strictly(app, 
         {"teams": [{"name": f"T{k}", "ids": [0]} for k in range(profile.MAX_TEAMS + 1)]},
         {"teams": [{"name": "Big", "ids": list(range(slots + 1))}]},
         {"pets": []}, {},
+        {"name": "Somebody"},  # the chat name changes with /nick, which checks nobody else has it
     ]
     for b in bad:
         status, out = app.handle("POST", "/api/profile", b)

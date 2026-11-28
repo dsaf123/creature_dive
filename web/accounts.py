@@ -72,6 +72,10 @@ class AccountStore:
         with self.lock:
             return self.data["accounts"].get(account_id)
 
+    def ids(self) -> list[str]:
+        with self.lock:
+            return sorted(self.data["accounts"])
+
     def count(self) -> int:
         with self.lock:
             return len(self.data["accounts"])

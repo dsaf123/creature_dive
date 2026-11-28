@@ -250,3 +250,26 @@ kbd { background: #2a2766; border-radius: 3px; padding: 0 4px; color: #d6d3ff; f
 .dexmark.dm-new { color: #fff; background: #d0457a; border-radius: 3px; padding: 1px 4px; font-size: 10px; letter-spacing: .5px; animation: dexnew 1.2s ease-in-out infinite alternate; }
 @keyframes dexnew { from { filter: brightness(1); } to { filter: brightness(1.35); } }
 @media (prefers-reduced-motion: reduce) { .dexmark.dm-new { animation: none; } }
+
+/* ------------------------------------------------------------------ chat (chat.js) */
+
+.chat { -webkit-user-select: text; user-select: text; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13px; color: #e7e5ff; }
+.chat-head { display: flex; gap: 8px; align-items: baseline; padding: 7px 12px; border-bottom: 1px solid #3a3770; }
+.chat-head .room { font-weight: 600; }
+.chat-head .people { flex: 1; color: #a3a0d0; font-size: 12px; }
+.chat-head .toggle { color: #a3a0d0; }
+.chat-head .unread { background: #ff6b9a; color: #fff; border-radius: 8px; padding: 0 6px; font-size: 11px; }
+.chat-log { list-style: none; margin: 0; padding: 6px 12px; height: 180px; overflow-y: auto; line-height: 1.45; overflow-wrap: anywhere; }
+.chat-log li.quiet, .chat-log .ev { color: #a3a0d0; }
+.chat-log li.note { color: #c9c6f5; font-style: italic; }
+.chat-log li.bad { color: #ff9b8c; }
+.chat-log .t { color: #7d7aa8; font-size: 11px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.chat-log .nick { color: #ffd77a; font-weight: 600; }
+.chat-log .nick.op { color: #ff6b9a; }
+.chat-form { display: flex; gap: 6px; padding: 6px 12px 10px; }
+.chat-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; background: #15142a; color: #e7e5ff; border: 1px solid #3a3770; border-radius: 6px; padding: 6px 8px; }
+.chat-form button { background: #8f7bff; color: #fff; border: 0; border-radius: 6px; padding: 0 14px; }
+.chat-dock { margin-top: 14px; background: #1f1d3d; border: 1px solid #3a3770; border-radius: 12px; overflow: hidden; }
+.chat-dock .chat-head { cursor: pointer; }
+.chat.closed .chat-log, .chat.closed .chat-form { display: none; }
+.chat.closed .chat-head { border-bottom: 0; }

@@ -18,6 +18,9 @@ is the same replayable action log.
     GET  /api/costs                         the cost record's report (public; see /costs)
     GET  /api/profile                       the avatar, saved teams and favourites, and the avatar's parts
     POST /api/profile  {"avatar"?, "teams"?, "favourites"?}   change any of them (presentation only)
+    GET  /api/chat?room=R&since=N&wait=S    your room's chat lines after N, waiting up to S seconds (web/chat.py)
+    POST /api/chat     {"text"}             say a line, or /me, /nick NAME, /mute NAME, /unmute NAME
+    POST /api/chat/leave {}                 the page is closing: leave the room now
 
 log_len must match the save's log length, so a double press or a stale tab
 can't play an action twice.
@@ -53,7 +56,7 @@ from engine.rules import is_random
 from engine.state import state_hash
 from sim.turnaround import home_chance, trip_start, turnaround
 
-from . import account, profile, tools
+from . import account, chat, profile, tools
 from .accounts import sign, unsign
 from .estimates import Estimates
 from .view import action_notes, battle_outcome, view
@@ -113,6 +116,7 @@ class App:
         self.identity: dict | None = None  # who signed in, on a multi-account server
         self.clock = time.time
         self.profile = profile.load(session.path, account.account_id(session.path), session.config.party.fighter_slots)
+        self.on_move = None  # told the chat room after each action, on a server with chat
 
     def view(self) -> dict:
         s, c, lb = self.session, self.session.config, self.labels
@@ -139,9 +143,10 @@ class App:
     def set_profile(self, body: dict) -> dict:
         """Change any of the profile's parts: {"avatar"?, "teams"?, "favourites"?}.
         Teams and favourites may only name creatures you have banked."""
-        unknown = sorted(set(body) - set(profile.KEYS))
+        settable = [k for k in profile.KEYS if k != "name"]  # the chat name changes with /nick, which checks it's free
+        unknown = sorted(set(body) - set(settable))
         if unknown or not body:
-            raise ApiError(400, f"send any of: {', '.join(profile.KEYS)}")
+            raise ApiError(400, f"send any of: {', '.join(settable)}")
         owned = {c.id for c in self.session.state.bank}
         named = [i for t in body.get("teams", []) if type(t) is dict and type(t.get("ids")) is list for i in t["ids"]]
         if type(body.get("favourites")) is list:
@@ -154,6 +159,18 @@ class App:
         except ValueError as e:
             raise ApiError(400, str(e)) from None
         return {"ok": True, **self.profile}
+
+    def set_name(self, name: str) -> None:
+        """Keep the chat name (already claimed in the hub) in the profile."""
+        self.profile = profile.save(self.session.path, {**self.profile, "name": name}, self.session.config.party.fighter_slots)
+
+    def chat_room(self) -> str:
+        """The chat room for where the player is: town, or the place they're in."""
+        st = self.session.state
+        return "town" if st.phase in ("setup", "town") else f"place-{st.location}"
+
+    def room_name(self, room: str) -> str:
+        return "Town" if room == "town" else self.labels.location(int(room.split("-", 1)[1]))
 
     def save_log(self, query: dict) -> dict:
         def num(key):
@@ -246,6 +263,8 @@ class App:
         except (RuntimeError, TimeoutError, OSError) as e:  # the relay or drand, with public dice
             raise ApiError(503, f"Couldn't get a timestamp for that, so nothing happened. Try again. ({e})") from None
         self.history.observe(before, s.state)
+        if self.on_move is not None:
+            self.on_move(self.chat_room())
         notes = action_notes(s.config, self.labels, before, s.state, action)
         notes += describe_change(s.config, self.labels, before, s.state)
         outcome = battle_outcome(before, s.state)
@@ -360,8 +379,9 @@ class Games:
     a Games with one account and no sign-in."""
 
     def __init__(self, opener, default: str | None = None, costs=None, store=None,
-                 daily_limit: int | None = None, exempt: tuple = ()):
+                 daily_limit: int | None = None, exempt: tuple = (), chat_hub: "chat.Hub | None" = None):
         self.opener = opener  # account id -> App
+        self.chat = chat_hub if chat_hub is not None else chat.Hub(owners=exempt)
         self.default = default
         self.costs = costs
         self.store = store
@@ -372,7 +392,9 @@ class Games:
 
     @classmethod
     def single(cls, app: App, account_id: str = "player") -> "Games":
-        return cls(lambda _id: app, default=account_id, costs=app.costs)
+        """One player, who is also the owner in chat."""
+        hub = chat.Hub(names={account_id: app.profile["name"]}, owners=(account_id,))
+        return cls(lambda _id: app, default=account_id, costs=app.costs, chat_hub=hub)
 
     def get(self, account_id: str) -> App:
         with self.lock:
@@ -381,6 +403,7 @@ class Games:
                 app = self.opener(account_id)
                 if account_id not in self.exempt and self.store is not None:
                     app.daily_limit = self.daily_limit
+                app.on_move = lambda room, a=account_id: self.chat.moved(a, room)
                 self.apps[account_id] = app
         if self.store is not None:
             acct = self.store.get(account_id) or {}
@@ -583,6 +606,9 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
                 self.end_headers()
                 self.wfile.write(data)
                 return
+            if path == "/api/chat":
+                self._chat_poll(app, {k: v[-1] for k, v in parse_qs(qs).items()})
+                return
             if path.startswith("/api/"):
                 query = {k: v[-1] for k, v in parse_qs(qs).items()}
                 self._json(*app.handle("GET", path, None, query))
@@ -614,7 +640,60 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
             except ValueError:
                 self._json(400, {"ok": False, "error": "bad JSON"})
                 return
+            if path == "/api/chat":
+                self._chat_say(app, body)
+                return
+            if path == "/api/chat/leave":
+                games.chat.leave(self._account())
+                self._json(200, {"ok": True})
+                return
             self._json(*app.handle("POST", path, body))
+
+        # Chat runs outside the game's lock: a poll can wait for a while, and
+        # the game must stay playable meanwhile.
+        def _chat_poll(self, app: App, query: dict) -> None:
+            try:
+                since = int(query.get("since", "0"))
+                wait = int(query.get("wait", str(chat.WAIT_SECONDS)))
+            except ValueError:
+                self._json(400, {"ok": False, "error": "since and wait are whole numbers"})
+                return
+            if since < 0 or not 0 <= wait <= chat.WAIT_SECONDS:
+                self._json(400, {"ok": False, "error": f"since is 0 or more; wait is 0 to {chat.WAIT_SECONDS}"})
+                return
+            with app.lock:
+                room = app.chat_room()
+            if query.get("room") != room:
+                since = 0  # the page thought it was elsewhere: send this room's lines from the start
+            out = games.chat.poll(self._account(), room, since, wait)
+            with app.lock:
+                out["room_name"] = app.room_name(out["room"])
+            self._json(200, {"ok": True, **out})
+
+        def _chat_say(self, app: App, body) -> None:
+            account_id = self._account()
+            if type(body) is not dict or set(body) != {"text"}:
+                self._json(400, {"ok": False, "error": 'send {"text": ...}'})
+                return
+            try:
+                text = chat.check_text(body["text"])
+                cmd, _, rest = text.partition(" ")
+                if cmd == "/nick":
+                    old = games.chat.name(account_id)
+                    name = games.chat.claim(account_id, rest.strip())
+                    try:
+                        with app.lock:
+                            app.set_name(name)
+                    except Exception:
+                        games.chat.release(account_id, old)
+                        raise
+                    self._json(200, {"ok": True, "name": name})
+                    return
+                with app.lock:
+                    room = app.chat_room()
+                self._json(200, {"ok": True, "line": games.chat.say(account_id, room, text)})
+            except chat.ChatError as e:
+                self._json(400, {"ok": False, "error": str(e)})
 
     return Handler
 

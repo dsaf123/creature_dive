@@ -342,6 +342,8 @@ The game is identity-free, so any direct reward for inviting players would get f
 
 **Direction (not final):** each location doubles as an open room. Anyone can drop in, see who's around, chat, and move between rooms freely.
 
+*Prototype (owner, 2026-11-27):* chat rooms are built into the prototype's web server (`web/chat.py`), outside the engine and the save. There is one room for town and one per location; diving deeper keeps you in the same room. Moving between them joins and parts, like IRC channels. Players speak under a display name they choose (`/nick`), kept in their profile and unique across the server. Rooms keep their last 50 lines in memory only, with a per-player rate limit, and the owner can mute an account. This measures whether chat adds to play. It doesn't settle the open protocol question below.
+
 - **A separate social layer, off-chain.** Presence and chat don't belong to the save and need no anchoring. Each location (or location plus depth, such as "Mossy Cave · depth 5") maps to a room on an existing open protocol such as AT Protocol, Matrix, or Nostr, and clients choose which to connect to.
 - **Rooms are where groups form.** Players who are already at the same depth find each other and start co-op dives naturally.
 - **Two kinds of rules.** Game rules are enforced by the engine and can't be broken. Social rules (behavior, spam) are enforced by moderation and community norms, the way they are on any open network.
@@ -428,7 +430,7 @@ The attack: a player creates a wallet today but claims the save started at round
 - Battle details: the 6-type matchup table; move pool size per species; when prepared moves can be swapped (anywhere outside battle, or mid-battle for a turn); whether switching your active fighter costs a turn; the damage formula; exactly what stun and bleed do; the speed-tie rule in PvP, where both sides are trainers.
 - What "collect them all" means: total species count.
 - The default skin: what the official client looks like. It needs to be original art and names.
-- Social layer: which protocol rooms run on (AT Protocol, Matrix, Nostr, or a choice per client), room granularity (per location or per depth), whether presence is opt-in, and who moderates.
+- Social layer: which protocol rooms run on (AT Protocol, Matrix, Nostr, or a choice per client), room granularity (per location or per depth), whether presence is opt-in, and who moderates. *(The prototype uses per-location rooms on its own server, with owner mutes; see "Locations as social spaces".)*
 - Testing before freezing: a public test ruleset that is explicitly temporary, so balance can be tuned before the real one is locked.
 - Losing in co-op: only your own unbanked creatures (individual), the group wipes only when every member is down (shared fate, with revives), or one pooled haul (shared haul)? This depends on the battle system: do members fight separate battles or one shared battle?
 - Catching details: the exact diminishing-returns curve and where the hard cap sits; whether a fainted catcher still counts; whether a catch attempt uses your turn and gives the target a free hit; what else changes the odds (stun, bleed, chain length, depth, rarity).

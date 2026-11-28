@@ -73,6 +73,16 @@ dex number, type, rarity, age or name, filter by type, rarity, favourites,
 shiny or party, and can fold the collection into one row per species. The
 sort is kept in your browser only.
 
+**Chat.** Both game pages have a chat panel (collapsed under the handheld).
+There is a room for town and one for each place, and the game moves you
+between them like IRC channels: entering a place parts town and joins that
+place's room, and diving deeper keeps you there. Pick a name with
+`/nick YourName` (kept in your profile, unique across the server). `/me`,
+`/who` and `/help` work too, and the owner can `/mute` and `/unmute`. Rooms
+keep their last 50 lines in memory only, so a restart clears them. A page
+that's closed or hidden leaves after a minute. Chat is outside the engine and
+the save (`web/chat.py`, `web/static/chat.js`).
+
 ## The web client and the skin
 
 `python -m web` serves the game at http://127.0.0.1:8765/: the game screen in
