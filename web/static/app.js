@@ -1059,9 +1059,14 @@ function drawBox() {
   boxEl.innerHTML = "";
 }
 
+// Bars in the scene animate from the last width drawn, so a change (HP dropping
+// in battle) plays out. A detail pane ("d-" keys) only shows a creature's
+// numbers as they are now, so its bars never animate: their last width could
+// be from long ago, before charges were used or refilled.
 function animateBars() {
   screenEl.querySelectorAll(".bar[data-key]").forEach((el) => {
     const key = el.dataset.key, w = el.dataset.w, i = el.firstElementChild;
+    if (key.startsWith("d-")) return;
     const prev = S.bars[key];
     if (prev !== undefined && prev !== w) {
       i.style.transition = "none";
