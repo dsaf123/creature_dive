@@ -1469,10 +1469,11 @@ const KEYS = {
 };
 
 function flashButton(key) {
-  const el = document.querySelector(`[data-key="${key}"]`);
-  if (!el) return;
-  el.classList.add("pressed");
-  setTimeout(() => el.classList.remove("pressed"), 110);
+  // Every button for this key (the handheld has the console's and the full-screen overlay's).
+  document.querySelectorAll(`button[data-key="${key}"]`).forEach((el) => {
+    el.classList.add("pressed");
+    setTimeout(() => el.classList.remove("pressed"), 110);
+  });
 }
 
 document.addEventListener("keydown", (e) => {
@@ -1499,9 +1500,23 @@ screenEl.addEventListener("click", (e) => {
   press("a");
 });
 
+// The screen is 480 x 320 and scaled to fit its frame. Normally the frame is as
+// wide as the bezel and keeps the 3:2 shape, so only the width matters. In the
+// handheld's full-screen mode (body.emu) the frame is the whole viewport: the
+// screen takes the largest size that fits both ways, centred across and, in
+// portrait, placed high so the controls get the space below it.
 function fit() {
-  const w = $("screenWrap").clientWidth;
-  screenEl.style.transform = `scale(${w / 480})`;
+  const wrap = $("screenWrap");
+  const w = wrap.clientWidth;
+  if (!document.body.classList.contains("emu")) {
+    screenEl.style.transform = `scale(${w / 480})`;
+    return;
+  }
+  const h = wrap.clientHeight;
+  const s = Math.min(w / 480, h / 320);
+  const x = Math.floor((w - 480 * s) / 2);
+  const y = Math.floor((h - 320 * s) * (h > w ? 0.12 : 0.5));
+  screenEl.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
 }
 window.addEventListener("resize", fit);
 
@@ -1522,7 +1537,7 @@ async function boot() {
 }
 
 window.game = {
-  press, api, travel, dexMark, setRisk, setHideWait,
+  press, api, travel, dexMark, setRisk, setHideWait, fit,
   get hideWait() { return S.hideWait; },
   get turnaround() { return TA; },
   get view() { return S.view; },

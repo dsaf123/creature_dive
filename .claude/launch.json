@@ -36,6 +36,21 @@
         "127.0.0.1"
       ],
       "port": 8790
+    },
+    {
+      "name": "phone",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": [
+        "-m",
+        "web",
+        "--account",
+        "phonetest",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8768"
+      ],
+      "port": 8768
     }
   ]
 }
