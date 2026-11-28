@@ -166,27 +166,177 @@ async function api(path, body) {
 
 // ------------------------------------------------------------------ the wait
 
-// A random action waits for its timestamp and then its dice round, a few
-// seconds. With hideWait the action starts playing at once (a lunge, a search)
-// and the result lands when it arrives; without it you see the bare wait with
-// a timer. Either way the side log gets the measured times.
-const W = { timer: null, started: 0, kind: "", shown: false };
+// A random action waits for its timestamp and then its dice round, about two
+// seconds. With hideWait the action plays out while it waits: a step down or
+// up is a short trip (the scenery drifts past, the party walks, a gauge moves
+// toward the next depth), a search rustles the grass, a move charges up and a
+// catch pulses. When the result lands the animation finishes its last beat
+// and the outcome plays. Without hideWait you see the bare wait with a timer.
+// Either way the side log gets the measured times.
+const W = { timer: null, started: 0, kind: "", shown: false, fx: null };
 
-function startWait(kind, travelling = false) {
-  W.started = performance.now(); W.kind = kind; W.shown = false;
+const fxEl = (() => {
+  const el = document.createElement("div");
+  el.className = "fx";
+  sceneEl.after(el);
+  return el;
+})();
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
+
+// Scenery colours by depth: leaves and bark near the top, stone below, glints deep down.
+function motePalette(depth) {
+  if (depth <= 0) return ["#6f9b46", "#8bb35a", "#a57b45", "#c9a464"];
+  if (depth < 4) return ["#5c8a3c", "#7a6a3e", "#8f7a52", "#4d6b35"];
+  if (depth < 16) return ["#6d6a7a", "#57546a", "#8a8597", "#4a4760"];
+  return ["#3d3560", "#5a4b8c", "#8e7fd0", "#2c2748"];
+}
+
+function dimFor(depth) { return Math.min(0.42, depth * 0.013); }
+
+// The depth gauge on the right edge: the whole trip, with a marker for where you are.
+function gauge(trip) {
+  let el = fxEl.querySelector(".gauge");
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "gauge";
+    el.innerHTML = `<span class="g-top"></span><div class="g-track"><div class="g-fill"></div><div class="g-mark"></div></div><span class="g-bottom"></span>`;
+    fxEl.appendChild(el);
+  }
+  const lo = Math.min(trip.from, trip.to), hi = Math.max(trip.from, trip.to);
+  el.querySelector(".g-top").textContent = lo;
+  el.querySelector(".g-bottom").textContent = hi;
+  return { el, at: (d) => (hi === lo ? 1 : (d - lo) / (hi - lo)) };
+}
+
+function setMark(g, frac, ms) {
+  const pct = `${(frac * 100).toFixed(1)}%`;
+  for (const [sel, prop] of [[".g-mark", "top"], [".g-fill", "height"]]) {
+    const el = g.el.querySelector(sel);
+    el.style.transition = ms ? `${prop} ${ms}ms cubic-bezier(.2,.7,.3,1)` : "none";
+    el.style[prop] = pct;
+  }
+}
+
+function spawnMote(colors, fromY, toY, life) {
+  const m = document.createElement("i");
+  const size = pick([3, 4, 4, 6, 8]);
+  m.className = "mote";
+  m.style.cssText = `left:${rand(0, 470)}px;top:${fromY}px;width:${size}px;height:${size}px;background:${pick(colors)}`;
+  fxEl.appendChild(m);
+  const drift = rand(-14, 14);
+  m.animate([{ transform: "translate(0,0)", opacity: 0.95 }, { transform: `translate(${drift}px,${toY - fromY}px)`, opacity: 0.7 }],
+    { duration: life, easing: "linear" }).onfinish = () => m.remove();
+}
+
+// One step between depths. trip: {from, to} for the whole walk (the gauge's range).
+function walkFx(from, to, trip) {
+  const down = to > from;
+  const g = gauge(trip);
+  setMark(g, g.at(from), 0);
+  requestAnimationFrame(() => setMark(g, g.at(from) + 0.88 * (g.at(to) - g.at(from)), 2200));
+  let dim = fxEl.querySelector(".dim");
+  if (!dim) { dim = document.createElement("div"); dim.className = "dim"; fxEl.prepend(dim); }
+  dim.style.transition = "none"; dim.style.opacity = dimFor(from);
+  requestAnimationFrame(() => { dim.style.transition = "opacity 2s ease-out"; dim.style.opacity = dimFor(to); });
+  sceneEl.classList.add("walking");
+  const bg = bgEl.animate([{ transform: "scale(1) translateY(0)" }, { transform: `scale(1.07) translateY(${down ? -6 : 6}px)` }],
+    { duration: 2400, easing: "ease-out", fill: "forwards" });
+  const colors = motePalette(to);
+  // Scenery passes the other way to the walk: up past you going down, down past you climbing.
+  const spawn = setInterval(() => {
+    for (let k = 0; k < 2; k++) spawnMote(colors, down ? 330 : -10, down ? -10 : 330, rand(700, 1200));
+  }, 110);
+  let foot = 0;
+  const steps = setInterval(() => { if (foot++ % 2 === 0) sfx.step(); }, 260);
+  return {
+    async end() {
+      clearInterval(spawn); clearInterval(steps);
+      setMark(g, g.at(to), 220);
+      bg.reverse();  // settle back into the new place's picture
+      sceneEl.classList.remove("walking");
+      sceneEl.animate([{ transform: "translateY(0)" }, { transform: "translateY(3px)" }, { transform: "translateY(0)" }], { duration: 180 });
+      await sleep(240);
+    },
+  };
+}
+
+function searchFx() {
+  const colors = motePalette(S.view.depth);
+  sceneEl.classList.add("walking");
+  const spawn = setInterval(() => {
+    const m = document.createElement("i");
+    m.className = "mote";
+    const x = rand(60, 420), y = rand(205, 235), size = pick([3, 4, 6]);
+    m.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${pick(colors)}`;
+    fxEl.appendChild(m);
+    m.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: `translate(${rand(-20, 20)}px,${rand(-36, -18)}px)`, opacity: 0 }],
+      { duration: rand(500, 900), easing: "ease-out" }).onfinish = () => m.remove();
+  }, 70);
+  return { async end() { clearInterval(spawn); sceneEl.classList.remove("walking"); } };
+}
+
+function chargeFx(type) {
+  const me = $("me"), wild = $("wild");
+  me?.classList.add("charge");
+  const spark = setInterval(() => {
+    const img = document.createElement("img");
+    img.className = "spark";
+    img.src = `assets/types/${type ?? 0}.png`;
+    const cx = 128, cy = 150, a = rand(0, Math.PI * 2), r = rand(60, 90);
+    img.style.cssText = `left:${cx + Math.cos(a) * r - 8}px;top:${cy + Math.sin(a) * r - 8}px`;
+    fxEl.appendChild(img);
+    img.animate([{ transform: "translate(0,0) scale(1)", opacity: 0 }, { opacity: 1, offset: 0.3 },
+      { transform: `translate(${-Math.cos(a) * r}px,${-Math.sin(a) * r}px) scale(.4)`, opacity: 0 }],
+      { duration: 650, easing: "ease-in" }).onfinish = () => img.remove();
+  }, 120);
+  const brace = setInterval(() => wild?.animate([{ translate: "0 0" }, { translate: "2px 0" }, { translate: "-2px 0" }, { translate: "0 0" }], { duration: 200 }), 900);
+  return { async end() { clearInterval(spark); clearInterval(brace); me?.classList.remove("charge"); } };
+}
+
+function catchFx() {
+  const wild = $("wild");
+  wild?.classList.add("wobble");
+  const pulse = setInterval(() => {
+    const ring = document.createElement("div");
+    ring.className = "ring";
+    ring.style.cssText = `left:${304 - 8}px;top:${40 - 8}px;width:112px;height:112px`;
+    fxEl.appendChild(ring);
+    setTimeout(() => ring.remove(), 1000);
+  }, 450);
+  return { async end() { clearInterval(pulse); wild?.classList.remove("wobble"); } };
+}
+
+function genericFx() {
+  sceneEl.classList.add("searching");
+  return { async end() { sceneEl.classList.remove("searching"); } };
+}
+
+// action: the legal action being sent (its kind, and its move for a move).
+// trip: {from, to} while walking to a chosen depth, so the gauge spans the walk.
+function startWait(action, trip = null) {
+  const kind = action.kind;
+  W.started = performance.now(); W.kind = kind; W.shown = false; W.fx = null;
   clearTimeout(W.timer); clearInterval(W.tick);
-  W.timer = setTimeout(() => {  // mock dice and non-random actions come back before this
+  const walking = kind === "step_down" || kind === "step_up";
+  const begin = () => {
     W.shown = true;
-    if (!travelling) { S.mode = "pending"; render(); }
+    if (!trip) { S.mode = "pending"; render(); }
     if (S.hideWait) {
-      const me = $("me"), wild = $("wild");
-      if (kind === "use_move" && me) me.classList.add("charge");
-      else if (kind === "catch" && wild) wild.classList.add("wobble");
-      else $("scene")?.classList.add("searching");
+      const d = S.view.depth, to = d + (kind === "step_down" ? 1 : -1);
+      W.fx = walking ? walkFx(d, to, trip || { from: d, to })
+        : kind === "search" ? searchFx()
+        : kind === "use_move" ? chargeFx(action.move?.type)
+        : kind === "catch" ? catchFx()
+        : genericFx();
     }
     W.tick = setInterval(drawWait, 100);
     drawWait();
-  }, 150);
+  };
+  // A step starts walking at once; anything else waits a moment, since mock dice and
+  // non-random actions come back before the animation would show.
+  if (walking && S.hideWait) begin(); else W.timer = setTimeout(begin, 150);
 }
 
 function drawWait() {
@@ -194,17 +344,25 @@ function drawWait() {
   if (!el) return;
   const secs = ((performance.now() - W.started) / 1000).toFixed(1);
   if (!S.hideWait) { el.textContent = `${S.mode === "travel" ? "This step: " : "Waiting for the timestamp and the dice… "}${secs} s`; return; }
-  const k = W.kind;
+  const k = W.kind, d = S.view.depth;
   el.textContent = k === "use_move" ? "Rolling the dice…" : k === "catch" ? "Will it hold?…"
-    : k === "step_down" ? "Heading down…" : k === "step_up" ? "Climbing up…" : "Searching…";
+    : k === "step_down" ? `Heading down to depth ${d + 1}…` : k === "step_up" ? `Climbing up to depth ${d - 1}…` : "Searching the undergrowth…";
 }
 
-function stopWait() {
+// Ends the wait's animation (a step finishes its last stride). Returns whether it showed.
+async function stopWait() {
   clearTimeout(W.timer); clearInterval(W.tick);
-  ["me", "wild"].forEach((id) => $(id)?.classList.remove("charge", "wobble"));
-  $("scene")?.classList.remove("searching");
+  const fx = W.fx; W.fx = null;
+  if (fx) await fx.end();
   const was = W.shown; W.shown = false;
   return was;
+}
+
+// After a walk, or a single step: take the gauge and the dimming away.
+function endTrip() {
+  for (const el of fxEl.querySelectorAll(".gauge, .dim")) {
+    el.animate([{ opacity: getComputedStyle(el).opacity }, { opacity: 0 }], { duration: 300 }).onfinish = () => el.remove();
+  }
 }
 
 // One line on where a random action's time went.
@@ -224,8 +382,9 @@ async function send(path, body, kind = "") {
   S.busy = true;
   $("led")?.classList.add("on");
   const before = S.view;
-  const random = path === "/api/act" && before.actions[body.i]?.random;
-  if (random) startWait(kind);
+  const action = path === "/api/act" ? before.actions[body.i] : null;
+  const random = !!action?.random;
+  if (random) startWait(action);
   let res;
   try {
     res = await api(path, { ...body, log_len: before.log_len });
@@ -233,7 +392,8 @@ async function send(path, body, kind = "") {
     res = { ok: false, error: "Can't reach the game server. Is python -m web running?" };
   }
   $("led")?.classList.remove("on");
-  const waited = random && stopWait();
+  const waited = random && await stopWait();
+  if (random) endTrip();
   if (res.ok && res.timing) {
     if (S.hideWait) hooks.note?.(timingLine(res.timing));
     else res.notes = [timingLine(res.timing), ...res.notes];  // say() logs it too
@@ -304,6 +464,7 @@ async function travel(location, depth) {
   hooks.view?.(S.view);
   let end = [];
   let told = [], moved = 0;  // bank, exit and enter notes are shown at the end, with the rest
+  let seg = null;  // the run of steps the depth gauge spans: one direction, one place
   try {
     for (;;) {
       const before = S.view;
@@ -314,7 +475,17 @@ async function travel(location, depth) {
       }
       if (T.stop) { end = [`You stop at depth ${before.depth}.`]; break; }
       $("led")?.classList.add("on");
-      if (a.random) startWait(a.kind, true);
+      let trip = null;
+      if (a.kind === "step_down" || a.kind === "step_up") {
+        if (!seg || seg.location !== before.location || seg.kind !== a.kind) {
+          if (seg) endTrip();
+          const here = before.location === target.location;
+          seg = { location: before.location, kind: a.kind, from: before.depth,
+                  to: a.kind === "step_down" ? (here ? target.depth : before.depth + 1) : (here ? target.depth : 0) };
+        }
+        trip = { from: seg.from, to: seg.to };
+      }
+      if (a.random) startWait(a, trip || { from: before.depth, to: before.depth });
       let res;
       try {
         res = await api("/api/act", { i: a.i, log_len: before.log_len });
@@ -322,7 +493,7 @@ async function travel(location, depth) {
         res = { ok: false, error: "Can't reach the game server. Is python -m web running?" };
       }
       $("led")?.classList.remove("on");
-      if (a.random) stopWait();
+      if (a.random) await stopWait();
       if (res.ok && res.timing) hooks.note?.(timingLine(res.timing));
       if (!res.ok) {
         if (res.view) { S.view = res.view; S.scene = res.view; }
@@ -343,11 +514,12 @@ async function travel(location, depth) {
       if (walking) { notes.forEach((line) => hooks.note?.(line)); moved++; sfx.step(); } else { told.push(...notes); sfx.ok(); }
       render();
       hooks.view?.(S.view);
-      await sleep(walking ? 240 : 450);
+      await sleep(walking ? (S.hideWait ? 0 : 240) : 450);
     }
   } finally {
     T.target = null;
     S.busy = false;
+    endTrip();
   }
   end = [...told, ...end];
   if (end.length) say(end, toMain); else toMain();

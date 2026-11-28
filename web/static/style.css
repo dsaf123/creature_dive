@@ -139,6 +139,18 @@ kbd { background: #2a2766; border-radius: 3px; padding: 0 4px; color: #d6d3ff; f
 .lunge-l { animation: lunge-l .3s ease-out 1; }
 @keyframes lunge-l { 40% { translate: -20px 6px; } }
 /* While a random action's timestamp and dice arrive (when the wait is hidden). */
+.fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.fx .dim { position: absolute; inset: 0; background: #0b0820; opacity: 0; }
+.fx .mote { position: absolute; display: block; image-rendering: pixelated; }
+.fx .spark { position: absolute; width: 16px; height: 16px; image-rendering: pixelated; }
+.walking .bob { animation-duration: .32s; }
+.gauge { position: absolute; left: 12px; top: 86px; bottom: 108px; width: 26px; display: flex; flex-direction: column;
+         align-items: center; gap: 3px; font: 600 11px "Silkscreen", "Pixelify Sans", monospace; color: #f4f0d8;
+         text-shadow: 1px 1px 0 #000; }
+.gauge .g-track { position: relative; flex: 1; width: 6px; background: rgba(10, 8, 30, .65); border: 2px solid #f4f0d8; border-radius: 3px; }
+.gauge .g-fill { position: absolute; left: 0; right: 0; top: 0; height: 0; background: #8e7fd0; }
+.gauge .g-mark { position: absolute; left: 50%; top: 0; width: 14px; height: 6px; translate: -50% -50%; background: #ffd34d;
+                 border: 2px solid #1a1530; border-radius: 2px; }
 .charge { animation: charge .5s ease-in-out infinite alternate; }
 @keyframes charge { from { translate: 0 0; } to { translate: 10px -4px; filter: brightness(1.25); } }
 .wobble { animation: wobble .6s steps(4) infinite; }
