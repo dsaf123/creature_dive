@@ -80,6 +80,23 @@ class AccountStore:
         with self.lock:
             return len(self.data["accounts"])
 
+    def link(self, account_id: str, provider: str, provider_id: str, login: str, name: str | None) -> dict:
+        """Add another sign-in to an existing account, so either one opens it.
+        A sign-in that already opens another account is refused (ValueError):
+        accounts aren't merged."""
+        identity = f"{provider}:{provider_id}"
+        with self.lock:
+            acct = self.data["accounts"].get(account_id)
+            if acct is None:
+                raise ValueError("no such account")
+            holder = self.data["links"].get(identity) or self.claims.get(identity)
+            if holder is not None and holder != account_id:
+                raise ValueError("that sign-in already has its own account")
+            acct["identities"][identity] = {"provider": provider, "login": login, "name": name or login}
+            self.data["links"][identity] = account_id
+            self._write()
+            return json.loads(json.dumps(acct))
+
     def sign_in(self, provider: str, provider_id: str, login: str, name: str | None) -> dict:
         """The account for this identity, made on first sign-in."""
         identity = f"{provider}:{provider_id}"

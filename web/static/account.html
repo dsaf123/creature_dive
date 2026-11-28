@@ -50,6 +50,9 @@
   pre { background: #0f0d20; border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 0;
         overflow: auto; max-height: 70vh; font: 12.5px/1.45 ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; }
   .empty { color: var(--dim); }
+  p.good { color: var(--good); }
+  p.bad { color: #ff8fa3; }
+  a.signout { display: inline-block; text-decoration: none; }
   .avatar-card { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; margin-top: 14px; }
   .avatar-card canvas { width: 128px; height: 128px; image-rendering: pixelated; background: #2a2650; border-radius: 10px; flex: none; }
   .parts { flex: 1; min-width: 240px; display: grid; gap: 4px; }
@@ -105,10 +108,21 @@ function mon(c, extra = "") {
 
 function signedIn(a) {
   const ids = a.identity ? a.identity.identities : [];
+  const providers = (a.identity && a.identity.providers) || [];
+  const label = (name) => (providers.find((p) => p.name === name) || {}).label || name;
   let h = "";
-  if (ids.length) h += `<p>Signed in with ${ids.map((i) => `${esc(i.provider === "github" ? "GitHub" : i.provider)}
+  const back = new URLSearchParams(location.search);
+  if (back.get("linked")) h += `<p class="good">Linked: you can now sign in to this account with ${esc(label(back.get("linked")))} too.</p>`;
+  if (back.get("link_error") === "taken")
+    h += `<p class="bad">That sign-in already has its own account, so it wasn't linked. Accounts can't be merged.</p>`;
+  else if (back.get("link_error")) h += `<p class="bad">You were signed out before that finished, so nothing was linked.</p>`;
+  if (ids.length) h += `<p>Signed in with ${ids.map((i) => `${esc(label(i.provider))}
       as <b>${esc(i.login)}</b>${i.name && i.name !== i.login ? ` (${esc(i.name)})` : ""}`).join(", ")}.
-      Only your user name and display name are kept: no email, no access to your GitHub account.</p>`;
+      Only your user name and display name are kept: no email, and no access to those accounts.</p>`;
+  const more = providers.filter((p) => !ids.some((i) => i.provider === p.name));
+  if (ids.length && more.length)
+    h += `<p>${more.map((p) => `<a class="signout" href="/auth/${esc(p.name)}?link=1&amp;next=/account.html">Link ${esc(p.label)}</a>`).join(" ")}
+      <span class="empty">to sign in to this same account with ${more.map((p) => esc(p.label)).join(" or ")} too.</span></p>`;
   if (a.daily_limit != null && a.dice === "public")
     h += `<p>Today: ${a.used_today} of ${a.daily_limit} timestamps (they reset at midnight UTC).</p>`;
   if (ids.length) h += `<form method="post" action="/logout" style="margin:6px 0 0"><button type="submit" class="signout">Sign out</button></form>`;

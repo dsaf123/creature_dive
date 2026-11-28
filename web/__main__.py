@@ -11,6 +11,8 @@
     python -m web --auth github --owner github:1638422
                                        # many accounts, signed in with GitHub
                                        # ($GITHUB_CLIENT_ID, $GITHUB_CLIENT_SECRET)
+    python -m web --auth github,google # GitHub or Google ($GOOGLE_CLIENT_ID, $GOOGLE_CLIENT_SECRET);
+                                       # the Account page links a second sign-in to your account
 
 Controls: arrow keys move, Z or Enter is A, X or Backspace is B, and
 Shift is Select (sound on or off). The save is the same action log as the
@@ -55,9 +57,10 @@ def main(argv=None) -> None:
         "--archive-stale", action="store_true",
         help="if the save was made with another ruleset, move it to <account>-ruleset-<hash>.json and start afresh",
     )
-    ap.add_argument("--auth", choices=("none", "password", "github"),
-                    help="who can play: anyone who reaches it (local), one password, or anyone who signs in "
-                         "with GitHub, each with their own account (default: password with --password-env, else none)")
+    ap.add_argument("--auth", type=_auth,
+                    help="who can play: none (anyone who reaches it, local), password, or sign-in providers, "
+                         "comma-separated (github, google), each player with their own account "
+                         "(default: password with --password-env, else none)")
     ap.add_argument("--accounts-dir", type=Path,
                     help="with --auth github: where each account's save, and the account list, live (default saves)")
     ap.add_argument("--public-url", help="the server's public address, for sign-in links (e.g. https://creature-dive.fly.dev)")
@@ -85,17 +88,20 @@ def main(argv=None) -> None:
         return App(open_session(config, path, account_id, public, args.archive_stale), labels, costs)
 
     oauth = None
-    if auth == "github":
+    if auth not in ("none", "password"):
         from . import profile
         from .accounts import AccountStore, load_secret
         from .chat import Hub
         from .oauth import OAuthError, from_env
         from .server import Games, OAuthSignIn
 
-        try:
-            provider = from_env("github")
-        except OAuthError as e:
-            raise SystemExit(f"--auth github: {e}. Set $GITHUB_CLIENT_ID and $GITHUB_CLIENT_SECRET.") from None
+        providers = []
+        for name in auth:
+            try:
+                providers.append(from_env(name))
+            except OAuthError as e:
+                env = name.upper()
+                raise SystemExit(f"--auth {','.join(auth)}: {e}. Set ${env}_CLIENT_ID and ${env}_CLIENT_SECRET.") from None
         folder = args.accounts_dir or ROOT / "saves"
         store = AccountStore(folder / "accounts.json", claims={who: args.account for who in args.owner})
         secret = load_secret(folder / "session-secret")
@@ -116,8 +122,8 @@ def main(argv=None) -> None:
         hub = Hub(names=names, owners=(args.account,), mutes_path=folder / "chat-mutes.json")
         limit = settings.get("daily_timestamps_per_account")
         games = Games(opener, costs=costs, store=store, daily_limit=limit, exempt=(args.account,), chat_hub=hub)
-        oauth = OAuthSignIn(provider, store, secret, args.public_url)
-        print(f"Sign in with GitHub: {store.count()} accounts; saves in {folder}"
+        oauth = OAuthSignIn(providers, store, secret, args.public_url)
+        print(f"Sign in with {' or '.join(p.label for p in providers)}: {store.count()} accounts; saves in {folder}"
               + (f"; {limit} timestamps a day each" if limit and public else ""))
         target = games
     else:
@@ -142,6 +148,19 @@ def main(argv=None) -> None:
                 public.relay.flush()  # receipts mode: post what's unposted before stopping
             except Exception as e:
                 print(f"Couldn't post the relay's receipts before stopping: {e}")
+
+
+def _auth(text: str):
+    """--auth: "none", "password", or sign-in providers like "github,google" (a tuple)."""
+    from .oauth import PROVIDERS
+
+    if text in ("none", "password"):
+        return text
+    names = tuple(text.split(","))
+    unknown = [n for n in names if n not in PROVIDERS]
+    if not names or unknown or len(set(names)) != len(names):
+        raise argparse.ArgumentTypeError(f"use none, password, or providers from {', '.join(PROVIDERS)}, comma-separated")
+    return names
 
 
 def open_session(config, path: Path, account_id: str, public=None, archive_stale: bool = False) -> Session:

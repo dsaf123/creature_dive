@@ -73,7 +73,8 @@ LOGIN_PAGE = """<!doctype html>
 <style>
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #15132a;
          color: #e8e6ff; font: 16px/1.4 system-ui, sans-serif; }
-  form { width: min(320px, calc(100vw - 32px)); display: grid; gap: 12px; }
+  form, .signin { width: min(320px, calc(100vw - 32px)); display: grid; gap: 12px; }
+  .signin form { width: auto; }
   h1 { margin: 0 0 4px; font-size: 22px; }
   input, button { font: inherit; padding: 12px; border-radius: 10px; border: 1px solid #4a4680; }
   input { background: #221f40; color: inherit; }
@@ -389,6 +390,7 @@ class Games:
         self.exempt = set(exempt)
         self.apps: dict[str, App] = {}
         self.lock = threading.Lock()
+        self.providers: list[dict] = []  # sign-ins offered, for linking from the account page
 
     @classmethod
     def single(cls, app: App, account_id: str = "player") -> "Games":
@@ -407,7 +409,8 @@ class Games:
                 self.apps[account_id] = app
         if self.store is not None:
             acct = self.store.get(account_id) or {}
-            app.identity = {"identities": list(acct.get("identities", {}).values()), "created": acct.get("created")}
+            app.identity = {"identities": list(acct.get("identities", {}).values()), "created": acct.get("created"),
+                            "providers": self.providers}
         return app
 
     def cost_report(self) -> dict:
@@ -420,31 +423,44 @@ class Games:
 
 
 class OAuthSignIn:
-    """Sign-in through a provider (web.oauth), for a multi-account server."""
+    """Sign-in through one or more providers (web.oauth), for a multi-account
+    server. Each provider gets /auth/<name> and /auth/<name>/callback."""
 
-    def __init__(self, provider, store, secret: bytes, public_url: str | None = None):
-        self.provider = provider
+    def __init__(self, providers, store, secret: bytes, public_url: str | None = None):
+        providers = providers if isinstance(providers, (list, tuple)) else [providers]
+        self.providers = {p.name: p for p in providers}
         self.store = store
         self.secret = secret
         self.public_url = public_url.rstrip("/") if public_url else None
 
-    def redirect_uri(self, headers) -> str:
+    def redirect_uri(self, headers, name: str) -> str:
         base = self.public_url
         if base is None:  # local: trust the browser's own address
             proto = headers.get("X-Forwarded-Proto") or "http"
             base = f"{proto}://{headers.get('Host')}"
-        return f"{base}/auth/{self.provider.name}/callback"
+        return f"{base}/auth/{name}/callback"
+
+    def route(self, path: str) -> tuple:
+        """(provider, is_callback) for /auth/<name>[/callback], else (None, False)."""
+        parts = path.split("/")
+        if len(parts) in (3, 4) and parts[1] == "auth" and parts[2] in self.providers:
+            if len(parts) == 3:
+                return self.providers[parts[2]], False
+            if parts[3] == "callback":
+                return self.providers[parts[2]], True
+        return None, False
 
 
 OAUTH_COOKIE = "cd_oauth"
-OAUTH_PAGE = LOGIN_PAGE.split("<body>")[0] + """<body><form method="get" action="/auth/{provider}">
+OAUTH_PAGE = LOGIN_PAGE.split("<body>")[0] + """<body><div class="signin">
   <h1>Creature Dive</h1>
-  <input type="hidden" name="next" value="{next}">
   <p style="margin:0;color:#a29fcc">Sign in to play. A new account is made the first time you sign in.</p>
   {error}
-  <button type="submit">Sign in with {label}</button>
-</form></body></html>
+  {buttons}
+</div></body></html>
 """
+OAUTH_BUTTON = """<form method="get" action="/auth/{provider}"><input type="hidden" name="next" value="{next}">
+  <button type="submit">Sign in with {label}</button></form>"""
 
 
 def make_handler(games: Games, quiet: bool = True, password: str | None = None, oauth: OAuthSignIn | None = None):
@@ -496,8 +512,10 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
         def _login_page(self, target: str, error: str = "", status: int = 200) -> None:
             bad = f'<p class="bad">{_html_escape(error)}</p>' if error else ""
             if oauth is not None:
-                page = (OAUTH_PAGE.replace("{provider}", oauth.provider.name).replace("{label}", oauth.provider.label)
-                        .replace("{next}", _html_escape(_local_path(target))).replace("{error}", bad))
+                nxt = _html_escape(_local_path(target))
+                buttons = "\n  ".join(OAUTH_BUTTON.replace("{provider}", p.name).replace("{label}", p.label).replace("{next}", nxt)
+                                      for p in oauth.providers.values())
+                page = OAUTH_PAGE.replace("{buttons}", buttons).replace("{error}", bad)
             else:
                 page = LOGIN_PAGE.replace("{next}", _html_escape(_local_path(target))).replace("{error}", bad)
             self._send(status, page.encode(), "text/html; charset=utf-8")
@@ -519,17 +537,22 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
                 return
             self._redirect(target, self._session_cookie(token))
 
-        def _oauth_start(self, qs: str) -> None:
-            target = _local_path(parse_qs(qs).get("next", ["/"])[-1])
+        def _oauth_start(self, provider, qs: str) -> None:
+            """Send the browser to the provider. With ?link=1 and a signed-in
+            account, the sign-in that comes back is added to that account."""
+            q = parse_qs(qs)
+            target = _local_path(q.get("next", ["/"])[-1])
+            linking = self._account() if q.get("link", [""])[-1] == "1" else None
             state = secrets.token_urlsafe(24)
-            signed = sign(oauth.secret, f"{state}|{quote(target, safe='')}", "oauth")
+            signed = sign(oauth.secret, f"{state}|{quote(target, safe='')}|{linking or ''}", "oauth")
             cookie = f"{OAUTH_COOKIE}={signed}; Path=/auth; Max-Age=600; HttpOnly; SameSite=Lax{self._secure()}"
-            self._redirect(oauth.provider.authorize_url(oauth.redirect_uri(self.headers), state), cookie)
+            self._redirect(provider.authorize_url(oauth.redirect_uri(self.headers, provider.name), state), cookie)
 
-        def _oauth_finish(self, qs: str) -> None:
+        def _oauth_finish(self, provider, qs: str) -> None:
             q = {k: v[-1] for k, v in parse_qs(qs).items()}
             kept = unsign(oauth.secret, self._cookie(OAUTH_COOKIE), "oauth") or ""
-            state, _, target = kept.partition("|")
+            state, _, rest = kept.partition("|")
+            target, _, linking = rest.partition("|")
             target = _local_path(unquote(target)) if target else "/"
             if not state or not hmac.compare_digest(q.get("state", "").encode(), state.encode()):
                 self._login_page(target, "That sign-in link expired. Try again.", HTTPStatus.BAD_REQUEST)
@@ -538,14 +561,26 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
                 self._login_page(target, "Sign-in was cancelled.", HTTPStatus.BAD_REQUEST)
                 return
             try:
-                access = oauth.provider.exchange(q["code"], oauth.redirect_uri(self.headers))
-                who = oauth.provider.profile(access)
+                access = provider.exchange(q["code"], oauth.redirect_uri(self.headers, provider.name))
+                who = provider.profile(access)
             except Exception as e:  # the provider said no, or couldn't be reached
-                print(f"sign-in with {oauth.provider.name} failed: {e}", file=sys.stderr)
-                self._login_page(target, f"{oauth.provider.label} sign-in didn't work. Try again.", HTTPStatus.BAD_GATEWAY)
+                print(f"sign-in with {provider.name} failed: {e}", file=sys.stderr)
+                self._login_page(target, f"{provider.label} sign-in didn't work. Try again.", HTTPStatus.BAD_GATEWAY)
                 return
-            acct = oauth.store.sign_in(oauth.provider.name, who["id"], who["login"], who["name"])
             clear = f"{OAUTH_COOKIE}=; Path=/auth; Max-Age=0; HttpOnly; SameSite=Lax{self._secure()}"
+            if linking:
+                # Only the account that asked, still signed in, can take the new sign-in.
+                if self._account() != linking:
+                    self._redirect("/account.html?link_error=signed-out", clear)
+                    return
+                try:
+                    oauth.store.link(linking, provider.name, who["id"], who["login"], who["name"])
+                except ValueError:
+                    self._redirect("/account.html?link_error=taken", clear)
+                    return
+                self._redirect(f"/account.html?linked={provider.name}", clear)
+                return
+            acct = oauth.store.sign_in(provider.name, who["id"], who["login"], who["name"])
             self._redirect(target, self._session_cookie(sign(oauth.secret, acct["id"])), clear)
 
         def log_message(self, fmt, *args):
@@ -571,11 +606,9 @@ def make_handler(games: Games, quiet: bool = True, password: str | None = None, 
             if path == "/login":
                 self._login_page(parse_qs(qs).get("next", ["/"])[-1])
                 return
-            if oauth is not None and path == f"/auth/{oauth.provider.name}":
-                self._oauth_start(qs)
-                return
-            if oauth is not None and path == f"/auth/{oauth.provider.name}/callback":
-                self._oauth_finish(qs)
+            provider, callback = oauth.route(path) if oauth is not None else (None, False)
+            if provider is not None:
+                (self._oauth_finish if callback else self._oauth_start)(provider, qs)
                 return
             if path == "/costs":  # the cost record is public, like a hosting bill
                 self._send(200, (STATIC / "costs.html").read_bytes(), "text/html; charset=utf-8")
@@ -703,4 +736,6 @@ def serve(app: "App | Games", host: str, port: int, quiet: bool = True, password
     if password is not None and not password:
         raise ValueError("the password is empty")
     games = app if isinstance(app, Games) else Games.single(app)
+    if oauth is not None:
+        games.providers = [{"name": p.name, "label": p.label} for p in oauth.providers.values()]
     return ThreadingHTTPServer((host, port), make_handler(games, quiet, password, oauth))

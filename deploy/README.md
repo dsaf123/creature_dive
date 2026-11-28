@@ -19,6 +19,11 @@ extra flags (see the `Dockerfile`):
   lasts a year (HttpOnly, Secure over HTTPS) and is signed with a key made
   once at `/data/accounts/session-secret`; deleting that file signs everyone
   out. `/healthz` and `/costs` stay open.
+- `--auth github,google` offers Google sign-in too, with the `openid profile`
+  scopes only (Google's stable user id and display name; no email). Someone
+  signed in can link the other provider on the Account page, so either sign-in
+  opens the same account. A sign-in that already has its own account isn't
+  linked: accounts are never merged.
 - `--owner github:1638422` gives that GitHub account the existing
   `/data/player-public.json` save, and exempts it from the daily limit.
 - Every other account can take `daily_timestamps_per_account` random actions
@@ -64,6 +69,31 @@ mkdir -p ~/.config/creature_dive && touch ~/.config/creature_dive/github-client-
 
 ```bash
 printf 'GITHUB_CLIENT_ID=%s\nGITHUB_CLIENT_SECRET=%s\n' "$(cat ~/.config/creature_dive/github-client-id)" "$(cat ~/.config/creature_dive/github-client-secret)" | fly secrets import --app creature-dive --stage
+```
+
+To add Google sign-in, open https://console.cloud.google.com/:
+
+1. Create a project (for example "Creature Dive").
+2. Under *Google Auth Platform*, set up the consent screen. Choose
+   *External*, enter the app name, and give a support email. Players see that
+   address on Google's sign-in screen, so use one you're happy to show.
+3. Under *Clients*, create an OAuth client of type *Web application* with
+   the authorized redirect URI
+   `https://creature-dive.fly.dev/auth/google/callback`.
+4. Under *Audience*, publish the app to production. While it's in testing,
+   only the test users you list there can sign in. With only these basic
+   scopes Google usually doesn't need a review, but the console says for sure.
+
+Save the client id and secret like GitHub's, hand them to Fly without
+printing them, and switch the `Dockerfile`'s `--auth github` to
+`--auth github,google`:
+
+```bash
+touch ~/.config/creature_dive/google-client-id ~/.config/creature_dive/google-client-secret && chmod 600 ~/.config/creature_dive/google-client-*
+```
+
+```bash
+printf 'GOOGLE_CLIENT_ID=%s\nGOOGLE_CLIENT_SECRET=%s\n' "$(cat ~/.config/creature_dive/google-client-id)" "$(cat ~/.config/creature_dive/google-client-secret)" | fly secrets import --app creature-dive --stage
 ```
 
 Make the relay's key (it's written to `~/.config/creature_dive/relay-key`,
